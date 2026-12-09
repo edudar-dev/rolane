@@ -4,6 +4,14 @@ mod answers;
 mod app_jwt;
 mod github;
 mod http;
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "the thread commands use these from the next commits of #6"
+    )
+)]
+mod threads;
 
 use std::fmt;
 use std::time::SystemTime;

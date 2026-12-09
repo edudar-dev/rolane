@@ -1,0 +1,268 @@
+//! Review threads over GitHub's GraphQL API: the requests to send and what the answers
+//! mean. Pure: no I/O.
+
+use serde::Deserialize;
+use serde::de::DeserializeOwned;
+
+use super::answers::{body, refusal};
+use super::http::Response;
+
+/// An open review thread, as of its latest comment.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ReviewThread {
+    /// The GraphQL node ID, which `reply` takes.
+    pub(crate) thread_id: String,
+    pub(crate) path: String,
+    /// `None` when the thread no longer maps onto the current diff, or covers a file.
+    pub(crate) line: Option<u64>,
+    pub(crate) original_line: Option<u64>,
+    pub(crate) is_outdated: bool,
+    /// `None` when the author's account is gone.
+    pub(crate) author: Option<String>,
+    pub(crate) comment_url: String,
+    pub(crate) comment_body: String,
+}
+
+/// One page of unresolved threads.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct ThreadsPage {
+    pub(super) threads: Vec<ReviewThread>,
+    /// The cursor of the next page, if there is one.
+    pub(super) next_cursor: Option<String>,
+}
+
+/// The unresolved threads of a page. Any GraphQL error fails the whole page, even when
+/// the answer also carries data.
+pub(super) fn threads_page(response: &Response) -> Result<ThreadsPage, String> {
+    #[derive(Deserialize)]
+    struct Data {
+        repository: Option<Repository>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Repository {
+        pull_request: Option<PullRequest>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct PullRequest {
+        review_threads: Threads,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Threads {
+        page_info: PageInfo,
+        nodes: Vec<Node>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct PageInfo {
+        has_next_page: bool,
+        end_cursor: Option<String>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Node {
+        id: String,
+        is_resolved: bool,
+        is_outdated: bool,
+        path: String,
+        line: Option<u64>,
+        original_line: Option<u64>,
+        comments: Comments,
+    }
+    #[derive(Deserialize)]
+    struct Comments {
+        nodes: Vec<Comment>,
+    }
+    #[derive(Deserialize)]
+    struct Comment {
+        url: String,
+        body: String,
+        author: Option<Author>,
+    }
+    #[derive(Deserialize)]
+    struct Author {
+        login: String,
+    }
+
+    let data: Data = graphql_data(response)?;
+    let threads = data
+        .repository
+        .and_then(|repository| repository.pull_request)
+        .ok_or("the pull request was not found")?
+        .review_threads;
+    let next_cursor = match (
+        threads.page_info.has_next_page,
+        threads.page_info.end_cursor,
+    ) {
+        (false, _) => None,
+        (true, Some(cursor)) => Some(cursor),
+        (true, None) => return Err("GitHub announced another page without a cursor".to_owned()),
+    };
+    let mut open = Vec::new();
+    for node in threads.nodes.into_iter().filter(|node| !node.is_resolved) {
+        let comment = node
+            .comments
+            .nodes
+            .into_iter()
+            .next_back()
+            .ok_or("GitHub returned a thread without comments")?;
+        open.push(ReviewThread {
+            thread_id: node.id,
+            path: node.path,
+            line: node.line,
+            original_line: node.original_line,
+            is_outdated: node.is_outdated,
+            author: comment.author.map(|author| author.login),
+            comment_url: comment.url,
+            comment_body: comment.body,
+        });
+    }
+    Ok(ThreadsPage {
+        threads: open,
+        next_cursor,
+    })
+}
+
+/// The `data` of a GraphQL answer. GitHub answers `200` with an `errors` list for a
+/// failed query, and may still send partial data, which is never used.
+fn graphql_data<T: DeserializeOwned>(response: &Response) -> Result<T, String> {
+    #[derive(Deserialize)]
+    struct Envelope<T> {
+        data: Option<T>,
+        #[serde(default)]
+        errors: Vec<GraphqlError>,
+    }
+    #[derive(Deserialize)]
+    struct GraphqlError {
+        message: String,
+    }
+    if response.status != 200 {
+        return Err(refusal(response));
+    }
+    let envelope: Envelope<T> = body(response)?;
+    if let Some(first) = envelope.errors.first() {
+        return Err(format!("GitHub reported an error: {}", first.message));
+    }
+    envelope
+        .data
+        .ok_or_else(|| "GitHub's answer had no data".to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn response(status: u16, body: &str) -> Response {
+        Response {
+            status,
+            body: body.to_owned(),
+        }
+    }
+
+    /// One thread node; `resolved` and `outdated` are JSON booleans, `line` a JSON number
+    /// or `null`.
+    fn node(id: &str, resolved: &str, outdated: &str, line: &str) -> String {
+        format!(
+            r#"{{"id": "{id}", "isResolved": {resolved}, "isOutdated": {outdated},
+            "path": "src/lib.rs", "line": {line}, "originalLine": 7,
+            "comments": {{"nodes": [{{"url": "https://example.test/{id}",
+            "body": "Please rename this.", "author": {{"login": "octocat"}}}}]}}}}"#
+        )
+    }
+
+    fn page(nodes: &[String], has_next: bool, cursor: &str) -> Response {
+        let data = format!(
+            r#"{{"data": {{"repository": {{"pullRequest": {{"reviewThreads": {{
+            "pageInfo": {{"hasNextPage": {has_next}, "endCursor": {cursor}}},
+            "nodes": [{}]}}}}}}}}}}"#,
+            nodes.join(",")
+        );
+        response(200, &data)
+    }
+
+    #[test]
+    fn keeps_only_unresolved_threads_with_their_latest_comment() {
+        let nodes = [
+            node("T1", "false", "false", "12"),
+            node("T2", "true", "false", "13"),
+        ];
+        let page = threads_page(&page(&nodes, false, "null")).unwrap();
+        assert_eq!(page.next_cursor, None);
+        assert_eq!(
+            page.threads,
+            [ReviewThread {
+                thread_id: "T1".into(),
+                path: "src/lib.rs".into(),
+                line: Some(12),
+                original_line: Some(7),
+                is_outdated: false,
+                author: Some("octocat".into()),
+                comment_url: "https://example.test/T1".into(),
+                comment_body: "Please rename this.".into(),
+            }]
+        );
+    }
+
+    #[test]
+    fn outdated_thread_has_no_current_line() {
+        let page = threads_page(&page(&[node("T1", "false", "true", "null")], false, "null"));
+        let thread = &page.unwrap().threads[0];
+        assert_eq!((thread.line, thread.original_line), (None, Some(7)));
+        assert!(thread.is_outdated);
+    }
+
+    #[test]
+    fn deleted_author_is_none() {
+        let deleted = node("T1", "false", "false", "1").replace(r#"{"login": "octocat"}"#, "null");
+        let page = threads_page(&page(&[deleted], false, "null")).unwrap();
+        assert_eq!(page.threads[0].author, None);
+    }
+
+    #[test]
+    fn announced_next_page_gives_its_cursor() {
+        let page = threads_page(&page(&[], true, r#""abc""#)).unwrap();
+        assert_eq!(page.next_cursor.as_deref(), Some("abc"));
+        assert!(threads_page(&page_without_cursor()).is_err());
+    }
+
+    fn page_without_cursor() -> Response {
+        page(&[], true, "null")
+    }
+
+    #[test]
+    fn graphql_errors_fail_even_with_data() {
+        let with_data = page(&[node("T1", "false", "false", "1")], false, "null")
+            .body
+            .replacen('{', r#"{"errors": [{"message": "boom"}],"#, 1);
+        for body in [
+            r#"{"data": null, "errors": [{"message": "Could not resolve"}]}"#,
+            with_data.as_str(),
+        ] {
+            let error = threads_page(&response(200, body)).unwrap_err();
+            assert!(error.starts_with("GitHub reported an error: "), "{error}");
+        }
+    }
+
+    #[test]
+    fn unusable_answers_are_errors_without_echoing_the_body() {
+        for (status, body) in [
+            (401, r#"{"message": "Bad credentials"}"#),
+            (200, "<html>not-a-real-token"),
+            (200, r#"{"data": {"repository": null}}"#),
+            (200, r#"{"data": {"repository": {"pullRequest": null}}}"#),
+            (200, r#"{"data": null}"#),
+        ] {
+            let error = threads_page(&response(status, body)).unwrap_err();
+            assert!(!error.contains("not-a-real-token"), "{error}");
+        }
+    }
+
+    #[test]
+    fn thread_without_comments_is_an_error() {
+        let empty = node("T1", "false", "false", "1").replace(r#"[{"url""#, r#"[], "x": [{"url""#);
+        let body = page(&[empty], false, "null");
+        assert!(threads_page(&body).is_err());
+    }
+}

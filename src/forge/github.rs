@@ -5,7 +5,7 @@ use std::time::SystemTime;
 use super::answers::{confirm_app, installation_id, installation_token};
 use super::app_jwt::AppKey;
 use super::http::{Http, Method, Request, Response};
-use super::threads::{posted_reply, reply_request, threads_page, threads_request};
+use super::threads::{all_unresolved_threads, posted_reply, reply_request};
 use super::{Access, Forge, PostedReply, ReviewThread, ReviewThreads, Token};
 use crate::config::{Repo, Role};
 use crate::secrets::SecretStore;
@@ -106,27 +106,7 @@ impl<H: Http> ReviewThreads for Github<H> {
         repo: &Repo,
         pr: u64,
     ) -> Result<Vec<ReviewThread>, String> {
-        let Repo { owner, name } = repo;
-        let mut threads = Vec::new();
-        let mut cursor: Option<String> = None;
-        loop {
-            let body = threads_request(repo, pr, cursor.as_deref());
-            let page = self
-                .graphql(body, token)
-                .and_then(|response| threads_page(&response))
-                .map_err(|error| {
-                    format!("cannot list the review threads of {owner}/{name}#{pr}: {error}")
-                })?;
-            threads.extend(page.threads);
-            match page.next_cursor {
-                None => return Ok(threads),
-                // A cursor that does not advance would loop forever.
-                Some(next) if cursor.as_deref() == Some(&next) => {
-                    return Err("GitHub repeated a page cursor".to_owned());
-                }
-                Some(next) => cursor = Some(next),
-            }
-        }
+        all_unresolved_threads(repo, pr, |body| self.graphql(body, token))
     }
 
     fn reply(&self, token: &Token, thread_id: &str, body: &str) -> Result<PostedReply, String> {

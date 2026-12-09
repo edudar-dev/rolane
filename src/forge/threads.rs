@@ -23,6 +23,9 @@ const REPLY_MUTATION: &str = "mutation($thread: ID!, $body: String!) { \
     addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, \
     body: $body}) { comment { id url } } }";
 
+const RESOLVE_MUTATION: &str = "mutation($thread: ID!) { \
+    resolveReviewThread(input: {threadId: $thread}) { thread { id isResolved } } }";
+
 /// An open review thread: its latest comment, and who opened it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ReviewThread {
@@ -72,6 +75,42 @@ pub(super) fn threads_request(repo: &Repo, pr: u64, cursor: Option<&str>) -> Str
 pub(super) fn reply_request(thread_id: &str, body: &str) -> String {
     json!({ "query": REPLY_MUTATION, "variables": { "thread": thread_id, "body": body } })
         .to_string()
+}
+
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the review backends, added next")
+)]
+pub(super) fn resolve_request(thread_id: &str) -> String {
+    json!({ "query": RESOLVE_MUTATION, "variables": { "thread": thread_id } }).to_string()
+}
+
+/// Every unresolved thread of the pull request, fetching pages with `send`, which takes
+/// a request body and returns the response.
+pub(super) fn all_unresolved_threads(
+    repo: &Repo,
+    pr: u64,
+    mut send: impl FnMut(String) -> Result<Response, String>,
+) -> Result<Vec<ReviewThread>, String> {
+    let Repo { owner, name } = repo;
+    let mut threads = Vec::new();
+    let mut cursor: Option<String> = None;
+    loop {
+        let page = send(threads_request(repo, pr, cursor.as_deref()))
+            .and_then(|response| threads_page(&response))
+            .map_err(|error| {
+                format!("cannot list the review threads of {owner}/{name}#{pr}: {error}")
+            })?;
+        threads.extend(page.threads);
+        match page.next_cursor {
+            None => return Ok(threads),
+            // A cursor that does not advance would loop forever.
+            Some(next) if cursor.as_deref() == Some(&next) => {
+                return Err("GitHub repeated a page cursor".to_owned());
+            }
+            Some(next) => cursor = Some(next),
+        }
+    }
 }
 
 /// The unresolved threads of a page. Any GraphQL error fails the whole page, even when
@@ -211,9 +250,40 @@ pub(super) fn posted_reply(response: &Response) -> Result<PostedReply, String> {
     })
 }
 
+/// Succeeds only when GitHub confirms the thread is now resolved.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "used by the review backends, added next")
+)]
+pub(super) fn thread_resolved(response: &Response) -> Result<(), String> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Data {
+        resolve_review_thread: Option<Payload>,
+    }
+    #[derive(Deserialize)]
+    struct Payload {
+        thread: Option<Thread>,
+    }
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Thread {
+        is_resolved: bool,
+    }
+    let data: Data = graphql_data(response)?;
+    match data
+        .resolve_review_thread
+        .and_then(|payload| payload.thread)
+    {
+        Some(Thread { is_resolved: true }) => Ok(()),
+        Some(_) => Err("GitHub left the thread unresolved".to_owned()),
+        None => Err("GitHub did not return the thread".to_owned()),
+    }
+}
+
 /// The `data` of a GraphQL answer. GitHub answers `200` with an `errors` list for a
 /// failed query, and may still send partial data, which is never used.
-fn graphql_data<T: DeserializeOwned>(response: &Response) -> Result<T, String> {
+pub(super) fn graphql_data<T: DeserializeOwned>(response: &Response) -> Result<T, String> {
     #[derive(Deserialize)]
     struct Envelope<T> {
         data: Option<T>,
@@ -430,5 +500,40 @@ mod tests {
             assert!(posted_reply(&response(200, body)).is_err(), "{body}");
         }
         assert!(posted_reply(&response(403, "")).is_err());
+    }
+
+    #[test]
+    fn resolve_request_carries_the_thread() {
+        let request: serde_json::Value = serde_json::from_str(&resolve_request("T1")).unwrap();
+        assert_eq!(request["variables"]["thread"], "T1");
+        assert!(
+            request["query"]
+                .as_str()
+                .unwrap()
+                .contains("resolveReviewThread")
+        );
+    }
+
+    #[test]
+    fn only_a_confirmed_resolution_succeeds() {
+        let answer = |inner: &str| {
+            response(
+                200,
+                &format!(r#"{{"data": {{"resolveReviewThread": {inner}}}}}"#),
+            )
+        };
+        assert_eq!(
+            thread_resolved(&answer(r#"{"thread": {"id": "T1", "isResolved": true}}"#)),
+            Ok(())
+        );
+        for inner in [
+            r#"{"thread": {"id": "T1", "isResolved": false}}"#,
+            r#"{"thread": null}"#,
+            "null",
+        ] {
+            assert!(thread_resolved(&answer(inner)).is_err(), "{inner}");
+        }
+        assert!(thread_resolved(&response(200, r#"{"errors": [{"message": "no"}]}"#)).is_err());
+        assert!(thread_resolved(&response(403, "")).is_err());
     }
 }

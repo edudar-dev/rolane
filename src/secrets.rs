@@ -45,13 +45,13 @@ impl SecretStore for KeyringStore {
         keyring::Entry::new(SERVICE, role)
             .and_then(|entry| entry.get_secret())
             .map(Secret::new)
-            .map_err(|error| describe(role, &error))
+            .map_err(|error| describe(role, &error, keyring::Entry::store_status()))
     }
 
     fn set(&self, role: &str, secret: &Secret) -> Result<(), String> {
         keyring::Entry::new(SERVICE, role)
             .and_then(|entry| entry.set_secret(secret.expose()))
-            .map_err(|error| describe(role, &error))
+            .map_err(|error| describe(role, &error, keyring::Entry::store_status()))
     }
 }
 
@@ -62,7 +62,14 @@ fn missing_key(role: &str) -> String {
     )
 }
 
-fn describe(role: &str, error: &keyring::Error) -> String {
+fn describe(role: &str, error: &keyring::Error, store_status: &keyring::Result<()>) -> String {
+    // keyring reports only that there is no store; why is in its status. The cause is
+    // described like any other error, so secret bytes stay unformatted.
+    if let keyring::Error::NoDefaultStore = error
+        && let Err(cause) = store_status
+    {
+        return describe(role, cause, &Ok(()));
+    }
     match error {
         keyring::Error::NoEntry => missing_key(role),
         // These variants carry the secret bytes, so nothing from them is formatted.
@@ -119,7 +126,7 @@ mod tests {
     #[test]
     fn missing_entry_error_names_service_and_account() {
         assert_eq!(
-            describe("reviewer", &keyring::Error::NoEntry),
+            describe("reviewer", &keyring::Error::NoEntry, &Ok(())),
             "no private key for role `reviewer` in the OS keyring \
              (service `rolane`, account `reviewer`)"
         );
@@ -132,17 +139,28 @@ mod tests {
             keyring::Error::BadEncoding(bytes.clone()),
             keyring::Error::BadDataFormat(bytes.clone(), "not-a-real-key".into()),
         ] {
-            let message = describe("reviewer", &error);
-            assert!(message.contains("unreadable"), "{message}");
-            assert!(!message.contains("not-a-real-key"), "{message}");
-            assert!(!message.contains(&format!("{}, {}", bytes[0], bytes[1])));
+            let direct = describe("reviewer", &error, &Ok(()));
+            let status = Err(error);
+            let as_cause = describe("reviewer", &keyring::Error::NoDefaultStore, &status);
+            for message in [direct, as_cause] {
+                assert!(message.contains("unreadable"), "{message}");
+                assert!(!message.contains("not-a-real-key"), "{message}");
+                assert!(!message.contains(&format!("{}, {}", bytes[0], bytes[1])));
+            }
         }
     }
 
     #[test]
     fn other_keyring_errors_keep_their_cause() {
         let error = keyring::Error::NoStorageAccess("keychain is locked".into());
-        let message = describe("reviewer", &error);
+        let message = describe("reviewer", &error, &Ok(()));
         assert!(message.contains("keychain is locked"), "{message}");
+    }
+
+    #[test]
+    fn unavailable_store_error_reports_why_it_failed_to_open() {
+        let status = Err(keyring::Error::PlatformFailure("no secret service".into()));
+        let message = describe("reviewer", &keyring::Error::NoDefaultStore, &status);
+        assert!(message.contains("no secret service"), "{message}");
     }
 }

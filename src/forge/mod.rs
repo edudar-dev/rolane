@@ -1,16 +1,9 @@
-//! The forge behind a role: authentication now, pull request calls from #6.
+//! The forge behind a role: authentication and review thread calls.
 
 mod answers;
 mod app_jwt;
 mod github;
 mod http;
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "the thread commands use these from the next commits of #6"
-    )
-)]
 mod threads;
 
 use std::fmt;
@@ -51,13 +44,6 @@ pub(crate) enum Access {
 pub(crate) use threads::{PostedReply, ReviewThread};
 
 /// Review threads on pull requests, as the bearer of an installation token.
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "`threads` and `reply` call this in the next commit of #6"
-    )
-)]
 pub(crate) trait ReviewThreads {
     /// Every unresolved thread of the pull request, across all pages.
     fn unresolved_threads(

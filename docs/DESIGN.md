@@ -83,7 +83,8 @@ flowchart LR
 
 ## D8. Thread resolution and the `APPROVE` guardrail
 
-- `implementer` replies inline (`Fixed in <sha>.`) and leaves threads open.
+- `implementer` replies inline (`Fixed in <sha>.`) and leaves threads open. `threads`
+  lists only unresolved threads, filtering client-side on `isResolved`.
 - `reviewer` verifies fixes on re-review and passes `resolve_thread_ids` to
   `submit-review`; threads are resolved only after the review POST succeeds.
 - `submit-review --event APPROVE` fails, listing any pre-existing unresolved threads
@@ -113,6 +114,8 @@ flowchart LR
   installation lookup returns `404` and `GET /app` then confirms the app (D3). Config
   (an unknown `app_id` included), keyring, `401` and network errors never fall back;
   they fail loudly.
+- `threads` and `reply` call the GitHub API as the app installation and have no
+  fallback: on `NotInstalled` they fail, because `gh` is the only fallback path in v0.1.
 - `status` reports each role separately (config, keyring, installation, token) and
   exits non-zero if any is in error; a missing `origin` only skips the installation
   checks.
@@ -131,5 +134,7 @@ flowchart LR
 
 - Additional role presets: `planner`, `writer`, `releaser`.
 - Other providers: GitLab and Forgejo.
+- External-repository fallback for `threads` and `reply` (they fail when the app is not
+  installed; see D11).
 - Multi-channel release packaging (GitHub Releases with checksums, npm, PyPI, Homebrew,
   installer scripts) after real-PR dogfooding.

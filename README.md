@@ -6,8 +6,8 @@ role (for example `reviewer` or `implementer`) acts as its own bot account with 
 permissions that role needs. In v0.1 a role is a GitHub App; other forges are planned.
 
 Status: early development. The command surface below parses and `--help` works;
-`co-author`, `status` and `gh` are implemented. The other commands print "not
-implemented yet (planned for v0.1)" and exit non-zero.
+`co-author`, `status`, `gh`, `threads` and `reply` are implemented. `init` and
+`submit-review` print "not implemented yet (planned for v0.1)" and exit non-zero.
 
 ## Role model
 
@@ -82,6 +82,39 @@ an `error:`; a step that could not run is `skipped:`. It never prints a key or t
 `status` exits non-zero if any role has an error, and fails when no roles are
 configured. Without a usable repository the installation checks are skipped. On macOS,
 run it once after a local rebuild to approve the new binary's Keychain access (D6).
+
+## Threads and replies
+
+`rolane as <role> threads <PR> [--repo o/r] [--json]` lists the unresolved review threads
+of a pull request, every page of them. Each thread is a block of labeled lines, the
+`thread_id` first (the value `reply` takes) and the latest comment last; continuation
+lines of a multi-line comment are indented:
+
+```text
+thread_id: PRRT_example1
+location: src/lib.rs:12
+author: octocat
+url: https://github.com/my-org/widget/pull/7#discussion_r1
+comment: Please rename this.
+  It shadows the module.
+
+thread_id: PRRT_example2
+location: src/main.rs (outdated, originally line 40)
+author: octocat
+url: https://github.com/my-org/widget/pull/7#discussion_r2
+comment: Is this still needed?
+```
+
+With nothing open it prints `unresolved_threads: 0`. An outdated thread no longer maps
+onto the diff, so it is marked as such rather than given a current line.
+
+`rolane as <role> reply <THREAD_ID> [--repo o/r] [--json]` reads the reply from standard
+input (UTF-8, not empty), for example `Fixed in <sha>.`, posts it to the thread and
+leaves the thread open for the reviewer. It prints `thread_id:`, `comment_id:` and
+`url:`.
+
+Both act through the role's app installation. If the app is not installed on the
+repository they fail; unlike `gh`, they never fall back to your own credentials.
 
 ## The gh pass-through
 

@@ -39,13 +39,6 @@ impl<H: Http> Github<H> {
         })
     }
 
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "`threads` and `reply` call this in the next commit of #6"
-        )
-    )]
     fn graphql(&self, body: String, bearer: &Token) -> Result<Response, String> {
         let method = Method::Post(body);
         self.http.send(&Request {

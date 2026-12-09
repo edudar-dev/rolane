@@ -5,21 +5,7 @@ mod config;
 mod diff;
 mod forge;
 mod gh;
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "`reply` reads its body with this in the next commit of #6"
-    )
-)]
 mod input;
-#[cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "`threads` and `reply` print with these in the next commit of #6"
-    )
-)]
 mod output;
 mod secrets;
 mod status;
@@ -27,9 +13,9 @@ mod status;
 use std::ffi::OsString;
 use std::process::ExitCode;
 
-use cli::{Cli, Command, RoleCommand, StatusArgs};
-use config::{Config, DetectedRepo, detect_repo};
-use forge::{Access, Forge};
+use cli::{Cli, Command, ReplyArgs, RoleCommand, StatusArgs, ThreadsArgs};
+use config::{Config, DetectedRepo, Repo, detect_repo};
+use forge::{Access, Forge, ReviewThreads, Token};
 
 fn main() -> ExitCode {
     let cli = Cli::parse_from_env();
@@ -48,8 +34,8 @@ fn run(command: &Command) -> Result<ExitCode, String> {
         Command::Status(args) => return status(args),
         Command::As(args) => match &args.command {
             RoleCommand::SubmitReview(_) => "as <role> submit-review",
-            RoleCommand::Threads(_) => "as <role> threads",
-            RoleCommand::Reply(_) => "as <role> reply",
+            RoleCommand::Threads(threads_args) => return threads(&args.role, threads_args),
+            RoleCommand::Reply(reply_args) => return reply(&args.role, reply_args),
             RoleCommand::CoAuthor => return co_author(&args.role).map(|()| ExitCode::SUCCESS),
             RoleCommand::Gh(gh_args) => return gh(&args.role, &gh_args.args),
         },
@@ -64,6 +50,56 @@ fn co_author(role: &str) -> Result<(), String> {
         .map_err(|error| format!("{error} in {}", path.display()))?;
     println!("{}", role.co_author_trailer());
     Ok(())
+}
+
+/// Lists the unresolved review threads of a pull request.
+fn threads(role_name: &str, args: &ThreadsArgs) -> Result<ExitCode, String> {
+    let (forge, token, repo) = act_as_installed_role(role_name, args.repo.as_deref())?;
+    let found = forge.unresolved_threads(&token, &repo, args.pr)?;
+    let text = if args.json {
+        output::threads_json(&found)?
+    } else {
+        output::threads_text(&found)
+    };
+    println!("{}", text.trim_end());
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Replies to a review thread with the body from standard input, leaving it open (D8).
+fn reply(role_name: &str, args: &ReplyArgs) -> Result<ExitCode, String> {
+    // Read first, so a bad body fails before any key is read or request is sent.
+    let body = input::read_body(std::io::stdin().lock())?;
+    let (forge, token, _) = act_as_installed_role(role_name, args.repo.as_deref())?;
+    let posted = forge.reply(&token, &args.thread_id, &body)?;
+    let text = if args.json {
+        output::reply_json(&args.thread_id, &posted)?
+    } else {
+        output::reply_text(&args.thread_id, &posted)
+    };
+    println!("{}", text.trim_end());
+    Ok(ExitCode::SUCCESS)
+}
+
+/// The forge, the role's token and the repository, for a command that calls the API.
+/// Unlike `gh`, these have no fallback to the caller's own credentials (D11).
+fn act_as_installed_role(
+    role_name: &str,
+    repo_flag: Option<&str>,
+) -> Result<(impl ReviewThreads + use<>, Token, Repo), String> {
+    let path = config::default_path()?;
+    let role = Config::load(&path)?
+        .role(role_name)
+        .map_err(|error| format!("{error} in {}", path.display()))?;
+    let repo = detect_repo(repo_flag).and_then(DetectedRepo::for_github)?;
+    let forge = forge::connect(role_name, &role)?;
+    match forge.access(&repo)? {
+        Access::Installed(token) => Ok((forge, token, repo)),
+        Access::NotInstalled => Err(format!(
+            "the app for role `{role_name}` is not installed on {}/{}; \
+             this command never falls back to other credentials",
+            repo.owner, repo.name
+        )),
+    }
 }
 
 /// Runs `gh` as the role, on the repository `origin` points at (D7, D11).

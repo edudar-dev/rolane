@@ -6,6 +6,7 @@ mod gh_reviews;
 mod github;
 mod http;
 mod installed;
+mod registration;
 mod review_wire;
 mod threads;
 

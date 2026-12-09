@@ -10,5 +10,6 @@ publish = false
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"] }
+keyring = "4"
 serde = { version = "1", features = ["derive"] }
 toml = "1"

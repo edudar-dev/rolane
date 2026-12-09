@@ -2,6 +2,7 @@
 
 mod cli;
 mod config;
+mod secrets;
 
 use std::process::ExitCode;
 

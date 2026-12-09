@@ -128,10 +128,12 @@ from that clone.
 Only these commands run: `pr`, `issue`, `api`, `run`, `workflow`, `release` and
 `repo view`, plus a lone `--help` or `--version`. Everything else is refused before any
 credential is touched, including `auth`, `alias`, `extension`, `config` and installed
-extensions. Also refused are `-R`/`--repo` (clusters like `-sR` included) and any URL
-argument that is not on `https://github.com` in the `origin` repository. `gh api`
-also refuses `--hostname`, absolute URLs and `Authorization` or `Host` headers. The
-checks are conservative, so a `--body` that is a URL is refused too.
+extensions. Also refused are `-R`/`--repo` (clusters like `-sR` included), `--branch-repo`
+and any URL argument, or URL inside a flag value, that is not on `https://github.com` in
+the `origin` repository. `repo view` takes no repository argument, or exactly the
+`origin` one as `owner/name`. `gh api` also refuses `--hostname`, absolute URLs and
+`Authorization` or `Host` headers. The checks are conservative, so a `--body` that is a
+URL is refused too.
 
 These checks guard against mistakes and the common argument-level routes; they are not a
 sandbox. Whoever runs `rolane` controls the environment and configuration of `gh`

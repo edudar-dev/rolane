@@ -85,14 +85,19 @@ flowchart LR
 - The repository is the one resolved from `origin`, whose installation was checked.
   `GH_REPO` is set to it for the installed and the fallback run, replacing any inherited
   value. `-R`, `--repo` and any single-dash cluster containing `R` (`gh` reads `-sR` as
-  `-R`) before a `--` are refused, and so is any `scheme://` argument other than
-  `https://github.com/<owner>/<name>` and below for that repository, because `gh` takes
-  the repository and host of a URL argument from the URL.
+  `-R`) before a `--` are refused. `gh` also takes a repository or host from arguments, so
+  before any keyring or network access these are refused: any `scheme://` argument, or
+  one inside a `-`-prefixed argument (`--flag=URL`), other than
+  `https://github.com/<owner>/<name>` and below for that repository; `--branch-repo`
+  (the only flag besides `--repo` that takes a repository, found in gh 2.106's `--help`
+  for the allowed commands; flags taking "number or URL" are covered by the URL rule);
+  and a `repo view` argument other than exactly the pinned `owner/name`, which would
+  otherwise accept `HOST/OWNER/REPO`.
 - `gh api` additionally refuses `--hostname`, every absolute-URL argument, a
   single-dash cluster containing `H` other than `-H...`, and an `Authorization` or
-  `Host` header. In a local test with a fake token, an absolute URL to another host was
-  reached without the token, and `gh` sent a caller-supplied `Authorization` header in
-  place of its own.
+  `Host` header in any form (`-H=v` included). In a local test with a fake token, an
+  absolute URL to another host was reached without the token, and `gh` sent a
+  caller-supplied `Authorization` header in place of its own.
 - The checks are conservative and match arguments, so they also refuse some harmless
   ones (a `--body` that is a URL, a value such as `-Release`). They guard against
   mistakes and the common argument-level routes. They are not a sandbox against whoever

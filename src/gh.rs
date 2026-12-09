@@ -63,33 +63,124 @@ pub(crate) fn refuse_repo_flag(args: &[OsString]) -> Result<(), String> {
     Ok(())
 }
 
+/// Flags of the allowed commands whose value is a repository, taken from `gh <command>
+/// --help` of gh 2.106 (`pr`, `issue`, `run`, `workflow`, `release`, `repo view`). Only
+/// `issue develop --branch-repo` is one besides `--repo`, which has its own check. Flags
+/// documented as "number or URL" (`--parent`, `--blocked-by`, `--duplicate-of` ...) stay
+/// allowed because their URL values are checked. The list is conservative and may lag
+/// behind newer versions of `gh`.
+const REPOSITORY_VALUE_FLAGS: [&str; 1] = ["--branch-repo"];
+/// `repo view` flags that take a value, which is then not a repository argument.
+const REPO_VIEW_VALUE_FLAGS: [&str; 7] =
+    ["--json", "-q", "--jq", "-t", "--template", "-b", "--branch"];
+
+/// Checks that need the repository `origin` resolved to, because `gh` would otherwise take
+/// a repository or host from the arguments instead of `GH_REPO`. They run before any
+/// keyring or network access.
+pub(crate) fn check_against_repo(repo: &Repo, args: &[OsString]) -> Result<(), String> {
+    refuse_foreign_urls(repo, args)?;
+    refuse_repository_flags(args)?;
+    refuse_other_repo_view(repo, args)
+}
+
+fn is_pinned_url(repo: &Repo, url: &str) -> bool {
+    let Some(path) = url.strip_prefix("https://github.com/") else {
+        return false;
+    };
+    let mut segments = path.split('/');
+    segments
+        .next()
+        .is_some_and(|owner| owner.eq_ignore_ascii_case(&repo.owner))
+        && segments
+            .next()
+            .is_some_and(|name| name.eq_ignore_ascii_case(&repo.name))
+        && segments.all(|segment| segment != "." && segment != "..")
+}
+
 /// `gh` takes the repository and host of a URL argument from the URL, not from `GH_REPO`,
 /// so the only URLs let through are `https://github.com/<owner>/<name>` and below, for
-/// the pinned repository. Scans past `--` like the `api` check; any other `scheme://` argument is
-/// refused, a URL in a `--body` value included.
+/// the pinned repository. Scans past `--` like the `api` check; any other `scheme://` is
+/// refused, a bare `--body` URL included. In an argument that starts with `-` the URL may
+/// sit anywhere (`--flag=URL`, `-bURL`), so everything from its scheme on is checked.
 pub(crate) fn refuse_foreign_urls(repo: &Repo, args: &[OsString]) -> Result<(), String> {
-    let is_pinned = |url: &str| {
-        let Some(path) = url.strip_prefix("https://github.com/") else {
-            return false;
-        };
-        let mut segments = path.split('/');
-        let same = |segment: Option<&str>, expected: &str| {
-            segment.is_some_and(|segment| segment.eq_ignore_ascii_case(expected))
-        };
-        same(segments.next(), &repo.owner)
-            && same(segments.next(), &repo.name)
-            && segments.all(|segment| segment != "." && segment != "..")
+    let url_in = |arg: &str| -> Option<String> {
+        let (before, after) = arg.split_once("://")?;
+        let scheme_start = before
+            .rfind(|c: char| !(c.is_ascii_alphanumeric() || "+-.".contains(c)))
+            .map_or(0, |index| index + 1);
+        let scheme = before[scheme_start..].trim_start_matches('-');
+        let is_start = scheme_start == 0 || arg.starts_with('-');
+        (is_start && starts_with_scheme(&format!("{scheme}://")))
+            .then(|| format!("{scheme}://{after}"))
     };
     let foreign = args
         .iter()
         .map(|arg| arg.to_string_lossy())
-        .any(|arg| starts_with_scheme(&arg) && !is_pinned(&arg));
+        .filter_map(|arg| url_in(&arg))
+        .any(|url| !is_pinned_url(repo, &url));
     if foreign {
         return Err(format!(
             "rolane runs gh on {}/{} only, so a URL argument must point at that repository \
              on https://github.com",
             repo.owner, repo.name
         ));
+    }
+    Ok(())
+}
+
+fn refuse_repository_flags(args: &[OsString]) -> Result<(), String> {
+    let names_repository = |arg: &OsString| {
+        let arg = arg.to_string_lossy();
+        REPOSITORY_VALUE_FLAGS.iter().any(|flag| {
+            arg == *flag
+                || arg
+                    .strip_prefix(flag)
+                    .is_some_and(|rest| rest.starts_with('='))
+        })
+    };
+    if args.iter().any(names_repository) {
+        return Err(format!(
+            "rolane runs gh on the repository of `origin`, so {} {} not accepted",
+            REPOSITORY_VALUE_FLAGS.join(", "),
+            if REPOSITORY_VALUE_FLAGS.len() == 1 {
+                "is"
+            } else {
+                "are"
+            },
+        ));
+    }
+    Ok(())
+}
+
+/// `gh repo view [HOST/]OWNER/REPO` takes a host from the argument, so the command may
+/// name no repository, or exactly the pinned one without a host.
+fn refuse_other_repo_view(repo: &Repo, args: &[OsString]) -> Result<(), String> {
+    let words = args
+        .iter()
+        .map(|arg| arg.to_string_lossy())
+        .collect::<Vec<_>>();
+    let [first, second, rest @ ..] = words.as_slice() else {
+        return Ok(());
+    };
+    if first != "repo" || second != "view" {
+        return Ok(());
+    }
+    let pinned_name = format!("{}/{}", repo.owner, repo.name);
+    let mut after_double_dash = false;
+    let mut skip_value = false;
+    for word in rest {
+        let word: &str = word;
+        if skip_value {
+            skip_value = false;
+        } else if !after_double_dash && word == "--" {
+            after_double_dash = true;
+        } else if !after_double_dash && word.starts_with('-') {
+            skip_value = REPO_VIEW_VALUE_FLAGS.contains(&word);
+        } else if !word.eq_ignore_ascii_case(&pinned_name) && !is_pinned_url(repo, word) {
+            return Err(format!(
+                "rolane runs gh on {pinned_name} only, so `repo view` takes no other repository"
+            ));
+        }
     }
     Ok(())
 }
@@ -164,6 +255,8 @@ fn starts_with_scheme(arg: &str) -> bool {
 fn refuse_api_escapes(args: &[&str]) -> Result<(), String> {
     let refusal = |what: &str| format!("rolane does not allow {what} in `gh api`");
     let is_protected_header = |header: &str| {
+        // `gh` reads `-H=value` as the value `value`, so a leading `=` is not the name.
+        let header = header.trim_start_matches(|c: char| c == '=' || c.is_whitespace());
         let name = header.split(':').next().unwrap_or_default().trim();
         ["authorization", "host"]
             .iter()
@@ -481,6 +574,94 @@ mod tests {
             "x=http://y",
         ]);
         assert_eq!(refuse_foreign_urls(&widget(), &text), Ok(()));
+    }
+
+    #[test]
+    fn header_names_are_found_in_every_form() {
+        for header in [
+            &["-H=Authorization: x"][..],
+            &["-H=host: x"],
+            &["-H", "=Authorization: x"],
+            &["-H=  AUTHORIZATION: x"],
+            &["--header=Authorization: x"],
+            &["--header==Host: x"],
+            &["--header", " authorization : x"],
+            &["-H", "Authorization: x"],
+            &["-HAuthorization: x"],
+        ] {
+            let mut given = vec!["api", "x"];
+            given.extend(header);
+            assert!(
+                refuse_unlisted_command(&args(&given)).is_err(),
+                "{header:?}"
+            );
+        }
+        let fine = args(&["api", "x", "-H=Accept: y", "--header=X-Authorization-Id: z"]);
+        assert_eq!(refuse_unlisted_command(&fine), Ok(()));
+    }
+
+    #[test]
+    fn repo_view_names_no_repository_or_only_the_pinned_one() {
+        for allowed in [
+            &["repo", "view"][..],
+            &["repo", "view", "my-org/widget"],
+            &["repo", "view", "My-Org/Widget", "--json", "name,url"],
+            &[
+                "repo", "view", "--json", "name", "-q", ".name", "-b", "main", "--web",
+            ],
+            &["repo", "view", "https://github.com/my-org/widget"],
+        ] {
+            assert_eq!(
+                check_against_repo(&widget(), &args(allowed)),
+                Ok(()),
+                "{allowed:?}"
+            );
+        }
+        for refused in [
+            &["repo", "view", "github.localhost/my-org/widget"][..],
+            &["repo", "view", "other/widget"],
+            &["repo", "view", "widget"],
+            &["repo", "view", "--json", "name", "other/repo"],
+            &["repo", "view", "--", "other/repo"],
+            &["repo", "view", "my-org/widget", "other/repo"],
+        ] {
+            assert!(
+                check_against_repo(&widget(), &args(refused)).is_err(),
+                "{refused:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn urls_inside_flag_values_are_checked() {
+        for refused in [
+            "--branch-repo=https://evil.test/o/r",
+            "--x=http://github.localhost/o/r",
+            "-bhttps://evil.test/x",
+            "--body=see https://evil.test/x",
+        ] {
+            let given = args(&["issue", "develop", "1", refused]);
+            assert!(check_against_repo(&widget(), &given).is_err(), "{refused}");
+        }
+        let pinned = args(&[
+            "issue",
+            "edit",
+            "--parent=https://github.com/my-org/widget/issues/1",
+        ]);
+        assert_eq!(check_against_repo(&widget(), &pinned), Ok(()));
+    }
+
+    #[test]
+    fn flags_that_name_a_repository_are_refused_in_every_form() {
+        for flag in REPOSITORY_VALUE_FLAGS {
+            for given in [
+                args(&["issue", "develop", "1", flag, "other/repo"]),
+                args(&["issue", "develop", "1", &format!("{flag}=other/repo")]),
+            ] {
+                assert!(check_against_repo(&widget(), &given).is_err(), "{given:?}");
+            }
+        }
+        assert!(REPOSITORY_VALUE_FLAGS.contains(&"--branch-repo"));
     }
 
     #[test]

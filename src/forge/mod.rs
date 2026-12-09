@@ -13,6 +13,7 @@ use std::fmt;
 use std::time::SystemTime;
 
 use crate::config::{Repo, Role};
+use crate::review::PullRequestReviews;
 use crate::secrets::KeyringStore;
 
 /// A bearer credential, held only in memory. `Debug` is redacted so it cannot reach
@@ -73,6 +74,21 @@ pub(crate) fn connect(
     // GitHub is the only provider a `Role` can name (D2).
     let http = http::UreqHttp::new();
     github::Github::new(role_name, role, &KeyringStore, http, SystemTime::now)
+}
+
+/// The installed app's view of one repository's pull requests, with its own HTTP client.
+pub(crate) fn installed_reviews(
+    token: Token,
+    repo: Repo,
+    role: &Role,
+) -> impl PullRequestReviews + use<> {
+    installed::InstalledReviews::new(http::UreqHttp::new(), token, repo, &role.slug)
+}
+
+/// The caller's own `gh` login as the reviewer, for a repository without the app (D11).
+pub(crate) fn gh_login_reviews(repo: Repo) -> Result<impl PullRequestReviews + use<>, String> {
+    let gh = crate::gh::GhProcess { repo: repo.clone() };
+    gh_reviews::GhReviews::new(gh, repo)
 }
 
 #[cfg(test)]

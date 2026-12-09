@@ -77,10 +77,6 @@ pub(super) fn reply_request(thread_id: &str, body: &str) -> String {
         .to_string()
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the review backends, added next")
-)]
 pub(super) fn resolve_request(thread_id: &str) -> String {
     json!({ "query": RESOLVE_MUTATION, "variables": { "thread": thread_id } }).to_string()
 }
@@ -251,10 +247,6 @@ pub(super) fn posted_reply(response: &Response) -> Result<PostedReply, String> {
 }
 
 /// Succeeds only when GitHub confirms the thread is now resolved.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the review backends, added next")
-)]
 pub(super) fn thread_resolved(response: &Response) -> Result<(), String> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]

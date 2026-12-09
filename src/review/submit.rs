@@ -53,6 +53,14 @@ pub(crate) enum Submission {
     },
 }
 
+impl Submission {
+    pub(crate) fn plan(&self) -> &Plan {
+        match self {
+            Self::Planned(plan) | Self::Posted { plan, .. } => plan,
+        }
+    }
+}
+
 /// Checks the request against the pull request as it is now and works out exactly what
 /// to post. Reads only.
 pub(crate) fn prepare_plan(

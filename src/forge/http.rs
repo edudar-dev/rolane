@@ -19,13 +19,6 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 pub(super) enum Method {
     Get,
     /// A `GET` that asks for the unified diff of a pull request.
-    #[cfg_attr(
-        not(test),
-        expect(
-            dead_code,
-            reason = "used by the installation review backend, added next"
-        )
-    )]
     GetDiff,
     /// With a JSON body.
     Post(String),

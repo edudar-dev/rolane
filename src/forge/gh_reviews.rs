@@ -1,11 +1,6 @@
 //! Reviewing a pull request as the caller's own `gh` login, for a repository where the
 //! app is not installed (D11). rolane builds every argument; none comes from the caller.
 
-#![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "wired into submit-review in a later commit")
-)]
-
 use serde::Deserialize;
 
 use super::ReviewThread;

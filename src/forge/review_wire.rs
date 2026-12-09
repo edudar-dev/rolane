@@ -1,11 +1,6 @@
 //! The REST calls of a review: what to send and what the answers mean. Pure: no I/O.
 //! The installation backend and the `gh` backend share it, so both send the same bytes.
 
-#![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "used by the review backends, added next")
-)]
-
 use serde::Deserialize;
 use serde_json::json;
 

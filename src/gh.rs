@@ -354,7 +354,6 @@ fn spawn_error(error: std::io::Error) -> String {
 
 /// `gh api` with arguments rolane built, as the caller's own login (D11), on `repo`'s
 /// host. The role's token is never involved.
-#[expect(dead_code, reason = "wired into submit-review in a later commit")]
 pub(crate) struct GhProcess {
     pub(crate) repo: Repo,
 }

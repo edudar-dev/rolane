@@ -1,10 +1,5 @@
 //! Reviewing a pull request as the installed app: the installation token over HTTP.
 
-#![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "wired into submit-review in a later commit")
-)]
-
 use super::http::{Http, Method, Request, Response};
 use super::review_wire::{
     diff_text, posted_review_url, pull_path, pull_request, review_request, reviews_path,

@@ -3,11 +3,6 @@
 //! GitHub answers `422` to a comment outside a diff hunk, so such comments are folded
 //! into the review body instead.
 
-#![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "consumed by submit-review in #7")
-)]
-
 use std::collections::HashMap;
 use std::fmt::{self, Write as _};
 use std::iter::Peekable;

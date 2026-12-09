@@ -2,18 +2,15 @@
 //! backends implement, so the same rules apply whether rolane acts as the installed app
 //! or, in an uninstalled repository, as the caller's own `gh` login (D11).
 
-#![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "consumed by the submit-review command, #7 Part B")
-)]
-
 #[cfg(test)]
 mod fake;
 mod guard;
 mod input;
 mod submit;
 
-pub(crate) use submit::{Plan, Submission};
+pub(crate) use guard::UnresolvedPolicy;
+pub(crate) use input::parse_input;
+pub(crate) use submit::{Mode, Plan, Request, Submission, submit_review};
 
 use crate::cli::ReviewEvent;
 use crate::diff::Comment;

@@ -183,10 +183,6 @@ pub(crate) fn reply_json(thread_id: &str, reply: &PostedReply) -> Result<String,
 }
 
 /// The event, with what was asked for when a downgrade changed it (D11).
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "consumed by submit-review, #7 Part B")
-)]
 fn event_line(plan: &Plan) -> String {
     let event = event_name(plan.event);
     if plan.event == plan.requested_event {
@@ -198,10 +194,6 @@ fn event_line(plan: &Plan) -> String {
     )
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "consumed by submit-review, #7 Part B")
-)]
 fn notice_lines(plan: &Plan) -> String {
     plan.notices
         .iter()
@@ -209,18 +201,10 @@ fn notice_lines(plan: &Plan) -> String {
         .collect()
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "consumed by submit-review, #7 Part B")
-)]
 fn indented(text: &str) -> String {
     text.trim_end().replace('\n', "\n  ")
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "consumed by submit-review, #7 Part B")
-)]
 fn comment_location(comment: &Comment) -> String {
     let Comment { path, line, .. } = comment;
     let lines = match comment.start_line {
@@ -236,10 +220,6 @@ fn comment_location(comment: &Comment) -> String {
 
 /// What was posted, or with a dry run what would be. A multi-line body continues on
 /// indented lines, so no line inside it starts with a label.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "consumed by submit-review, #7 Part B")
-)]
 pub(crate) fn submission_text(submission: &Submission) -> String {
     match submission {
         Submission::Posted { plan, review_url } => format!(
@@ -280,10 +260,6 @@ pub(crate) fn submission_text(submission: &Submission) -> String {
     }
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "consumed by submit-review, #7 Part B")
-)]
 pub(crate) fn submission_json(submission: &Submission) -> Result<String, String> {
     let (plan, review_url) = match submission {
         Submission::Posted { plan, review_url } => (plan, Some(review_url)),
@@ -319,10 +295,6 @@ pub(crate) fn submission_json(submission: &Submission) -> Result<String, String>
     to_json(&value)
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "consumed by submit-review, #7 Part B")
-)]
 fn comment_json(comment: &Comment) -> serde_json::Value {
     serde_json::json!({
         "path": comment.path,

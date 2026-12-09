@@ -14,7 +14,7 @@ mod status;
 use std::ffi::OsString;
 use std::process::ExitCode;
 
-use cli::{Cli, Command, ReplyArgs, RoleCommand, StatusArgs, ThreadsArgs};
+use cli::{Cli, Command, ReplyArgs, RoleCommand, StatusArgs, SubmitReviewArgs, ThreadsArgs};
 use config::{Config, DetectedRepo, Repo, detect_repo};
 use forge::{Access, Forge, ReviewThreads, Token};
 
@@ -34,7 +34,9 @@ fn run(command: &Command) -> Result<ExitCode, String> {
         Command::Init(_) => "init",
         Command::Status(args) => return status(args),
         Command::As(args) => match &args.command {
-            RoleCommand::SubmitReview(_) => "as <role> submit-review",
+            RoleCommand::SubmitReview(submit_args) => {
+                return submit_review(&args.role, submit_args);
+            }
             RoleCommand::Threads(threads_args) => return threads(&args.role, threads_args),
             RoleCommand::Reply(reply_args) => return reply(&args.role, reply_args),
             RoleCommand::CoAuthor => return co_author(&args.role).map(|()| ExitCode::SUCCESS),
@@ -76,6 +78,59 @@ fn reply(role_name: &str, args: &ReplyArgs) -> Result<ExitCode, String> {
         output::reply_json(&args.thread_id, &posted)?
     } else {
         output::reply_text(&args.thread_id, &posted)
+    };
+    println!("{}", text.trim_end());
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Posts a review from standard input, then resolves the threads it lists (D8-D11). In a
+/// repository without the app it runs as the caller's own `gh` login, after a notice.
+fn submit_review(role_name: &str, args: &SubmitReviewArgs) -> Result<ExitCode, String> {
+    // Read first, so a bad review fails before any key is read or request is sent.
+    let text = input::read_body(std::io::stdin().lock())?;
+    let input = review::parse_input(&text)?;
+    let path = config::default_path()?;
+    let role = Config::load(&path)?
+        .role(role_name)
+        .map_err(|error| format!("{error} in {}", path.display()))?;
+    let repo = detect_repo(args.repo.as_deref()).and_then(DetectedRepo::for_github)?;
+    let request = review::Request {
+        pr: args.pr,
+        head: args.head.clone(),
+        event: args.event,
+        unresolved: if args.allow_unresolved {
+            review::UnresolvedPolicy::Allow
+        } else {
+            review::UnresolvedPolicy::Block
+        },
+        mode: if args.dry_run {
+            review::Mode::DryRun
+        } else {
+            review::Mode::Post
+        },
+        input,
+    };
+    // Only a confirmed missing installation falls back; every error stops here (D11).
+    let submission = match forge::connect(role_name, &role)?.access(&repo)? {
+        Access::Installed(token) => {
+            let api = forge::installed_reviews(token, repo, &role);
+            review::submit_review(&api, request)?
+        }
+        Access::NotInstalled => {
+            eprintln!("rolane: {}", gh::fallback_notice(role_name, &repo));
+            let api = forge::gh_login_reviews(repo)?;
+            review::submit_review(&api, request)?
+        }
+    };
+    // Notices go to standard error as well, so a caller who reads only `--json` output
+    // from a pipe still sees that the verdict was changed.
+    for notice in &submission.plan().notices {
+        eprintln!("rolane: notice: {notice}");
+    }
+    let text = if args.json {
+        output::submission_json(&submission)?
+    } else {
+        output::submission_text(&submission)
     };
     println!("{}", text.trim_end());
     Ok(ExitCode::SUCCESS)

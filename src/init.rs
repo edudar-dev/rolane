@@ -6,6 +6,8 @@
 
 use serde_json::json;
 
+mod callback;
+
 /// Prefixes the app name, which GitHub requires to be unique. The maintainer can edit the
 /// name on the GitHub page that confirms the manifest.
 const APP_NAME_PREFIX: &str = "rolane-";

@@ -34,6 +34,10 @@ flowchart LR
   `provider = "github"` in v0.1 plus `app_id`, `slug` and `bot_user_id`.
 - `init` ships `reviewer` and `implementer` presets. `planner`, `writer` and `releaser`
   presets wait until the roles have been exercised.
+- Repository detection reads `origin` on github.com, gitlab.com, bitbucket.org and
+  codeberg.org and records the provider; GitHub App commands refuse the others and name
+  the provider. Unknown hosts, SSH aliases included, need `--repo`, which has no host
+  and means the role's provider.
 
 ## D3. Installation routing
 

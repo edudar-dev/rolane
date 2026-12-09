@@ -54,6 +54,14 @@ rolane as <role> gh <args...>            allowlisted `gh` pass-through as the ro
 Optional symlinks map onto the same commands by `argv[0]`: `rolane-<role> <cmd>` runs
 `rolane as <role> <cmd>`, and `gh-<role> <args...>` runs `rolane as <role> gh <args...>`.
 
+## Repository detection
+
+Commands that take `--repo owner/repo` otherwise read the `origin` remote. `origin` must
+be an HTTPS or SSH URL on `github.com`, `gitlab.com`, `bitbucket.org` or `codeberg.org`,
+so SSH host aliases need `--repo`. Roles act through GitHub Apps, so an `origin` on
+another provider is refused with a message naming it; pass `--repo` to name the GitHub
+repository instead.
+
 ## Build and test
 
 Requires a stable Rust toolchain (1.100.1 or newer) and a C compiler, which the TLS and

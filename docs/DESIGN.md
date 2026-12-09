@@ -109,8 +109,8 @@ flowchart LR
 - Core Rust CLI, unit tests, `README.md`, this file, `AGENTS.md` and basic CI
   (`cargo fmt --check`, `cargo clippy`, `cargo test` on Linux, macOS and Windows).
 - Multi-channel release packaging is deferred until after dogfooding on real PRs.
-- The scaffolding commit parses the full command surface; handlers print "not
-  implemented yet (planned for v0.1)" and exit non-zero until they are built.
+- The full command surface parses from the start; each handler prints "not implemented
+  yet (planned for v0.1)" and exits non-zero until it is built.
 
 ## Backlog (v0.2 and later)
 

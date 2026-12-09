@@ -5,8 +5,9 @@ SDLC role identities. Instead of every agent sharing your personal credentials, 
 role (for example `reviewer` or `implementer`) acts as its own bot account with only the
 permissions that role needs. In v0.1 a role is a GitHub App; other forges are planned.
 
-Status: scaffolding. The command surface below parses and `--help` works, but the
-handlers print "not implemented yet (planned for v0.1)" and exit non-zero.
+Status: early development. The command surface below parses and `--help` works, and
+`co-author` is implemented. The other commands print "not implemented yet (planned for
+v0.1)" and exit non-zero.
 
 ## Role model
 
@@ -55,7 +56,7 @@ Optional symlinks map onto the same commands by `argv[0]`: `rolane-<role> <cmd>`
 
 ## Build and test
 
-Requires a stable Rust toolchain (1.85 or newer).
+Requires a stable Rust toolchain (1.100.1 or newer).
 
 ```bash
 cargo build

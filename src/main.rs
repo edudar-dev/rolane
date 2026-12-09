@@ -4,6 +4,14 @@ mod cli;
 mod config;
 mod diff;
 mod forge;
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "`status` prints reports from the next commit of #6"
+    )
+)]
+mod output;
 mod secrets;
 
 use std::process::ExitCode;

@@ -1,6 +1,14 @@
 //! The rules a review must satisfy before it is posted (D8, D11). Pure: no I/O.
 
 use crate::cli::ReviewEvent;
+use crate::forge::ReviewThread;
+
+/// Whether `APPROVE` may leave this role's own threads unresolved (D8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum UnresolvedPolicy {
+    Block,
+    Allow,
+}
 
 /// Fewest hex digits of a commit SHA accepted as an abbreviation.
 const MIN_ABBREVIATION: usize = 7;
@@ -40,6 +48,70 @@ pub(crate) fn check_head(given: &str, actual: &str) -> Result<(), String> {
          review the new commits and submit again",
         short(&given),
         short(&actual.to_ascii_lowercase())
+    ))
+}
+
+fn location(thread: &ReviewThread) -> String {
+    match thread.line {
+        Some(line) => format!("{}:{line}", thread.path),
+        None => thread.path.clone(),
+    }
+}
+
+/// `APPROVE` fails while the acting role has threads of its own that this review
+/// neither resolves nor is allowed to leave open (D8). Other authors' threads and new
+/// comments in the review itself are not the guardrail's business.
+pub(crate) fn guard_approval(
+    threads: &[ReviewThread],
+    actor: &str,
+    resolving: &[String],
+    policy: UnresolvedPolicy,
+) -> Result<(), String> {
+    if policy == UnresolvedPolicy::Allow {
+        return Ok(());
+    }
+    let blocking: Vec<String> = threads
+        .iter()
+        .filter(|thread| {
+            let own = thread
+                .opened_by
+                .as_deref()
+                .is_some_and(|login| same_login(login, actor));
+            own && !resolving.contains(&thread.thread_id)
+        })
+        .map(|thread| format!("  thread_id: {}  {}", thread.thread_id, location(thread)))
+        .collect();
+    if blocking.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "APPROVE refused: {actor} still has unresolved threads on this pull request:\n{}\n\
+         verify the fixes and list them in resolve_thread_ids, or pass --allow-unresolved",
+        blocking.join("\n")
+    ))
+}
+
+/// The distinct IDs to resolve, in the order given. An ID that is not an unresolved
+/// thread of this pull request is an error rather than something to skip quietly.
+pub(crate) fn resolvable_ids(
+    threads: &[ReviewThread],
+    ids: &[String],
+) -> Result<Vec<String>, String> {
+    let mut distinct: Vec<String> = Vec::new();
+    let mut unknown: Vec<&str> = Vec::new();
+    for id in ids {
+        if !threads.iter().any(|thread| &thread.thread_id == id) {
+            unknown.push(id);
+        } else if !distinct.contains(id) {
+            distinct.push(id.clone());
+        }
+    }
+    if unknown.is_empty() {
+        return Ok(distinct);
+    }
+    Err(format!(
+        "resolve_thread_ids has no matching unresolved thread on this pull request: {}",
+        unknown.join(", ")
     ))
 }
 
@@ -112,6 +184,83 @@ mod tests {
         }
     }
 
+    fn thread(id: &str, opened_by: Option<&str>) -> ReviewThread {
+        ReviewThread {
+            thread_id: id.into(),
+            path: "src/lib.rs".into(),
+            line: Some(3),
+            original_line: Some(3),
+            is_outdated: false,
+            author: Some("someone-else".into()),
+            opened_by: opened_by.map(Into::into),
+            comment_url: "https://example.test/c".into(),
+            comment_body: "Please rename.".into(),
+        }
+    }
+
+    fn ids(ids: &[&str]) -> Vec<String> {
+        ids.iter().map(|id| (*id).to_owned()).collect()
+    }
+
+    const ACTOR: &str = "myname-reviewer[bot]";
+
+    #[test]
+    fn own_unresolved_threads_block_approval_and_are_listed() {
+        let threads = [
+            thread("PRRT_mine", Some("myname-reviewer")),
+            thread("PRRT_theirs", Some("octocat")),
+        ];
+        let error = guard_approval(&threads, ACTOR, &[], UnresolvedPolicy::Block).unwrap_err();
+        assert!(
+            error.contains("PRRT_mine") && error.contains("src/lib.rs:3"),
+            "{error}"
+        );
+        assert!(!error.contains("PRRT_theirs"), "{error}");
+        assert!(error.contains("--allow-unresolved"), "{error}");
+    }
+
+    #[test]
+    fn approval_passes_when_own_threads_are_being_resolved_or_allowed() {
+        let threads = [thread("PRRT_mine", Some("myname-reviewer"))];
+        let resolving = ids(&["PRRT_mine"]);
+        assert_eq!(
+            guard_approval(&threads, ACTOR, &resolving, UnresolvedPolicy::Block),
+            Ok(())
+        );
+        assert_eq!(
+            guard_approval(&threads, ACTOR, &[], UnresolvedPolicy::Allow),
+            Ok(())
+        );
+        assert_eq!(
+            guard_approval(&[], ACTOR, &[], UnresolvedPolicy::Block),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn threads_of_other_authors_never_block() {
+        let threads = [thread("PRRT_a", Some("octocat")), thread("PRRT_b", None)];
+        assert_eq!(
+            guard_approval(&threads, ACTOR, &[], UnresolvedPolicy::Block),
+            Ok(())
+        );
+    }
+
+    #[test]
+    fn only_current_unresolved_threads_can_be_resolved() {
+        let threads = [thread("PRRT_a", None), thread("PRRT_b", None)];
+        let wanted = ids(&["PRRT_b", "PRRT_a", "PRRT_b"]);
+        assert_eq!(
+            resolvable_ids(&threads, &wanted),
+            Ok(ids(&["PRRT_b", "PRRT_a"]))
+        );
+        let error = resolvable_ids(&threads, &ids(&["PRRT_a", "PRRT_gone"])).unwrap_err();
+        assert!(
+            error.contains("PRRT_gone") && !error.contains("PRRT_a"),
+            "{error}"
+        );
+    }
+
     #[test]
     fn own_pull_requests_cannot_be_approved_or_blocked() {
         for requested in [ReviewEvent::Approve, ReviewEvent::RequestChanges] {
@@ -125,8 +274,7 @@ mod tests {
 
     #[test]
     fn other_authors_pull_requests_keep_the_requested_event() {
-        let (event, notice) =
-            effective_event(ReviewEvent::Approve, "hubot", "myname-reviewer[bot]");
+        let (event, notice) = effective_event(ReviewEvent::Approve, "hubot", ACTOR);
         assert_eq!((event, notice), (ReviewEvent::Approve, None));
     }
 }

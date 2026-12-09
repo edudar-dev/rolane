@@ -156,6 +156,8 @@ mod tests {
     const CODE: &str = "c0de";
     const PATIENCE: Duration = Duration::from_secs(30);
     const INSTALL_URL: &str = "https://github.com/apps/myname-reviewer/installations/new";
+    const OTHER_ROLE_REVIEWER: &str = "[roles.reviewer]\nprovider = \"github\"\napp_id = 7\n\
+        slug = \"theirs\"\nbot_user_id = 70\n";
     const OTHER_ROLE: &str = "[roles.implementer]\nprovider = \"github\"\napp_id = 2\n\
         slug = \"myname-implementer\"\nbot_user_id = 20\n";
 
@@ -165,6 +167,7 @@ mod tests {
     struct FakeBrowser {
         opened: RefCell<Vec<String>>,
         redirect: bool,
+        failing_for: Option<&'static str>,
         clients: RefCell<Vec<JoinHandle<()>>>,
     }
 
@@ -194,6 +197,9 @@ mod tests {
     impl Browser for FakeBrowser {
         fn open(&self, url: &str) -> Result<(), String> {
             self.opened.borrow_mut().push(url.to_owned());
+            if self.failing_for == Some(url) {
+                return Err("no browser".to_owned());
+            }
             if let Some(local) = url
                 .strip_prefix("http://127.0.0.1:")
                 .filter(|_| self.redirect)
@@ -210,10 +216,36 @@ mod tests {
         }
     }
 
+    /// An in-memory keyring that can be locked, so storing a key fails.
+    #[derive(Default)]
+    struct Keys {
+        inner: MemoryStore,
+        locked: bool,
+    }
+
+    impl SecretStore for Keys {
+        fn get(&self, role: &str) -> Result<Secret, String> {
+            self.inner.get(role)
+        }
+
+        fn contains(&self, role: &str) -> Result<bool, String> {
+            self.inner.contains(role)
+        }
+
+        fn set(&self, role: &str, secret: &Secret) -> Result<(), String> {
+            if self.locked {
+                return Err("the keychain is locked".to_owned());
+            }
+            self.inner.set(role, secret)
+        }
+    }
+
     /// Answers the two registration calls and records the code it was given.
     struct FakeRegistry {
         bot_user_id: Result<u64, String>,
         codes: RefCell<Vec<String>>,
+        /// Runs just before the bot lookup, to change the world while the person waits.
+        meanwhile: Option<Box<dyn Fn()>>,
     }
 
     impl FakeRegistry {
@@ -221,6 +253,7 @@ mod tests {
             Self {
                 bot_user_id: Ok(987654321),
                 codes: RefCell::default(),
+                meanwhile: None,
             }
         }
     }
@@ -236,6 +269,9 @@ mod tests {
         }
 
         fn bot_user_id(&self, _slug: &str) -> Result<u64, String> {
+            if let Some(meanwhile) = &self.meanwhile {
+                meanwhile();
+            }
             self.bot_user_id.clone()
         }
     }
@@ -243,20 +279,20 @@ mod tests {
     struct Run {
         outcome: Result<Role, String>,
         notes: String,
-        keys: MemoryStore,
+        keys: Keys,
         registry: FakeRegistry,
         browser: FakeBrowser,
     }
 
     fn run(role_name: &str, config_path: &Path, browser: FakeBrowser, wait: Duration) -> Run {
-        let (keys, registry) = (MemoryStore::default(), FakeRegistry::new());
+        let (keys, registry) = (Keys::default(), FakeRegistry::new());
         run_with(role_name, config_path, keys, registry, browser, wait)
     }
 
     fn run_with(
         role_name: &str,
         config_path: &Path,
-        keys: MemoryStore,
+        keys: Keys,
         registry: FakeRegistry,
         browser: FakeBrowser,
         wait: Duration,
@@ -356,7 +392,7 @@ mod tests {
     #[test]
     fn a_stored_key_is_refused_and_left_alone() {
         let dir = TempDir::new();
-        let keys = MemoryStore::default();
+        let keys = Keys::default();
         keys.set("reviewer", &Secret::new(b"older-key".to_vec()))
             .unwrap();
         let (registry, browser) = (FakeRegistry::new(), FakeBrowser::confirming());
@@ -379,5 +415,134 @@ mod tests {
         assert!(run.registry.codes.borrow().is_empty());
         assert!(run.keys.get("reviewer").is_err());
         assert!(!dir.config().exists());
+    }
+
+    #[test]
+    fn a_key_that_cannot_be_stored_is_reported_with_the_app_to_delete() {
+        let dir = TempDir::new();
+        let keys = Keys {
+            locked: true,
+            ..Keys::default()
+        };
+        let (registry, browser) = (FakeRegistry::new(), FakeBrowser::confirming());
+        let run = run_with("reviewer", &dir.config(), keys, registry, browser, PATIENCE);
+        let error = run.outcome.unwrap_err();
+        assert!(error.contains("the keychain is locked"), "{error}");
+        assert!(error.contains("settings/apps/myname-reviewer"), "{error}");
+        assert!(!error.contains(FAKE_PEM), "{error}");
+        assert!(!dir.config().exists());
+        assert!(
+            !run.browser
+                .opened
+                .borrow()
+                .iter()
+                .any(|url| url == INSTALL_URL)
+        );
+    }
+
+    #[test]
+    fn a_failed_bot_lookup_keeps_the_key_and_says_how_to_finish() {
+        let dir = TempDir::new();
+        let mut registry = FakeRegistry::new();
+        registry.bot_user_id = Err("offline".to_owned());
+        let browser = FakeBrowser::confirming();
+        let run = run_with(
+            "reviewer",
+            &dir.config(),
+            Keys::default(),
+            registry,
+            browser,
+            PATIENCE,
+        );
+        let error = run.outcome.unwrap_err();
+        assert!(
+            error.contains("`myname-reviewer` (id 123456) exists"),
+            "{error}"
+        );
+        assert!(error.contains("offline"), "{error}");
+        assert!(
+            error.contains("gh api 'users/myname-reviewer[bot]'"),
+            "{error}"
+        );
+        assert!(!error.contains(FAKE_PEM), "{error}");
+        assert!(run.keys.contains("reviewer").unwrap());
+        assert!(!dir.config().exists());
+    }
+
+    #[test]
+    fn a_failed_config_write_keeps_the_key_and_prints_the_role_to_add() {
+        let dir = TempDir::new();
+        let path = dir.config();
+        let mut registry = FakeRegistry::new();
+        let blocker = path.clone();
+        registry.meanwhile = Some(Box::new(move || std::fs::create_dir(&blocker).unwrap()));
+        let browser = FakeBrowser::confirming();
+        let run = run_with(
+            "reviewer",
+            &path,
+            Keys::default(),
+            registry,
+            browser,
+            PATIENCE,
+        );
+        let error = run.outcome.unwrap_err();
+        assert!(
+            error.contains("private key is stored in the OS keyring"),
+            "{error}"
+        );
+        assert!(error.contains("[roles.reviewer]"), "{error}");
+        assert!(error.contains("bot_user_id = 987654321"), "{error}");
+        assert!(!error.contains(FAKE_PEM), "{error}");
+        assert!(run.keys.contains("reviewer").unwrap());
+    }
+
+    #[test]
+    fn a_role_added_while_waiting_is_not_overwritten() {
+        let dir = TempDir::new();
+        let path = dir.config();
+        let mut registry = FakeRegistry::new();
+        let writer = path.clone();
+        registry.meanwhile = Some(Box::new(move || {
+            std::fs::write(&writer, OTHER_ROLE_REVIEWER).unwrap()
+        }));
+        let browser = FakeBrowser::confirming();
+        let run = run_with(
+            "reviewer",
+            &path,
+            Keys::default(),
+            registry,
+            browser,
+            PATIENCE,
+        );
+        assert!(
+            run.outcome
+                .unwrap_err()
+                .contains("already in the config file")
+        );
+        assert_eq!(
+            Config::load(&path)
+                .unwrap()
+                .role("reviewer")
+                .unwrap()
+                .app_id,
+            7
+        );
+    }
+
+    #[test]
+    fn an_unopenable_install_page_is_a_notice_with_the_address() {
+        let dir = TempDir::new();
+        let browser = FakeBrowser {
+            failing_for: Some(INSTALL_URL),
+            ..FakeBrowser::confirming()
+        };
+        let run = run("reviewer", &dir.config(), browser, PATIENCE);
+        assert_eq!(run.outcome, Ok(reviewer()));
+        assert!(
+            run.notes
+                .contains(&format!("Open this address: {INSTALL_URL}")),
+            "{}",
+            run.notes
+        );
     }
 }

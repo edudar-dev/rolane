@@ -4,14 +4,17 @@ mod cli;
 mod config;
 mod diff;
 mod forge;
+mod gh;
 mod output;
 mod secrets;
 mod status;
 
+use std::ffi::OsString;
 use std::process::ExitCode;
 
 use cli::{Cli, Command, RoleCommand, StatusArgs};
 use config::{Config, DetectedRepo, detect_repo};
+use forge::{Access, Forge};
 
 fn main() -> ExitCode {
     let cli = Cli::parse_from_env();
@@ -33,7 +36,7 @@ fn run(command: &Command) -> Result<ExitCode, String> {
             RoleCommand::Threads(_) => "as <role> threads",
             RoleCommand::Reply(_) => "as <role> reply",
             RoleCommand::CoAuthor => return co_author(&args.role).map(|()| ExitCode::SUCCESS),
-            RoleCommand::Gh(_) => "as <role> gh",
+            RoleCommand::Gh(gh_args) => return gh(&args.role, &gh_args.args),
         },
     };
     Err(not_implemented(name))
@@ -46,6 +49,21 @@ fn co_author(role: &str) -> Result<(), String> {
         .map_err(|error| format!("{error} in {}", path.display()))?;
     println!("{}", role.co_author_trailer());
     Ok(())
+}
+
+/// Runs `gh` as the role, on the repository `origin` points at (D7, D11).
+fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
+    let path = config::default_path()?;
+    let role = Config::load(&path)?
+        .role(role_name)
+        .map_err(|error| format!("{error} in {}", path.display()))?;
+    let repo = detect_repo(None).and_then(DetectedRepo::for_github)?;
+    // Only a confirmed missing installation falls back; every error stops here (D11).
+    let access = forge::connect(role_name, &role)?.access(&repo)?;
+    if matches!(access, Access::NotInstalled) {
+        eprintln!("rolane: {}", gh::fallback_notice(role_name, &repo));
+    }
+    gh::run(gh::command(&access, args))
 }
 
 /// Prints the report, and fails when any role has an error (D11).

@@ -74,6 +74,10 @@ flowchart LR
 
 - `rolane as <role> gh <args...>` runs the allowlisted provider CLI (`gh` when
   `provider = "github"`) with the role's token injected as `GH_TOKEN`.
+- The token is set in the child's environment only, with `GH_HOST` pinned to
+  `github.com` and `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`
+  removed, so nothing inherited can override it or receive it. The repository comes
+  from `origin`; `gh` gets no `--repo`.
 - There is no generic `exec`, so an agent cannot make `rolane` print or export a raw
   token.
 

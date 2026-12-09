@@ -6,8 +6,8 @@ role (for example `reviewer` or `implementer`) acts as its own bot account with 
 permissions that role needs. In v0.1 a role is a GitHub App; other forges are planned.
 
 Status: early development. The command surface below parses and `--help` works;
-`co-author` and `status` are implemented. The other commands print "not implemented
-yet (planned for v0.1)" and exit non-zero.
+`co-author`, `status` and `gh` are implemented. The other commands print "not
+implemented yet (planned for v0.1)" and exit non-zero.
 
 ## Role model
 
@@ -48,7 +48,7 @@ rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGE
 rolane as <role> threads <PR> [--repo o/r] [--json]
 rolane as <role> reply <THREAD_ID> [--repo o/r] [--json]         (reply body on stdin)
 rolane as <role> co-author               print the Co-authored-by trailer line
-rolane as <role> gh <args...>            allowlisted `gh` pass-through as the role
+rolane as <role> gh <args...>            run `gh` as the role
 ```
 
 Optional symlinks map onto the same commands by `argv[0]`: `rolane-<role> <cmd>` runs
@@ -82,6 +82,17 @@ an `error:`; a step that could not run is `skipped:`. It never prints a key or t
 `status` exits non-zero if any role has an error, and fails when no roles are
 configured. Without a usable repository the installation checks are skipped. On macOS,
 run it once after a local rebuild to approve the new binary's Keychain access (D6).
+
+## The gh pass-through
+
+`rolane as <role> gh <args...>` (or the `gh-<role>` symlink) runs `gh` on the `origin`
+repository with the role's repository-scoped token as `GH_TOKEN` in the child
+environment only. `GH_HOST` is pinned to `github.com` and other `gh` credentials in the
+environment (`GITHUB_TOKEN` and the enterprise ones) are removed for that run. `gh`
+keeps your terminal and its exit status is rolane's. If the role's app is not installed
+on the repository, `gh` runs with your normal authentication after a notice on stderr;
+every other failure (config, keyring, network, `401`) stops without running `gh`. The
+program is always `gh`; there is no generic exec.
 
 ## Build and test
 

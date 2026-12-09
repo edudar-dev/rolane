@@ -35,10 +35,6 @@ impl fmt::Debug for Token {
 #[derive(Debug)]
 pub(crate) enum Access {
     /// As the role, with a token limited to that repository.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "`gh` reads the token in the next commit of #6")
-    )]
     Installed(Token),
     /// The role is not installed there, so normal authentication applies (D11).
     NotInstalled,

@@ -30,15 +30,7 @@ pub(crate) trait SecretStore {
     fn get(&self, role: &str) -> Result<Secret, String>;
     /// Whether a key is stored, so `init` can refuse to replace one. Any failure other
     /// than a missing entry is an error: it must not be read as "nothing there".
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "`init` is wired in a later commit")
-    )]
     fn contains(&self, role: &str) -> Result<bool, String>;
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "`init` is wired in a later commit")
-    )]
     fn set(&self, role: &str, secret: &Secret) -> Result<(), String>;
 }
 

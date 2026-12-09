@@ -1,9 +1,11 @@
 //! Output formatting (D10): labeled plain text and JSON. Pure, so tests need no I/O.
 
 use std::fmt;
+use std::path::Path;
 
 use serde::Serialize;
 
+use crate::config::Role;
 use crate::diff::{Comment, Side};
 use crate::forge::{PostedReply, ReviewThread};
 use crate::review::{Plan, Submission, event_name};
@@ -175,6 +177,21 @@ pub(crate) fn threads_json(threads: &[ReviewThread]) -> Result<String, String> {
 pub(crate) fn reply_text(thread_id: &str, reply: &PostedReply) -> String {
     let PostedReply { comment_id, url } = reply;
     format!("thread_id: {thread_id}\ncomment_id: {comment_id}\nurl: {url}\n")
+}
+
+/// What `init` did, for the person who ran it. The key is not part of it (D6).
+pub(crate) fn init_text(role_name: &str, role: &Role, config_path: &Path) -> String {
+    let Role {
+        app_id,
+        slug,
+        bot_user_id,
+        ..
+    } = role;
+    format!(
+        "role: {role_name}\napp_id: {app_id}\nslug: {slug}\nbot_user_id: {bot_user_id}\n\
+         config: {}\nkeyring: service rolane, account {role_name}\n",
+        config_path.display()
+    )
 }
 
 pub(crate) fn reply_json(thread_id: &str, reply: &PostedReply) -> Result<String, String> {
@@ -490,6 +507,26 @@ mod tests {
         assert_eq!(second["line"], serde_json::Value::Null);
         assert_eq!(second["author"], serde_json::Value::Null);
         assert_eq!(second["outdated"], true);
+    }
+
+    #[test]
+    fn init_output_names_the_role_and_where_the_key_is_but_holds_no_key() {
+        let role = Role {
+            provider: crate::config::Provider::Github,
+            app_id: 123456,
+            slug: "myname-reviewer".into(),
+            bot_user_id: 987654321,
+        };
+        assert_eq!(
+            init_text(
+                "reviewer",
+                &role,
+                Path::new("/home/me/.config/rolane/config.toml")
+            ),
+            "role: reviewer\napp_id: 123456\nslug: myname-reviewer\nbot_user_id: 987654321\n\
+             config: /home/me/.config/rolane/config.toml\n\
+             keyring: service rolane, account reviewer\n"
+        );
     }
 
     #[test]

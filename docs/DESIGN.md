@@ -33,7 +33,9 @@ flowchart LR
 - Roles are arbitrary names in `~/.config/rolane/config.toml`, each with
   `provider = "github"` in v0.1 plus `app_id`, `slug` and `bot_user_id`.
 - `init` ships `reviewer` and `implementer` presets. `planner`, `writer` and `releaser`
-  presets wait until the roles have been exercised.
+  presets wait until the roles have been exercised; any other role name fails.
+- `init` refuses a role that is already in the config file or that already has a key in
+  the keyring, rather than overwriting either.
 - Repository detection reads `origin` on github.com, gitlab.com, bitbucket.org and
   codeberg.org and records the provider; GitHub App commands refuse the others and name
   the provider. Unknown hosts, SSH aliases included, need `--repo`, which has no host
@@ -61,12 +63,23 @@ flowchart LR
 - `reviewer`: Pull requests R/W, Contents R, Issues R.
 - `implementer`: Pull requests R/W, Issues R/W, Contents R, Checks R.
 - Neither bot can push to `main` or merge.
+- The manifest is private (`public = false`), subscribes to no events and sets no
+  webhook, because rolane polls through the API. Its name is `rolane-<role>`; GitHub
+  asks for a unique name on its confirmation page, where it can be edited. The app is
+  created under the personal account.
 
 ## D6. Secret storage
 
 - Private keys live only in the OS keyring (the Rust `keyring` crate: Security.framework
   on macOS, Secret Service on Linux, Credential Manager on Windows), service `rolane`,
   account `<role>`. The `.pem` is never written to disk during `init`.
+- Order of effects in `init`: refuse an existing role or key first; run the manifest flow
+  (a one-shot server on `127.0.0.1` receives the redirect and checks a random `state`);
+  store the key in the keyring before anything else is written, since GitHub shows it
+  once; then look up the bot account and write the role to the config file. Once the app
+  exists, a failure leaves it on GitHub, and the error says what was stored and how to
+  finish by hand. Errors never contain the key, and the webhook and client secrets of the
+  conversion answer are discarded.
 - Binary-level keyring ACLs mean a locally rebuilt ad-hoc binary must be approved once:
   run `rolane status` after rebuilding on macOS.
 
@@ -181,6 +194,8 @@ flowchart LR
 ## Backlog (v0.2 and later)
 
 - Additional role presets: `planner`, `writer`, `releaser`.
+- `init` options for an organization-owned app and a custom app name (`--org`, `--name`);
+  v0.1 creates the app under the personal account and the name is edited on GitHub.
 - Other providers: GitLab and Forgejo.
 - External-repository fallback for `threads` and `reply` (they fail when the app is not
   installed; see D11).

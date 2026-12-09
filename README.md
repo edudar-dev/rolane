@@ -6,8 +6,8 @@ role (for example `reviewer` or `implementer`) acts as its own bot account with 
 permissions that role needs. In v0.1 a role is a GitHub App; other forges are planned.
 
 Status: early development. The command surface below parses and `--help` works;
-`co-author`, `status`, `gh`, `threads`, `reply` and `submit-review` are implemented.
-`init` prints "not implemented yet (planned for v0.1)" and exits non-zero.
+`init`, `co-author`, `status`, `gh`, `threads`, `reply` and `submit-review` are
+implemented.
 
 ## Role model
 
@@ -53,6 +53,37 @@ rolane as <role> gh <args...>            run `gh` as the role
 
 Optional symlinks map onto the same commands by `argv[0]`: `rolane-<role> <cmd>` runs
 `rolane as <role> <cmd>`, and `gh-<role> <args...>` runs `rolane as <role> gh <args...>`.
+
+## Creating a role
+
+`rolane init <role>` creates the role's GitHub App and records the role. Only the
+`reviewer` and `implementer` presets exist in v0.1; any other name fails with a message
+saying so. The app is created under your personal account and is private.
+
+1. rolane starts a one-shot web server on `127.0.0.1` (an ephemeral port, loopback only)
+   and opens your browser on a local page that posts the app manifest to GitHub.
+2. On GitHub, check the app name and press `Create GitHub App`. The name starts as
+   `rolane-<role>`; app names are unique across GitHub, so change it if it is taken (for
+   example `myname-reviewer`).
+3. GitHub redirects back to the local server. rolane checks a random `state` token,
+   exchanges the one-time code for the app, and stores the private key straight in the OS
+   keyring (service `rolane`, account `<role>`). The key is never written to disk and
+   never printed; the webhook and client secrets in GitHub's answer are discarded.
+4. rolane opens `https://github.com/apps/<slug>/installations/new`. Choose the
+   repositories and install.
+5. rolane looks up the numeric id of the bot account `<slug>[bot]` and adds the role
+   (`provider`, `app_id`, `slug`, `bot_user_id`) to `~/.config/rolane/config.toml`,
+   keeping the other roles. Rewriting the file drops comments.
+
+It gives up if GitHub has not redirected back within 10 minutes. If a browser cannot be
+opened, the address is printed for you to open. `init` refuses a role that is already in
+the config file or already has a key in the keyring, so it never replaces a working
+identity; remove the old role and key first to start over.
+
+If anything fails after step 3 the app exists on GitHub, and the error says what was
+stored and what to do: when the key cannot be stored, delete the app and run `init`
+again; when only the config write or the bot lookup fails, the key stays in the keyring
+and the error prints the `[roles.<name>]` section to add by hand.
 
 ## Repository detection
 

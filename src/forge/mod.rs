@@ -47,7 +47,7 @@ pub(crate) enum Access {
 }
 
 pub(crate) use gh_reviews::GhApi;
-pub(crate) use registration::AppRegistry;
+pub(crate) use registration::{AppRegistry, app_registry};
 // Only fakes of `AppRegistry` build one.
 #[cfg(test)]
 pub(crate) use registration::NewApp;

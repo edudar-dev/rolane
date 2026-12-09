@@ -1,6 +1,5 @@
 //! Registering an app on GitHub from a manifest (D6). Both calls are unauthenticated:
 //! the temporary code from the redirect is the credential for the first.
-#![expect(dead_code, reason = "`init` uses the registry in a later commit")]
 
 use serde::Deserialize;
 

@@ -4,6 +4,8 @@
 //! and how the redirect GitHub sends back is judged. Sockets, the browser and the API
 //! sit behind it.
 
+use std::time::Duration;
+
 use serde_json::json;
 
 mod browser;
@@ -15,9 +17,14 @@ mod role_config;
 #[cfg(test)]
 mod temp_dir;
 
+pub(crate) use browser::SystemBrowser;
+pub(crate) use create::{Environment, init_role};
+
 /// Prefixes the app name, which GitHub requires to be unique. The maintainer can edit the
 /// name on the GitHub page that confirms the manifest.
 const APP_NAME_PREFIX: &str = "rolane-";
+/// How long `init` waits for the person to confirm the app on GitHub.
+pub(crate) const CONFIRMATION_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// The app's required homepage.
 const HOMEPAGE_URL: &str = "https://github.com/edudar-dev/rolane";
 

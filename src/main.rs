@@ -110,6 +110,7 @@ fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
         .role(role_name)
         .map_err(|error| format!("{error} in {}", path.display()))?;
     let repo = detect_repo(None).and_then(DetectedRepo::for_github)?;
+    gh::refuse_foreign_urls(&repo, args)?;
     // Only a confirmed missing installation falls back; every error stops here (D11).
     let access = forge::connect(role_name, &role)?.access(&repo)?;
     if matches!(access, Access::NotInstalled) {

@@ -44,12 +44,14 @@ pub(crate) fn command(access: &Access, repo: &Repo, args: &[OsString]) -> Comman
 
 /// Refuses `gh`'s own repository flags, which would point it away from the repository
 /// whose installation was checked. Scanning stops at `--`, after which `gh` takes
-/// everything as positional. A value that merely looks like the flag, such as a title
-/// of `-R`, is refused too: the check is deliberately simple.
+/// everything as positional. `gh` reads a cluster such as `-sR` as `-R`, so any
+/// single-dash argument with an `R` in it is refused, and so is a value that merely looks
+/// like one, such as a title of `-Release`: the check is deliberately conservative.
 pub(crate) fn refuse_repo_flag(args: &[OsString]) -> Result<(), String> {
     let is_repo_flag = |arg: &OsString| {
         let bytes = arg.as_encoded_bytes();
-        bytes == b"--repo" || bytes.starts_with(b"--repo=") || bytes.starts_with(b"-R")
+        let is_cluster = bytes.starts_with(b"-") && !bytes.starts_with(b"--");
+        bytes == b"--repo" || bytes.starts_with(b"--repo=") || (is_cluster && bytes.contains(&b'R'))
     };
     if args.iter().take_while(|arg| *arg != "--").any(is_repo_flag) {
         return Err(
@@ -57,6 +59,37 @@ pub(crate) fn refuse_repo_flag(args: &[OsString]) -> Result<(), String> {
              accepted; run it from a clone of that repository"
                 .to_owned(),
         );
+    }
+    Ok(())
+}
+
+/// `gh` takes the repository and host of a URL argument from the URL, not from `GH_REPO`,
+/// so the only URLs let through are `https://github.com/<owner>/<name>` and below, for
+/// the pinned repository. Scans past `--` like the `api` check; any other `scheme://` argument is
+/// refused, a URL in a `--body` value included.
+pub(crate) fn refuse_foreign_urls(repo: &Repo, args: &[OsString]) -> Result<(), String> {
+    let is_pinned = |url: &str| {
+        let Some(path) = url.strip_prefix("https://github.com/") else {
+            return false;
+        };
+        let mut segments = path.split('/');
+        let same = |segment: Option<&str>, expected: &str| {
+            segment.is_some_and(|segment| segment.eq_ignore_ascii_case(expected))
+        };
+        same(segments.next(), &repo.owner)
+            && same(segments.next(), &repo.name)
+            && segments.all(|segment| segment != "." && segment != "..")
+    };
+    let foreign = args
+        .iter()
+        .map(|arg| arg.to_string_lossy())
+        .any(|arg| starts_with_scheme(&arg) && !is_pinned(&arg));
+    if foreign {
+        return Err(format!(
+            "rolane runs gh on {}/{} only, so a URL argument must point at that repository \
+             on https://github.com",
+            repo.owner, repo.name
+        ));
     }
     Ok(())
 }
@@ -114,19 +147,22 @@ fn refuse_unlisted_command(args: &[OsString]) -> Result<(), String> {
     }
 }
 
+/// Whether the argument is a URL, which `gh` may read a host and repository from.
+fn starts_with_scheme(arg: &str) -> bool {
+    arg.split_once("://").is_some_and(|(scheme, _)| {
+        scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+            && scheme
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+    })
+}
+
 /// `gh api` can be pointed at another host (`--hostname`, an absolute URL) and can
 /// replace the `Authorization` header, so the token could go elsewhere or be swapped.
 /// Unlike the repository flags this scans past `--`, where an endpoint may still be.
+/// A cluster with an `H` that is not `-H...` is refused whatever it means: conservative.
 fn refuse_api_escapes(args: &[&str]) -> Result<(), String> {
     let refusal = |what: &str| format!("rolane does not allow {what} in `gh api`");
-    let starts_with_scheme = |arg: &str| {
-        arg.split_once("://").is_some_and(|(scheme, _)| {
-            scheme.starts_with(|c: char| c.is_ascii_alphabetic())
-                && scheme
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
-        })
-    };
     let is_protected_header = |header: &str| {
         let name = header.split(':').next().unwrap_or_default().trim();
         ["authorization", "host"]
@@ -139,6 +175,14 @@ fn refuse_api_escapes(args: &[&str]) -> Result<(), String> {
         }
         if starts_with_scheme(arg) {
             return Err(refusal("an absolute URL"));
+        }
+        // `gh` reads `-iH` as `-H`; only `-H` and `-H<value>` are parsed above.
+        if arg.starts_with('-')
+            && !arg.starts_with("--")
+            && arg.contains('H')
+            && !arg.starts_with("-H")
+        {
+            return Err(refusal("a short-flag cluster with `H`"));
         }
         let header = match *arg {
             "-H" | "--header" => args.get(index + 1).copied(),
@@ -358,6 +402,85 @@ mod tests {
                 "{refused:?}"
             );
         }
+    }
+
+    #[test]
+    fn clustered_short_flags_cannot_hide_the_repository_or_header_flags() {
+        for cluster in ["-sR", "-fR", "-vR", "-wRa/b", "-Rx"] {
+            let error = refuse_repo_flag(&args(&["pr", "merge", cluster, "a/b"])).unwrap_err();
+            assert!(error.contains("origin"), "{cluster}: {error}");
+        }
+        for cluster in ["-iH", "-fH", "-iHAuthorization: x"] {
+            let refused = refuse_unlisted_command(&args(&["api", "x", cluster, "y"]));
+            assert!(refused.is_err(), "{cluster}");
+        }
+    }
+
+    #[test]
+    fn other_short_flags_and_values_after_a_double_dash_are_allowed() {
+        for allowed in [
+            &["pr", "list", "-r"][..],
+            &["pr", "list", "-f", "x"],
+            &["pr", "create", "--", "-R"],
+            &["pr", "create", "--title", "plain"],
+        ] {
+            assert_eq!(refuse_repo_flag(&args(allowed)), Ok(()), "{allowed:?}");
+        }
+        for allowed in [
+            &["api", "x", "-f", "a=b"][..],
+            &["api", "x", "-i"],
+            &["api", "x", "-H", "Accept: y"],
+        ] {
+            assert_eq!(
+                refuse_unlisted_command(&args(allowed)),
+                Ok(()),
+                "{allowed:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn only_the_pinned_repository_may_be_named_by_url() {
+        for allowed in [
+            "https://github.com/my-org/widget",
+            "https://github.com/my-org/widget/",
+            "https://github.com/my-org/widget/pull/5",
+            "https://github.com/My-Org/WIDGET/issues/1",
+        ] {
+            let given = args(&["pr", "view", allowed]);
+            assert_eq!(refuse_foreign_urls(&widget(), &given), Ok(()), "{allowed}");
+        }
+        for refused in [
+            "https://github.com/my-org/upstream/pull/5",
+            "https://github.com/other/widget/pull/5",
+            "https://github.com/my-org",
+            "https://github.com/my-org/widget-two",
+            "https://github.com/my-org/widget/../../x/y/pull/1",
+            "http://github.com/my-org/widget/pull/5",
+            "http://github.localhost/my-org/widget/pull/1",
+            "https://github.com@evil.test/my-org/widget/pull/1",
+            "https://github.com:8443/my-org/widget/pull/1",
+            "https://github.com.evil.test/my-org/widget/pull/1",
+            "https://evil.test/my-org/widget/pull/1",
+            "HTTPS://github.com/my-org/widget/pull/1",
+            "ssh://git@github.com/my-org/widget",
+        ] {
+            for given in [
+                args(&["pr", "view", refused]),
+                args(&["pr", "create", "--", refused]),
+            ] {
+                assert!(refuse_foreign_urls(&widget(), &given).is_err(), "{refused}");
+            }
+        }
+        let text = args(&[
+            "pr",
+            "comment",
+            "--body",
+            "see: https://example.test",
+            "-f",
+            "x=http://y",
+        ]);
+        assert_eq!(refuse_foreign_urls(&widget(), &text), Ok(()));
     }
 
     #[test]

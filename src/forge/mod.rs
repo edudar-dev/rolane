@@ -1,9 +1,10 @@
-//! The forge behind a role: authentication now, pull request calls from #6.
+//! The forge behind a role: authentication and review thread calls.
 
 mod answers;
 mod app_jwt;
 mod github;
 mod http;
+mod threads;
 
 use std::fmt;
 use std::time::SystemTime;
@@ -35,27 +36,36 @@ impl fmt::Debug for Token {
 #[derive(Debug)]
 pub(crate) enum Access {
     /// As the role, with a token limited to that repository.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "role commands use the token from #6")
-    )]
     Installed(Token),
     /// The role is not installed there, so normal authentication applies (D11).
     NotInstalled,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "role commands call this from #6")
-)]
+pub(crate) use threads::{PostedReply, ReviewThread};
+
+/// Review threads on pull requests, as the bearer of an installation token.
+pub(crate) trait ReviewThreads {
+    /// Every unresolved thread of the pull request, across all pages.
+    fn unresolved_threads(
+        &self,
+        token: &Token,
+        repo: &Repo,
+        pr: u64,
+    ) -> Result<Vec<ReviewThread>, String>;
+    /// Adds a reply to the thread. The thread is left as it was, resolved or not (D8).
+    fn reply(&self, token: &Token, thread_id: &str, body: &str) -> Result<PostedReply, String>;
+}
+
 pub(crate) trait Forge {
     /// Every failure is an error; none of them means `NotInstalled` (D11).
     fn access(&self, repo: &Repo) -> Result<Access, String>;
 }
 
 /// The forge for a configured role, with its key from the OS keyring (D6).
-#[expect(dead_code, reason = "role commands call this from #6")]
-pub(crate) fn connect(role_name: &str, role: &Role) -> Result<impl Forge + use<>, String> {
+pub(crate) fn connect(
+    role_name: &str,
+    role: &Role,
+) -> Result<impl Forge + ReviewThreads + use<>, String> {
     // GitHub is the only provider a `Role` can name (D2).
     let http = http::UreqHttp::new();
     github::Github::new(role_name, role, &KeyringStore, http, SystemTime::now)

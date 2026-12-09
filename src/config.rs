@@ -67,6 +67,11 @@ impl Config {
         write().map_err(|error| format!("cannot write {}: {error}", path.display()))
     }
 
+    /// Every configured role name, sorted, including roles this version cannot read.
+    pub(crate) fn role_names(&self) -> impl Iterator<Item = &str> {
+        self.roles.keys().map(String::as_str)
+    }
+
     pub(crate) fn role(&self, name: &str) -> Result<Role, String> {
         let table = self.roles.get(name).ok_or_else(|| {
             let configured = self.roles.keys().map(String::as_str).collect::<Vec<_>>();
@@ -117,9 +122,61 @@ pub(crate) struct Repo {
     pub(crate) name: String,
 }
 
+/// The hosted forge an `origin` URL points at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum RemoteProvider {
+    Github,
+    Gitlab,
+    Bitbucket,
+    Codeberg,
+}
+
+impl RemoteProvider {
+    /// Only the providers' public hosts are known; SSH aliases cannot be told apart.
+    fn from_host(host: &str) -> Option<Self> {
+        match host.to_ascii_lowercase().as_str() {
+            "github.com" | "ssh.github.com" => Some(Self::Github),
+            "gitlab.com" => Some(Self::Gitlab),
+            "bitbucket.org" => Some(Self::Bitbucket),
+            "codeberg.org" => Some(Self::Codeberg),
+            _ => None,
+        }
+    }
+
+    fn display_name(self) -> &'static str {
+        match self {
+            Self::Github => "GitHub",
+            Self::Gitlab => "GitLab",
+            Self::Bitbucket => "Bitbucket",
+            Self::Codeberg => "Codeberg",
+        }
+    }
+}
+
+/// A repository and, when it came from `origin`, the provider that hosts it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DetectedRepo {
+    repo: Repo,
+    /// `None` for `--repo`, which names no host and so means the role's provider.
+    remote_provider: Option<RemoteProvider>,
+}
+
+impl DetectedRepo {
+    /// The repository, for a command that acts through a GitHub App.
+    pub(crate) fn for_github(self) -> Result<Repo, String> {
+        match self.remote_provider {
+            None | Some(RemoteProvider::Github) => Ok(self.repo),
+            Some(other) => Err(format!(
+                "origin is on {}, but roles act through GitHub Apps; \
+                 pass --repo owner/repo for a GitHub repository",
+                other.display_name()
+            )),
+        }
+    }
+}
+
 /// The repository for a command: `--repo`, or the `origin` of the current directory.
-#[expect(dead_code, reason = "repository commands call this from #6")]
-pub(crate) fn detect_repo(repo_flag: Option<&str>) -> Result<Repo, String> {
+pub(crate) fn detect_repo(repo_flag: Option<&str>) -> Result<DetectedRepo, String> {
     resolve_repo(repo_flag, git_origin_url)
 }
 
@@ -127,15 +184,16 @@ pub(crate) fn detect_repo(repo_flag: Option<&str>) -> Result<Repo, String> {
 fn resolve_repo(
     repo_flag: Option<&str>,
     origin_url: impl FnOnce() -> Result<String, String>,
-) -> Result<Repo, String> {
+) -> Result<DetectedRepo, String> {
     match repo_flag {
-        Some(flag) => {
-            parse_repo_path(flag).ok_or_else(|| format!("--repo must be owner/repo, got `{flag}`"))
-        }
-        // The URL is left out of the message because it can embed credentials.
-        None => parse_remote_url(origin_url()?.trim()).ok_or_else(|| {
-            "origin is not an HTTPS or SSH owner/repo URL; pass --repo owner/repo".to_owned()
-        }),
+        Some(flag) => parse_repo_path(flag)
+            .map(|repo| DetectedRepo {
+                repo,
+                remote_provider: None,
+            })
+            .ok_or_else(|| format!("--repo must be owner/repo, got `{flag}`")),
+        // Messages leave the URL out because it can embed credentials.
+        None => parse_remote_url(origin_url()?.trim()),
     }
 }
 
@@ -154,23 +212,44 @@ fn git_origin_url() -> Result<String, String> {
     String::from_utf8(output.stdout).map_err(|_| "the origin URL is not UTF-8".to_owned())
 }
 
-/// Accepts `https://`, `ssh://` and scp-like `[user@]host:path` remotes. Any host is
-/// allowed so that SSH host aliases keep working.
-fn parse_remote_url(url: &str) -> Option<Repo> {
-    let path = match url.split_once("://") {
-        Some(("https" | "ssh", rest)) => rest.split_once('/')?.1,
-        Some(_) => return None,
+/// Accepts `https://`, `ssh://` and scp-like `[user@]host:path` remotes on a known
+/// provider's host.
+fn parse_remote_url(url: &str) -> Result<DetectedRepo, String> {
+    let not_a_repo = || "origin is not an HTTPS or SSH owner/repo URL; pass --repo owner/repo";
+    let (host, path) = match url.split_once("://") {
+        Some(("https" | "ssh", rest)) => {
+            let (authority, path) = rest.split_once('/').ok_or_else(not_a_repo)?;
+            let host = authority
+                .rsplit_once('@')
+                .map_or(authority, |(_, host)| host);
+            // Only a numeric suffix is a port.
+            let host = match host.rsplit_once(':') {
+                Some((name, port)) if port.bytes().all(|b| b.is_ascii_digit()) => name,
+                _ => host,
+            };
+            (host, path)
+        }
+        Some(_) => return Err(not_a_repo().to_owned()),
         None => {
-            let (host, path) = url.split_once(':')?;
+            let (host, path) = url.split_once(':').ok_or_else(not_a_repo)?;
             // A slash means a local path; a single letter is a Windows drive.
             if host.len() < 2 || host.contains('/') {
-                return None;
+                return Err(not_a_repo().to_owned());
             }
-            path.strip_prefix('/').unwrap_or(path)
+            let host = host.rsplit_once('@').map_or(host, |(_, host)| host);
+            (host, path.strip_prefix('/').unwrap_or(path))
         }
     };
     let path = path.strip_suffix('/').unwrap_or(path);
-    parse_repo_path(path.strip_suffix(".git").unwrap_or(path))
+    let repo = parse_repo_path(path.strip_suffix(".git").unwrap_or(path)).ok_or_else(not_a_repo)?;
+    let remote_provider = RemoteProvider::from_host(host).ok_or(
+        "origin is not on a recognised provider (github.com, gitlab.com, bitbucket.org, \
+         codeberg.org); pass --repo owner/repo",
+    )?;
+    Ok(DetectedRepo {
+        repo,
+        remote_provider: Some(remote_provider),
+    })
 }
 
 fn parse_repo_path(path: &str) -> Option<Repo> {
@@ -321,7 +400,7 @@ token_name = "planner"
         );
     }
 
-    fn from_origin(url: &str) -> Result<Repo, String> {
+    fn from_origin(url: &str) -> Result<DetectedRepo, String> {
         resolve_repo(None, || Ok(url.to_owned()))
     }
 
@@ -333,18 +412,84 @@ token_name = "planner"
     }
 
     #[test]
-    fn parses_https_and_ssh_origin_urls() {
+    fn parses_https_and_ssh_origin_urls_on_github() {
         for url in [
             "https://github.com/my-org/widget.rs",
             "https://github.com/my-org/widget.rs.git",
             "https://github.com/my-org/widget.rs/",
             "https://user:secret@github.com/my-org/widget.rs.git",
+            "https://GitHub.com/my-org/widget.rs",
             "git@github.com:my-org/widget.rs.git",
-            "github-alias:my-org/widget.rs",
             "ssh://git@github.com/my-org/widget.rs.git",
             "ssh://git@ssh.github.com:443/my-org/widget.rs.git\n",
         ] {
-            assert_eq!(from_origin(url), Ok(widget()), "{url}");
+            let detected = from_origin(url).unwrap_or_else(|error| panic!("{url}: {error}"));
+            assert_eq!(
+                detected.remote_provider,
+                Some(RemoteProvider::Github),
+                "{url}"
+            );
+            assert_eq!(detected.for_github(), Ok(widget()), "{url}");
+        }
+    }
+
+    #[test]
+    fn records_the_other_known_providers() {
+        for (url, provider) in [
+            (
+                "https://gitlab.com/my-org/widget.rs.git",
+                RemoteProvider::Gitlab,
+            ),
+            (
+                "git@gitlab.com:my-org/widget.rs.git",
+                RemoteProvider::Gitlab,
+            ),
+            (
+                "https://bitbucket.org/my-org/widget.rs",
+                RemoteProvider::Bitbucket,
+            ),
+            (
+                "ssh://git@bitbucket.org/my-org/widget.rs",
+                RemoteProvider::Bitbucket,
+            ),
+            (
+                "https://codeberg.org/my-org/widget.rs",
+                RemoteProvider::Codeberg,
+            ),
+            (
+                "git@codeberg.org:my-org/widget.rs.git",
+                RemoteProvider::Codeberg,
+            ),
+        ] {
+            let detected = from_origin(url).unwrap_or_else(|error| panic!("{url}: {error}"));
+            assert_eq!(detected.remote_provider, Some(provider), "{url}");
+            assert_eq!(detected.repo, widget(), "{url}");
+        }
+    }
+
+    #[test]
+    fn github_commands_refuse_other_providers_by_name() {
+        let error = from_origin("https://gitlab.com/my-org/widget.rs")
+            .unwrap()
+            .for_github()
+            .unwrap_err();
+        assert!(error.contains("GitLab"), "{error}");
+        assert!(error.contains("--repo"), "{error}");
+        assert!(!error.contains("my-org"), "{error}");
+    }
+
+    #[test]
+    fn unknown_hosts_and_ssh_aliases_ask_for_repo() {
+        for url in [
+            "github-alias:my-org/widget.rs",
+            "https://git.example.com/my-org/widget.rs",
+            "https://github.com.example.com/my-org/widget.rs",
+            "https://example.com:github.com@example.org/my-org/widget.rs",
+        ] {
+            let error = from_origin(url).unwrap_err();
+            assert!(error.contains("recognised provider"), "{url}: {error}");
+            assert!(error.contains("--repo"), "{url}: {error}");
+            assert!(!error.contains("example"), "{url}: {error}");
         }
     }
 
@@ -368,8 +513,10 @@ token_name = "planner"
 
     #[test]
     fn repo_flag_overrides_origin_without_reading_it() {
-        let repo = resolve_repo(Some("my-org/widget.rs"), || panic!("must not run git"));
-        assert_eq!(repo, Ok(widget()));
+        let detected = resolve_repo(Some("my-org/widget.rs"), || panic!("must not run git"));
+        assert_eq!(detected.clone().map(|detected| detected.repo), Ok(widget()));
+        // No host was named, so any role's provider applies.
+        assert_eq!(detected.unwrap().for_github(), Ok(widget()));
     }
 
     #[test]

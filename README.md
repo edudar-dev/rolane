@@ -5,9 +5,9 @@ SDLC role identities. Instead of every agent sharing your personal credentials, 
 role (for example `reviewer` or `implementer`) acts as its own bot account with only the
 permissions that role needs. In v0.1 a role is a GitHub App; other forges are planned.
 
-Status: early development. The command surface below parses and `--help` works, and
-`co-author` is implemented. The other commands print "not implemented yet (planned for
-v0.1)" and exit non-zero.
+Status: early development. The command surface below parses and `--help` works;
+`co-author`, `status`, `gh`, `threads` and `reply` are implemented. `init` and
+`submit-review` print "not implemented yet (planned for v0.1)" and exit non-zero.
 
 ## Role model
 
@@ -48,11 +48,106 @@ rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGE
 rolane as <role> threads <PR> [--repo o/r] [--json]
 rolane as <role> reply <THREAD_ID> [--repo o/r] [--json]         (reply body on stdin)
 rolane as <role> co-author               print the Co-authored-by trailer line
-rolane as <role> gh <args...>            allowlisted `gh` pass-through as the role
+rolane as <role> gh <args...>            run `gh` as the role
 ```
 
 Optional symlinks map onto the same commands by `argv[0]`: `rolane-<role> <cmd>` runs
 `rolane as <role> <cmd>`, and `gh-<role> <args...>` runs `rolane as <role> gh <args...>`.
+
+## Repository detection
+
+Commands that take `--repo owner/repo` otherwise read the `origin` remote. `origin` must
+be an HTTPS or SSH URL on `github.com`, `gitlab.com`, `bitbucket.org` or `codeberg.org`,
+so SSH host aliases need `--repo`. Roles act through GitHub Apps, so an `origin` on
+another provider is refused with a message naming it; pass `--repo` to name the GitHub
+repository instead.
+
+## Status
+
+`rolane status [--repo o/r] [--json]` checks every configured role, so a bad role does
+not hide the others. Per role it prints labeled lines:
+
+```text
+repository: my-org/widget
+
+role: reviewer
+  config: ok
+  keyring: key found
+  installation: found
+  token: minted
+```
+
+`installation` is `found`, `not installed; gh falls back to normal authentication`, or
+an `error:`; a step that could not run is `skipped:`. It never prints a key or token.
+`status` exits non-zero if any role has an error, and fails when no roles are
+configured. Without a usable repository the installation checks are skipped. On macOS,
+run it once after a local rebuild to approve the new binary's Keychain access (D6).
+
+## Threads and replies
+
+`rolane as <role> threads <PR> [--repo o/r] [--json]` lists the unresolved review threads
+of a pull request, every page of them. Each thread is a block of labeled lines, the
+`thread_id` first (the value `reply` takes) and the latest comment last; continuation
+lines of a multi-line comment are indented:
+
+```text
+thread_id: PRRT_example1
+location: src/lib.rs:12
+author: octocat
+url: https://github.com/my-org/widget/pull/7#discussion_r1
+comment: Please rename this.
+  It shadows the module.
+
+thread_id: PRRT_example2
+location: src/main.rs (outdated, originally line 40)
+author: octocat
+url: https://github.com/my-org/widget/pull/7#discussion_r2
+comment: Is this still needed?
+```
+
+With nothing open it prints `unresolved_threads: 0`. An outdated thread no longer maps
+onto the diff, so it is marked as such rather than given a current line.
+
+`rolane as <role> reply <THREAD_ID> [--repo o/r] [--json]` reads the reply from standard
+input (UTF-8, not empty), for example `Fixed in <sha>.`, posts it to the thread and
+leaves the thread open for the reviewer. It prints `thread_id:`, `comment_id:` and
+`url:`.
+
+Both act through the role's app installation. If the app is not installed on the
+repository they fail; unlike `gh`, they never fall back to your own credentials.
+
+## The gh pass-through
+
+`rolane as <role> gh <args...>` (or the `gh-<role>` symlink) runs `gh` on the `origin`
+repository with the role's token as `GH_TOKEN` in the child environment only. The token
+lasts one hour and is limited to that one repository. For that run `GH_HOST` is pinned to
+`github.com`, other `gh` credentials in the environment (`GITHUB_TOKEN` and the
+enterprise ones) are removed, and `GH_REPO` is set to the `origin` repository, so run it
+from that clone.
+
+Only these commands run: `pr`, `issue`, `api`, `run`, `workflow`, `release` and
+`repo view`, plus a lone `--help` or `--version`. Everything else is refused before any
+credential is touched, including `auth`, `alias`, `extension`, `config` and installed
+extensions. Also refused are `issue transfer`, `-R`/`--repo` (clusters like `-sR`
+included), `--branch-repo` and any argument or flag value that starts with a URL scheme
+(`https://`, `https:/`, `http:` ...) unless it is on `https://github.com` in the `origin`
+repository; comma lists are checked part by part, quotes around a part ignored.
+`repo view` takes no repository argument, or exactly the `origin` one as `owner/name`.
+`gh api` also refuses `--hostname`, absolute URLs and `Authorization` or `Host` headers.
+The checks are conservative, so a `--body` that is a bare URL is refused too.
+
+These checks guard against mistakes and the common argument-level routes; they are not a
+sandbox. Whoever runs `rolane` controls the environment and configuration of `gh`
+(`GH_BROWSER`, `GH_PAGER`, `GH_EDITOR`, `GH_CONFIG_DIR`, git configuration and similar),
+and those can start any program with the token in its environment. `gh api` can address
+any repository on github.com: the installed token is limited to one repository, but the
+fallback runs as you. Repository arguments added by newer `gh` versions are not known to
+the checks.
+
+`gh` keeps your terminal and its exit status is rolane's. If the role's app is not
+installed on the repository, `gh` runs with your normal authentication after a notice on
+stderr; every other failure (config, keyring, network, `401`) stops without running
+`gh`.
 
 ## Build and test
 

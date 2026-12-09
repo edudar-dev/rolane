@@ -5,7 +5,8 @@ use std::time::SystemTime;
 use super::answers::{confirm_app, installation_id, installation_token};
 use super::app_jwt::AppKey;
 use super::http::{Http, Method, Request, Response};
-use super::{Access, Forge, Token};
+use super::threads::{posted_reply, reply_request, threads_page, threads_request};
+use super::{Access, Forge, PostedReply, ReviewThread, ReviewThreads, Token};
 use crate::config::{Repo, Role};
 use crate::secrets::SecretStore;
 
@@ -35,6 +36,15 @@ impl<H: Http> Github<H> {
             app_key,
             http,
             now,
+        })
+    }
+
+    fn graphql(&self, body: String, bearer: &Token) -> Result<Response, String> {
+        let method = Method::Post(body);
+        self.http.send(&Request {
+            method,
+            path: "graphql",
+            bearer,
         })
     }
 
@@ -86,6 +96,43 @@ impl<H: Http> Forge for Github<H> {
             .and_then(|response| installation_token(&response))
             .map(Access::Installed)
             .map_err(|error| format!("cannot mint a token for {owner}/{name}: {error}"))
+    }
+}
+
+impl<H: Http> ReviewThreads for Github<H> {
+    fn unresolved_threads(
+        &self,
+        token: &Token,
+        repo: &Repo,
+        pr: u64,
+    ) -> Result<Vec<ReviewThread>, String> {
+        let Repo { owner, name } = repo;
+        let mut threads = Vec::new();
+        let mut cursor: Option<String> = None;
+        loop {
+            let body = threads_request(repo, pr, cursor.as_deref());
+            let page = self
+                .graphql(body, token)
+                .and_then(|response| threads_page(&response))
+                .map_err(|error| {
+                    format!("cannot list the review threads of {owner}/{name}#{pr}: {error}")
+                })?;
+            threads.extend(page.threads);
+            match page.next_cursor {
+                None => return Ok(threads),
+                // A cursor that does not advance would loop forever.
+                Some(next) if cursor.as_deref() == Some(&next) => {
+                    return Err("GitHub repeated a page cursor".to_owned());
+                }
+                Some(next) => cursor = Some(next),
+            }
+        }
+    }
+
+    fn reply(&self, token: &Token, thread_id: &str, body: &str) -> Result<PostedReply, String> {
+        self.graphql(reply_request(thread_id, body), token)
+            .and_then(|response| posted_reply(&response))
+            .map_err(|error| format!("cannot reply to the review thread: {error}"))
     }
 }
 
@@ -254,5 +301,101 @@ mod tests {
         keys.set("reviewer", &Secret::new(b"not-a-real-key".to_vec()))
             .unwrap();
         assert!(new(&keys).contains("key for role `reviewer` is not an RSA"));
+    }
+
+    fn page(id: &str, resolved: bool, next: Option<&str>) -> String {
+        let thread = serde_json::json!({
+            "id": id, "isResolved": resolved, "isOutdated": false,
+            "path": "src/lib.rs", "line": 3, "originalLine": 3,
+            "comments": {"nodes": [{"url": "u", "body": "b", "author": {"login": "octocat"}}]},
+        });
+        let threads = serde_json::json!({
+            "pageInfo": {"hasNextPage": next.is_some(), "endCursor": next},
+            "nodes": [thread],
+        });
+        let data = serde_json::json!({"repository": {"pullRequest": {"reviewThreads": threads}}});
+        serde_json::json!({ "data": data }).to_string()
+    }
+
+    fn github_with(replies: &[Reply]) -> Github<FakeHttp> {
+        github(&test_key::generate().pem, replies)
+    }
+
+    fn leak(text: String) -> &'static str {
+        Box::leak(text.into_boxed_str())
+    }
+
+    #[test]
+    fn threads_are_collected_across_pages_as_the_given_token() {
+        let (first, second) = (
+            leak(page("T1", false, Some("c1"))),
+            leak(page("T2", true, None)),
+        );
+        let github = github_with(&[Ok((200, first)), Ok((200, second))]);
+        let token = Token::new(FAKE_TOKEN.into());
+        let threads = github.unresolved_threads(&token, &widget(), 15).unwrap();
+        assert_eq!(threads.len(), 1);
+        assert_eq!(threads[0].thread_id, "T1");
+        let sent = github.http.sent.borrow();
+        assert_eq!(sent.len(), 2);
+        assert!(
+            sent.iter().all(|(line, bearer)| {
+                line.starts_with("POST graphql ") && bearer == FAKE_TOKEN
+            })
+        );
+        assert!(!sent[0].0.contains("c1") && sent[1].0.contains(r#""after":"c1""#));
+    }
+
+    #[test]
+    fn repeated_cursor_stops_instead_of_looping() {
+        let looping = leak(page("T1", false, Some("c1")));
+        let github = github_with(&[Ok((200, looping)), Ok((200, looping)), Ok((200, looping))]);
+        let token = Token::new(FAKE_TOKEN.into());
+        let error = github
+            .unresolved_threads(&token, &widget(), 15)
+            .unwrap_err();
+        assert!(error.contains("repeated"), "{error}");
+    }
+
+    #[test]
+    fn failed_listing_names_the_pull_request_and_never_the_token() {
+        for reply in [
+            Ok((401, "")),
+            Err("connection reset"),
+            Ok((200, r#"{"errors": [{"message": "x"}]}"#)),
+        ] {
+            let github = github_with(&[reply]);
+            let token = Token::new(FAKE_TOKEN.into());
+            let error = github
+                .unresolved_threads(&token, &widget(), 15)
+                .unwrap_err();
+            assert!(error.contains("my-org/widget#15"), "{reply:?}: {error}");
+            assert!(!error.contains(FAKE_TOKEN), "{error}");
+        }
+    }
+
+    #[test]
+    fn reply_posts_the_body_to_the_thread() {
+        let created = Ok((
+            200,
+            r#"{"data": {"addPullRequestReviewThreadReply":
+            {"comment": {"id": "C1", "url": "https://example.test/C1"}}}}"#,
+        ));
+        let github = github_with(&[created]);
+        let token = Token::new(FAKE_TOKEN.into());
+        let reply = github.reply(&token, "T1", "Fixed in abc1234.").unwrap();
+        assert_eq!(reply.comment_id, "C1");
+        let sent = github.http.sent.borrow();
+        assert!(sent[0].0.starts_with("POST graphql "), "{}", sent[0].0);
+        assert!(sent[0].0.contains(r#""thread":"T1""#) && sent[0].0.contains("Fixed in abc1234."));
+        assert_eq!(sent[0].1, FAKE_TOKEN);
+    }
+
+    #[test]
+    fn failed_reply_is_an_error() {
+        let github = github_with(&[Ok((200, r#"{"errors": [{"message": "no such thread"}]}"#))]);
+        let token = Token::new(FAKE_TOKEN.into());
+        let error = github.reply(&token, "T1", "x").unwrap_err();
+        assert!(error.contains("no such thread"), "{error}");
     }
 }

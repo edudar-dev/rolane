@@ -34,6 +34,10 @@ flowchart LR
   `provider = "github"` in v0.1 plus `app_id`, `slug` and `bot_user_id`.
 - `init` ships `reviewer` and `implementer` presets. `planner`, `writer` and `releaser`
   presets wait until the roles have been exercised.
+- Repository detection reads `origin` on github.com, gitlab.com, bitbucket.org and
+  codeberg.org and records the provider; GitHub App commands refuse the others and name
+  the provider. Unknown hosts, SSH aliases included, need `--repo`, which has no host
+  and means the role's provider.
 
 ## D3. Installation routing
 
@@ -68,14 +72,53 @@ flowchart LR
 
 ## D7. Pass-through CLI
 
-- `rolane as <role> gh <args...>` runs the allowlisted provider CLI (`gh` when
-  `provider = "github"`) with the role's token injected as `GH_TOKEN`.
-- There is no generic `exec`, so an agent cannot make `rolane` print or export a raw
-  token.
+- `rolane as <role> gh <args...>` runs the provider CLI (`gh` when `provider = "github"`)
+  with the role's token injected as `GH_TOKEN`, set in the child's environment only. The
+  token lasts one hour and is limited to the one repository `origin` names (D3). For that
+  run `GH_HOST` is pinned to `github.com` and `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` and
+  `GITHUB_ENTERPRISE_TOKEN` are removed.
+- Only a fixed list of commands runs: `pr`, `issue`, `api`, `run`, `workflow`, `release`
+  and `repo view`, plus a lone `--help`, `-h` or `--version`. Anything else, such as
+  `auth` (`auth token` prints the token), `alias`, `extension`, `config`, other `repo`
+  subcommands and installed extensions, is refused before any config, keyring or network
+  access. So is `issue transfer` (also when a flag precedes it), the only allowed
+  subcommand that takes a destination repository, which may carry a host.
+- The repository is the one resolved from `origin`, whose installation was checked.
+  `GH_REPO` is set to it for the installed and the fallback run, replacing any inherited
+  value. `-R`, `--repo` and any single-dash cluster containing `R` (`gh` reads `-sR` as
+  `-R`) before a `--` are refused. `gh` also takes a repository or host from arguments, so
+  before any keyring or network access these are refused: an argument or flag value
+  (after `=`, or attached to a short flag) that starts with `scheme://`, `http:` or
+  `https:` in any case, unless it is `https://github.com/<owner>/<name>` and below for
+  that repository. Values are split on commas, and where any part is a URL every part
+  must be such a URL or a number, ignoring quotes around a part (`gh` reads list
+  flags as CSV). Also refused: `--branch-repo`
+  (the only flag besides `--repo` that takes a repository, found in gh 2.106's `--help`
+  for the allowed commands; flags taking "number or URL" are covered by the URL rule);
+  and a `repo view` argument other than exactly the pinned `owner/name`, which would
+  otherwise accept `HOST/OWNER/REPO`.
+- `gh api` additionally refuses `--hostname`, every absolute-URL argument, a
+  single-dash cluster containing `H` other than `-H...`, and an `Authorization` or
+  `Host` header in any form (`-H=v` included). In a local test with a fake token, an
+  absolute URL to another host was reached without the token, and `gh` sent a
+  caller-supplied `Authorization` header in place of its own.
+- The checks are conservative and match arguments, so they also refuse some harmless
+  ones (a `--body` that is a bare URL, a value such as `-Release`). They guard against
+  mistakes and the common argument-level routes. They are not a sandbox against whoever
+  runs `rolane`: that person controls `gh`'s environment and configuration
+  (`GH_BROWSER`, `GH_PAGER`, `GH_EDITOR`, `GH_CONFIG_DIR`, git configuration and the
+  like), which can start any program with the token in its environment.
+- `gh api` can address any repository on github.com through its REST path or a GraphQL
+  query: the installed token is limited to one repository, but the fallback runs as the
+  person. Repository-taking arguments added by newer `gh` versions are not known to the
+  checks until someone adds them.
+- The program is always `gh`; rolane has no exec feature of its own and never prints or
+  exports a token.
 
 ## D8. Thread resolution and the `APPROVE` guardrail
 
-- `implementer` replies inline (`Fixed in <sha>.`) and leaves threads open.
+- `implementer` replies inline (`Fixed in <sha>.`) and leaves threads open. `threads`
+  lists only unresolved threads, filtering client-side on `isResolved`.
 - `reviewer` verifies fixes on re-review and passes `resolve_thread_ids` to
   `submit-review`; threads are resolved only after the review POST succeeds.
 - `submit-review --event APPROVE` fails, listing any pre-existing unresolved threads
@@ -105,6 +148,11 @@ flowchart LR
   installation lookup returns `404` and `GET /app` then confirms the app (D3). Config
   (an unknown `app_id` included), keyring, `401` and network errors never fall back;
   they fail loudly.
+- `threads` and `reply` call the GitHub API as the app installation and have no
+  fallback: on `NotInstalled` they fail, because `gh` is the only fallback path in v0.1.
+- `status` reports each role separately (config, keyring, installation, token) and
+  exits non-zero if any is in error; a missing `origin` only skips the installation
+  checks.
 - On self-authored PRs in external repositories, `APPROVE` and `REQUEST_CHANGES` are
   downgraded to a `COMMENT` review (inline comments preserved) or a flat comment.
 
@@ -120,5 +168,7 @@ flowchart LR
 
 - Additional role presets: `planner`, `writer`, `releaser`.
 - Other providers: GitLab and Forgejo.
+- External-repository fallback for `threads` and `reply` (they fail when the app is not
+  installed; see D11).
 - Multi-channel release packaging (GitHub Releases with checksums, npm, PyPI, Homebrew,
   installer scripts) after real-PR dogfooding.

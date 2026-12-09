@@ -52,14 +52,14 @@ pub(super) fn installation_token(response: &Response) -> Result<Token, String> {
     Ok(Token::new(token))
 }
 
-fn body<T: DeserializeOwned>(response: &Response) -> Result<T, String> {
+pub(super) fn body<T: DeserializeOwned>(response: &Response) -> Result<T, String> {
     // The parser's reason is dropped because it can quote the body, token included.
     serde_json::from_str(&response.body)
         .map_err(|_| format!("unreadable body in GitHub's {} response", response.status))
 }
 
 /// Why GitHub did not do what was asked.
-fn refusal(response: &Response) -> String {
+pub(super) fn refusal(response: &Response) -> String {
     #[derive(Deserialize)]
     struct Refusal {
         message: String,

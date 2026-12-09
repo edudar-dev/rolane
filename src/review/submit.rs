@@ -1,12 +1,20 @@
 //! Submitting a review: check it, plan it, post it, then resolve threads (D8-D11).
 
-use super::PullRequestReviews;
 use super::guard::{
     UnresolvedPolicy, check_head, compose_review, effective_event, guard_approval, resolvable_ids,
 };
 use super::input::ReviewInput;
+use super::{PullRequestReviews, ReviewPost};
 use crate::cli::ReviewEvent;
 use crate::diff::{Comment, Diff};
+
+/// Whether anything is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Mode {
+    Post,
+    /// Reads only, and reports what `Post` would do.
+    DryRun,
+}
 
 pub(crate) struct Request {
     pub(crate) pr: u64,
@@ -14,6 +22,7 @@ pub(crate) struct Request {
     pub(crate) head: String,
     pub(crate) event: ReviewEvent,
     pub(crate) unresolved: UnresolvedPolicy,
+    pub(crate) mode: Mode,
     pub(crate) input: ReviewInput,
 }
 
@@ -32,6 +41,16 @@ pub(crate) struct Plan {
     /// Resolved only after the review is posted (D8).
     pub(crate) resolve_thread_ids: Vec<String>,
     pub(crate) notices: Vec<String>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum Submission {
+    Planned(Plan),
+    /// The review is posted and every thread in the plan is resolved.
+    Posted {
+        plan: Plan,
+        review_url: String,
+    },
 }
 
 /// Checks the request against the pull request as it is now and works out exactly what
@@ -82,6 +101,54 @@ pub(crate) fn prepare_plan(
     })
 }
 
+/// Posts the review and only afterwards resolves threads (D8). `Mode::DryRun` stops
+/// before the first write.
+pub(crate) fn submit_review(
+    api: &impl PullRequestReviews,
+    request: Request,
+) -> Result<Submission, String> {
+    let plan = prepare_plan(api, &request)?;
+    if request.mode == Mode::DryRun {
+        return Ok(Submission::Planned(plan));
+    }
+    let post = ReviewPost {
+        event: plan.event,
+        commit_sha: &plan.head_sha,
+        body: &plan.body,
+        comments: &plan.inline,
+    };
+    let review_url = api.post_review(plan.pr, &post).map_err(|error| {
+        format!("the review was not posted and no thread was resolved: {error}")
+    })?;
+    resolve_all(api, &plan.resolve_thread_ids, &review_url)?;
+    Ok(Submission::Posted { plan, review_url })
+}
+
+/// Resolves every thread even when one fails, so the error can name them all.
+fn resolve_all(
+    api: &impl PullRequestReviews,
+    thread_ids: &[String],
+    review_url: &str,
+) -> Result<(), String> {
+    let failures: Vec<String> = thread_ids
+        .iter()
+        .filter_map(|id| {
+            api.resolve_thread(id)
+                .err()
+                .map(|error| format!("{id}: {error}"))
+        })
+        .collect();
+    if failures.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "the review WAS posted ({review_url}), but {} of {} threads could not be resolved:\n  {}",
+        failures.len(),
+        thread_ids.len(),
+        failures.join("\n  ")
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -119,6 +186,7 @@ mod tests {
             head: HEAD.into(),
             event,
             unresolved: UnresolvedPolicy::Block,
+            mode: Mode::Post,
             input: ReviewInput {
                 body: "Summary.".into(),
                 comments: Vec::new(),
@@ -238,5 +306,74 @@ mod tests {
         let mut api = FakePullRequest::new();
         api.diff = "not a diff".into();
         assert!(refused(&api, request(ReviewEvent::Comment)).contains("diff"));
+    }
+
+    const URL: &str = "https://example.test/pull/7#pullrequestreview-1";
+
+    #[test]
+    fn a_review_is_posted_then_its_threads_are_resolved() {
+        let api = with_own_thread();
+        let request = resolving(&["PRRT_mine"], request(ReviewEvent::Approve));
+        let Ok(Submission::Posted { plan, review_url }) = submit_review(&api, request) else {
+            panic!("expected a posted review");
+        };
+        assert_eq!(
+            (review_url.as_str(), plan.resolve_thread_ids.len()),
+            (URL, 1)
+        );
+        let post = Call::Post {
+            event: ReviewEvent::Approve,
+            commit_sha: HEAD.into(),
+            body: "Summary.".into(),
+            inline: 0,
+        };
+        assert_eq!(api.writes(), [post, Call::Resolve("PRRT_mine".into())]);
+    }
+
+    #[test]
+    fn a_dry_run_reads_and_plans_but_writes_nothing() {
+        let api = with_own_thread();
+        let mut request = resolving(&["PRRT_mine"], request(ReviewEvent::Approve));
+        request.mode = Mode::DryRun;
+        let Ok(Submission::Planned(plan)) = submit_review(&api, request) else {
+            panic!("expected a plan");
+        };
+        assert_eq!(plan.resolve_thread_ids, ["PRRT_mine"]);
+        assert!(api.writes().is_empty());
+    }
+
+    #[test]
+    fn a_failed_post_resolves_no_thread() {
+        let mut api = with_own_thread();
+        api.post_error = Some("GitHub answered 422".into());
+        let request = resolving(&["PRRT_mine"], request(ReviewEvent::Approve));
+        let error = submit_review(&api, request).unwrap_err();
+        assert!(
+            error.contains("not posted") && error.contains("422"),
+            "{error}"
+        );
+        assert!(matches!(api.writes().as_slice(), [Call::Post { .. }]));
+    }
+
+    #[test]
+    fn a_failed_resolution_reports_the_posted_review_and_still_tries_the_rest() {
+        let mut api = with_own_thread();
+        api.threads.push(thread("PRRT_other", "myname-reviewer"));
+        api.failing_thread_ids = vec!["PRRT_mine".into()];
+        let request = resolving(&["PRRT_mine", "PRRT_other"], request(ReviewEvent::Approve));
+        let error = submit_review(&api, request).unwrap_err();
+        assert!(
+            error.contains("WAS posted") && error.contains(URL),
+            "{error}"
+        );
+        assert!(
+            error.contains("PRRT_mine") && !error.contains("PRRT_other"),
+            "{error}"
+        );
+        let resolved = [
+            Call::Resolve("PRRT_mine".into()),
+            Call::Resolve("PRRT_other".into()),
+        ];
+        assert_eq!(api.writes()[1..], resolved);
     }
 }

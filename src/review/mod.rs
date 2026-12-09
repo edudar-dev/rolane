@@ -14,6 +14,7 @@ mod input;
 mod submit;
 
 use crate::cli::ReviewEvent;
+use crate::diff::Comment;
 use crate::forge::ReviewThread;
 
 /// What a review needs to know about the pull request it is written against.
@@ -21,6 +22,15 @@ use crate::forge::ReviewThread;
 pub(crate) struct PullRequest {
     pub(crate) head_sha: String,
     pub(crate) author_login: String,
+}
+
+/// A review as GitHub receives it. Nothing in `comments` is outside the diff.
+#[derive(Debug)]
+pub(crate) struct ReviewPost<'a> {
+    pub(crate) event: ReviewEvent,
+    pub(crate) commit_sha: &'a str,
+    pub(crate) body: &'a str,
+    pub(crate) comments: &'a [Comment],
 }
 
 /// One pull request in one repository, as one identity. The backend owns the
@@ -33,6 +43,9 @@ pub(crate) trait PullRequestReviews {
     fn diff(&self, pr: u64) -> Result<String, String>;
     /// Every unresolved thread, whoever opened it.
     fn unresolved_threads(&self, pr: u64) -> Result<Vec<ReviewThread>, String>;
+    /// Posts the review and returns its URL.
+    fn post_review(&self, pr: u64, review: &ReviewPost<'_>) -> Result<String, String>;
+    fn resolve_thread(&self, thread_id: &str) -> Result<(), String>;
 }
 
 /// The name GitHub's REST API knows an event by.

@@ -2,7 +2,8 @@
 
 use std::cell::RefCell;
 
-use super::{PullRequest, PullRequestReviews};
+use super::{PullRequest, PullRequestReviews, ReviewPost};
+use crate::cli::ReviewEvent;
 use crate::forge::ReviewThread;
 
 pub(super) const HEAD: &str = "0123456789abcdef0123456789abcdef01234567";
@@ -14,6 +15,19 @@ pub(super) enum Call {
     PullRequest,
     Diff,
     Threads,
+    Post {
+        event: ReviewEvent,
+        commit_sha: String,
+        body: String,
+        inline: usize,
+    },
+    Resolve(String),
+}
+
+impl Call {
+    pub(super) fn is_write(&self) -> bool {
+        matches!(self, Self::Post { .. } | Self::Resolve(_))
+    }
 }
 
 pub(super) struct FakePullRequest {
@@ -21,6 +35,8 @@ pub(super) struct FakePullRequest {
     pub(super) pull_request: PullRequest,
     pub(super) diff: String,
     pub(super) threads: Vec<ReviewThread>,
+    pub(super) post_error: Option<String>,
+    pub(super) failing_thread_ids: Vec<String>,
     calls: RefCell<Vec<Call>>,
 }
 
@@ -35,12 +51,18 @@ impl FakePullRequest {
             },
             diff: DIFF.into(),
             threads: Vec::new(),
+            post_error: None,
+            failing_thread_ids: Vec::new(),
             calls: RefCell::default(),
         }
     }
 
     pub(super) fn calls(&self) -> Vec<Call> {
         self.calls.borrow().clone()
+    }
+
+    pub(super) fn writes(&self) -> Vec<Call> {
+        self.calls().into_iter().filter(Call::is_write).collect()
     }
 
     fn record(&self, call: Call) {
@@ -66,5 +88,26 @@ impl PullRequestReviews for FakePullRequest {
     fn unresolved_threads(&self, _pr: u64) -> Result<Vec<ReviewThread>, String> {
         self.record(Call::Threads);
         Ok(self.threads.clone())
+    }
+
+    fn post_review(&self, _pr: u64, review: &ReviewPost<'_>) -> Result<String, String> {
+        self.record(Call::Post {
+            event: review.event,
+            commit_sha: review.commit_sha.to_owned(),
+            body: review.body.to_owned(),
+            inline: review.comments.len(),
+        });
+        match &self.post_error {
+            Some(error) => Err(error.clone()),
+            None => Ok("https://example.test/pull/7#pullrequestreview-1".into()),
+        }
+    }
+
+    fn resolve_thread(&self, thread_id: &str) -> Result<(), String> {
+        self.record(Call::Resolve(thread_id.to_owned()));
+        if self.failing_thread_ids.iter().any(|id| id == thread_id) {
+            return Err("GitHub reported an error: forbidden".into());
+        }
+        Ok(())
     }
 }

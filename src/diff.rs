@@ -9,9 +9,9 @@
 )]
 
 use std::collections::HashMap;
-use std::fmt;
+use std::fmt::{self, Write as _};
 use std::iter::Peekable;
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 use std::str;
 
 const FILE_START: &str = "diff --git ";
@@ -31,6 +31,15 @@ const EXTENDED_HEADERS: [&str; 11] = [
     "copy to ",
     "Binary files ",
 ];
+
+/// Which version of a file a line number refers to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Side {
+    /// The old file: deleted and context lines.
+    Left,
+    /// The new file: added and context lines.
+    Right,
+}
 
 /// The line numbers one hunk shows on each side.
 #[derive(Debug)]
@@ -112,6 +121,19 @@ impl Diff {
                 return Ok(());
             }
         }
+    }
+
+    /// Whether one hunk of `path` shows every line of `lines` on `side`.
+    fn shows(&self, path: &str, side: Side, lines: RangeInclusive<u32>) -> bool {
+        self.hunks_by_path.get(path).is_some_and(|hunks| {
+            hunks.iter().any(|hunk| {
+                let shown = match side {
+                    Side::Left => &hunk.left,
+                    Side::Right => &hunk.right,
+                };
+                shown.contains(lines.start()) && shown.contains(lines.end())
+            })
+        })
     }
 }
 
@@ -232,8 +254,72 @@ fn unquote(quoted: &str) -> Option<String> {
     String::from_utf8(bytes).ok()
 }
 
+/// A review comment anchored at `line`, or at `start_line..=line`, both on `side`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Comment {
+    pub(crate) path: String,
+    pub(crate) side: Side,
+    pub(crate) start_line: Option<u32>,
+    pub(crate) line: u32,
+    pub(crate) body: String,
+}
+
+/// A review ready to post: nothing in `inline` is outside the diff.
+#[derive(Debug)]
+pub(crate) struct SplitReview {
+    pub(crate) inline: Vec<Comment>,
+    pub(crate) folded_count: usize,
+    /// The review body with the folded comments appended.
+    pub(crate) body: String,
+}
+
+/// Keeps comments the diff can anchor and folds the rest into `body`.
+/// A reversed range is folded rather than guessed at.
+pub(crate) fn split_review(diff: &Diff, body: &str, comments: Vec<Comment>) -> SplitReview {
+    let mut inline = Vec::new();
+    let mut folded = Vec::new();
+    for mut comment in comments {
+        let start = comment.start_line.unwrap_or(comment.line);
+        if start <= comment.line && diff.shows(&comment.path, comment.side, start..=comment.line) {
+            // GitHub rejects a `start_line` that does not precede `line`.
+            comment.start_line = comment.start_line.filter(|&start| start < comment.line);
+            inline.push(comment);
+        } else {
+            folded.push(comment);
+        }
+    }
+    SplitReview {
+        inline,
+        folded_count: folded.len(),
+        body: append_folded(body, &folded),
+    }
+}
+
+fn append_folded(body: &str, folded: &[Comment]) -> String {
+    let mut appended = body.to_owned();
+    for comment in folded {
+        appended.truncate(appended.trim_end().len());
+        if !appended.is_empty() {
+            appended.push_str("\n\n");
+        }
+        let lines = match comment.start_line {
+            Some(start) if start != comment.line => format!("{start}-{}", comment.line),
+            _ => comment.line.to_string(),
+        };
+        let version = match comment.side {
+            Side::Left => " (old file)",
+            Side::Right => "",
+        };
+        let (path, text) = (&comment.path, &comment.body);
+        // Writing to a `String` cannot fail.
+        let _ = write!(appended, "`{path}:{lines}`{version}\n\n{text}");
+    }
+    appended
+}
+
 #[cfg(test)]
 mod tests {
+    use super::Side::{Left, Right};
     use super::*;
 
     /// Each hunk's `(left, right)` line numbers as `start..end`.
@@ -385,5 +471,81 @@ mod tests {
             let error = Diff::parse(&text).expect_err(name);
             assert_eq!(error.line, line, "{name}: {error}");
         }
+    }
+
+    /// Old lines 1..=3 and 10..=11, new lines 1..=4 and 11, in a renamed file.
+    const REVIEWED: &str = "diff --git a/old b/new\nrename from old\nrename to new\n\
+        --- a/old\n+++ b/new\n@@ -1,3 +1,4 @@\n a\n+b\n c\n d\n@@ -10,2 +11 @@\n-e\n f\n";
+
+    fn comment(path: &str, side: Side, start_line: Option<u32>, line: u32) -> Comment {
+        Comment {
+            path: path.to_owned(),
+            side,
+            start_line,
+            line,
+            body: "note".to_owned(),
+        }
+    }
+
+    #[test]
+    fn comments_are_inline_only_when_one_hunk_shows_the_whole_range() {
+        let cases = [
+            ("added line", "new", Right, None, 2, true),
+            ("context, right", "new", Right, None, 4, true),
+            ("context, left", "new", Left, None, 3, true),
+            ("deleted line", "new", Left, None, 10, true),
+            ("past the hunk", "new", Right, None, 5, false),
+            ("right number, wrong side", "new", Left, None, 4, false),
+            ("line zero", "new", Right, None, 0, false),
+            ("old path of a rename", "old", Right, None, 2, false),
+            ("file not in the diff", "other", Right, None, 1, false),
+            ("range, right", "new", Right, Some(1), 4, true),
+            ("range, left", "new", Left, Some(10), 11, true),
+            ("range across hunks", "new", Left, Some(3), 10, false),
+            ("range starting outside", "new", Right, Some(9), 11, false),
+            ("reversed range", "new", Right, Some(3), 2, false),
+        ];
+        let diff = Diff::parse(REVIEWED).unwrap();
+        for (name, path, side, start_line, line, is_inline) in cases {
+            let review = split_review(&diff, "", vec![comment(path, side, start_line, line)]);
+            assert_eq!(review.inline.len(), usize::from(is_inline), "{name}");
+            assert_eq!(review.folded_count, usize::from(!is_inline), "{name}");
+        }
+    }
+
+    #[test]
+    fn one_line_range_is_sent_as_a_single_line_comment() {
+        let diff = Diff::parse(REVIEWED).unwrap();
+        let review = split_review(&diff, "", vec![comment("new", Right, Some(2), 2)]);
+        assert_eq!(review.inline, [comment("new", Right, None, 2)]);
+    }
+
+    #[test]
+    fn folded_comments_are_appended_to_the_body_with_citations() {
+        let diff = Diff::parse(REVIEWED).unwrap();
+        let comments = vec![
+            comment("new", Right, None, 7),
+            comment("new", Right, None, 2),
+            comment("new", Left, Some(3), 10),
+        ];
+        let review = split_review(&diff, "Summary.\n", comments);
+        assert_eq!(
+            review.body,
+            "Summary.\n\n`new:7`\n\nnote\n\n`new:3-10` (old file)\n\nnote"
+        );
+        assert_eq!((review.inline.len(), review.folded_count), (1, 2));
+    }
+
+    #[test]
+    fn folding_into_an_empty_body_adds_no_leading_blank_lines() {
+        let review = split_review(&Diff::default(), "", vec![comment("f", Right, None, 1)]);
+        assert_eq!(review.body, "`f:1`\n\nnote");
+    }
+
+    #[test]
+    fn body_is_untouched_when_nothing_is_folded() {
+        let diff = Diff::parse(REVIEWED).unwrap();
+        let review = split_review(&diff, "Summary.\n", vec![comment("new", Right, None, 2)]);
+        assert_eq!(review.body, "Summary.\n");
     }
 }

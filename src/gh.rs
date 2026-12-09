@@ -98,26 +98,34 @@ fn is_pinned_url(repo: &Repo, url: &str) -> bool {
 }
 
 /// `gh` takes the repository and host of a URL argument from the URL, not from `GH_REPO`,
-/// so the only URLs let through are `https://github.com/<owner>/<name>` and below, for
-/// the pinned repository. Scans past `--` like the `api` check; any other `scheme://` is
-/// refused, a bare `--body` URL included. In an argument that starts with `-` the URL may
-/// sit anywhere (`--flag=URL`, `-bURL`), so everything from its scheme on is checked.
+/// and also reads `https:/OWNER/REPO/...` as one. So an argument or flag value that is a
+/// URL (starts with `scheme://`, or `http:` or `https:` in any case) must be
+/// `https://github.com/<owner>/<name>` or below for the pinned repository. Values are split
+/// on commas (`--blocked-by` takes lists): where any part is a URL every part must be a
+/// pinned URL or a number. The value of a `-` argument is the text after its first `=`, or
+/// after a single-letter flag (`-bURL`). Scans past `--` like the `api` check.
 pub(crate) fn refuse_foreign_urls(repo: &Repo, args: &[OsString]) -> Result<(), String> {
-    let url_in = |arg: &str| -> Option<String> {
-        let (before, after) = arg.split_once("://")?;
-        let scheme_start = before
-            .rfind(|c: char| !(c.is_ascii_alphanumeric() || "+-.".contains(c)))
-            .map_or(0, |index| index + 1);
-        let scheme = before[scheme_start..].trim_start_matches('-');
-        let is_start = scheme_start == 0 || arg.starts_with('-');
-        (is_start && starts_with_scheme(&format!("{scheme}://")))
-            .then(|| format!("{scheme}://{after}"))
+    let is_url = |part: &str| {
+        let lower = part.to_ascii_lowercase();
+        starts_with_scheme(part) || lower.starts_with("http:") || lower.starts_with("https:")
+    };
+    let is_allowed = |part: &str| {
+        is_pinned_url(repo, part) || (!part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
+    };
+    let value_of = |arg: &str| -> Option<String> {
+        if !arg.starts_with('-') {
+            return Some(arg.to_owned());
+        }
+        match arg.split_once('=') {
+            Some((_, value)) => Some(value.to_owned()),
+            None if !arg.starts_with("--") => arg.get(2..).map(str::to_owned),
+            None => None,
+        }
     };
     let foreign = args
         .iter()
-        .map(|arg| arg.to_string_lossy())
-        .filter_map(|arg| url_in(&arg))
-        .any(|url| !is_pinned_url(repo, &url));
+        .filter_map(|arg| value_of(&arg.to_string_lossy()))
+        .any(|value| value.split(',').any(is_url) && !value.split(',').all(is_allowed));
     if foreign {
         return Err(format!(
             "rolane runs gh on {}/{} only, so a URL argument must point at that repository \
@@ -203,6 +211,12 @@ const ALLOWED_COMMANDS: [(&str, Option<&str>); 7] = [
     ("release", None),
     ("repo", Some("view")),
 ];
+/// Subcommands of allowed commands that name a destination repository, host included,
+/// which `gh` then sends the token to (`gh issue transfer 1 HOST/OWNER/REPO`). Found in
+/// `gh <command> --help` of gh 2.106 for `pr`, `issue`, `run`, `workflow` and `release`;
+/// no other subcommand takes a repository positional. The subcommand is matched anywhere
+/// after the command, so a flag before it does not hide it.
+const REFUSED_SUBCOMMANDS: [(&str, &str); 1] = [("issue", "transfer")];
 /// Accepted only as the whole command line, where `gh` prints help or its version.
 const LONE_FLAGS: [&str; 3] = ["--help", "-h", "--version"];
 
@@ -230,6 +244,15 @@ fn refuse_unlisted_command(args: &[OsString]) -> Result<(), String> {
             .join(", ");
         return Err(format!(
             "rolane runs only these gh commands: {listed} (and a lone --help or --version)"
+        ));
+    }
+    if let [command, rest @ ..] = words.as_slice()
+        && let Some((_, subcommand)) = REFUSED_SUBCOMMANDS
+            .iter()
+            .find(|(refused, subcommand)| refused == command && rest.contains(subcommand))
+    {
+        return Err(format!(
+            "rolane does not run `{command} {subcommand}`: it names another repository"
         ));
     }
     match words.as_slice() {
@@ -638,7 +661,10 @@ mod tests {
             "--branch-repo=https://evil.test/o/r",
             "--x=http://github.localhost/o/r",
             "-bhttps://evil.test/x",
-            "--body=see https://evil.test/x",
+            "--blocked-by=https://github.com/my-org/widget/issues/1,https://github.com/o/r/issues/2",
+            "--blocked-by=1,https://github.com/o/r/issues/2",
+            "--blocked-by=Https://github.com/my-org/widget/issues/1,o/r#2",
+            "--parent=HTTPS:/o/r/issues/1",
         ] {
             let given = args(&["issue", "develop", "1", refused]);
             assert!(check_against_repo(&widget(), &given).is_err(), "{refused}");
@@ -662,6 +688,54 @@ mod tests {
             }
         }
         assert!(REPOSITORY_VALUE_FLAGS.contains(&"--branch-repo"));
+    }
+
+    #[test]
+    fn urls_without_slashes_and_comma_lists_are_checked_in_every_position() {
+        let pinned = "https://github.com/my-org/widget/issues/1";
+        for refused in [
+            "https:/o/r/pull/1",
+            "HTTP:/o/r/pull/1",
+            "http:o/r",
+            "https://github.com/o/r/issues/2,https://github.com/my-org/widget/issues/1",
+            &format!("{pinned},https://github.com/o/r/issues/2"),
+            &format!("{pinned},o/r#2"),
+            &format!("2,{pinned},https:/o/r/issues/3"),
+        ] {
+            for given in [
+                args(&["pr", "merge", refused]),
+                args(&["issue", "edit", "--add-blocked-by", refused]),
+                args(&["issue", "edit", &format!("--add-blocked-by={refused}")]),
+                args(&["issue", "edit", "--", refused]),
+            ] {
+                assert!(check_against_repo(&widget(), &given).is_err(), "{given:?}");
+            }
+        }
+        let list = args(&["issue", "edit", "--add-blocked-by", &format!("{pinned},3")]);
+        assert_eq!(check_against_repo(&widget(), &list), Ok(()));
+    }
+
+    #[test]
+    fn subcommands_that_name_a_destination_repository_are_refused() {
+        for refused in [
+            &["issue", "transfer", "1", "github.localhost/o/r"][..],
+            &["issue", "transfer", "1", "o/r"],
+            &["issue", "transfer", "1", "git@github.localhost:o/r"],
+            &["issue", "transfer", "1", "my-org/widget"],
+            &["issue", "--web", "transfer", "1", "o/r"],
+        ] {
+            let error = refuse_unlisted_command(&args(refused)).unwrap_err();
+            assert!(error.contains("issue transfer"), "{refused:?}: {error}");
+        }
+        let other = args(&["issue", "comment", "1", "--body", "transfer"]);
+        assert!(
+            refuse_unlisted_command(&other).is_err(),
+            "conservative on the word"
+        );
+        assert_eq!(
+            refuse_unlisted_command(&args(&["issue", "close", "1"])),
+            Ok(())
+        );
     }
 
     #[test]

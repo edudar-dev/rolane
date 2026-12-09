@@ -81,14 +81,17 @@ flowchart LR
   and `repo view`, plus a lone `--help`, `-h` or `--version`. Anything else, such as
   `auth` (`auth token` prints the token), `alias`, `extension`, `config`, other `repo`
   subcommands and installed extensions, is refused before any config, keyring or network
-  access.
+  access. So is `issue transfer` (also when a flag precedes it), the only allowed
+  subcommand that takes a destination repository, which may carry a host.
 - The repository is the one resolved from `origin`, whose installation was checked.
   `GH_REPO` is set to it for the installed and the fallback run, replacing any inherited
   value. `-R`, `--repo` and any single-dash cluster containing `R` (`gh` reads `-sR` as
   `-R`) before a `--` are refused. `gh` also takes a repository or host from arguments, so
-  before any keyring or network access these are refused: any `scheme://` argument, or
-  one inside a `-`-prefixed argument (`--flag=URL`), other than
-  `https://github.com/<owner>/<name>` and below for that repository; `--branch-repo`
+  before any keyring or network access these are refused: an argument or flag value
+  (after `=`, or attached to a short flag) that starts with `scheme://`, `http:` or
+  `https:` in any case, unless it is `https://github.com/<owner>/<name>` and below for
+  that repository. Values are split on commas, and where any part is a URL every part
+  must be such a URL or a number. Also refused: `--branch-repo`
   (the only flag besides `--repo` that takes a repository, found in gh 2.106's `--help`
   for the allowed commands; flags taking "number or URL" are covered by the URL rule);
   and a `repo view` argument other than exactly the pinned `owner/name`, which would
@@ -99,11 +102,15 @@ flowchart LR
   absolute URL to another host was reached without the token, and `gh` sent a
   caller-supplied `Authorization` header in place of its own.
 - The checks are conservative and match arguments, so they also refuse some harmless
-  ones (a `--body` that is a URL, a value such as `-Release`). They guard against
+  ones (a `--body` that is a bare URL, a value such as `-Release`). They guard against
   mistakes and the common argument-level routes. They are not a sandbox against whoever
   runs `rolane`: that person controls `gh`'s environment and configuration
   (`GH_BROWSER`, `GH_PAGER`, `GH_EDITOR`, `GH_CONFIG_DIR`, git configuration and the
   like), which can start any program with the token in its environment.
+- `gh api` can address any repository on github.com through its REST path or a GraphQL
+  query: the installed token is limited to one repository, but the fallback runs as the
+  person. Repository-taking arguments added by newer `gh` versions are not known to the
+  checks until someone adds them.
 - The program is always `gh`; rolane has no exec feature of its own and never prints or
   exports a token.
 

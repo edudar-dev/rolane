@@ -128,17 +128,21 @@ from that clone.
 Only these commands run: `pr`, `issue`, `api`, `run`, `workflow`, `release` and
 `repo view`, plus a lone `--help` or `--version`. Everything else is refused before any
 credential is touched, including `auth`, `alias`, `extension`, `config` and installed
-extensions. Also refused are `-R`/`--repo` (clusters like `-sR` included), `--branch-repo`
-and any URL argument, or URL inside a flag value, that is not on `https://github.com` in
-the `origin` repository. `repo view` takes no repository argument, or exactly the
+extensions. Also refused are `issue transfer`, `-R`/`--repo` (clusters like `-sR`
+included), `--branch-repo` and any argument or flag value that starts with a URL scheme
+(`https://`, `https:/`, `http:` ...) unless it is on `https://github.com` in the `origin`
+repository; comma lists are checked part by part. `repo view` takes no repository argument, or exactly the
 `origin` one as `owner/name`. `gh api` also refuses `--hostname`, absolute URLs and
 `Authorization` or `Host` headers. The checks are conservative, so a `--body` that is a
-URL is refused too.
+bare URL is refused too.
 
 These checks guard against mistakes and the common argument-level routes; they are not a
 sandbox. Whoever runs `rolane` controls the environment and configuration of `gh`
 (`GH_BROWSER`, `GH_PAGER`, `GH_EDITOR`, `GH_CONFIG_DIR`, git configuration and similar),
-and those can start any program with the token in its environment.
+and those can start any program with the token in its environment. `gh api` can address
+any repository on github.com: the installed token is limited to one repository, but the
+fallback runs as you. Repository arguments added by newer `gh` versions are not known to
+the checks.
 
 `gh` keeps your terminal and its exit status is rolane's. If the role's app is not
 installed on the repository, `gh` runs with your normal authentication after a notice on

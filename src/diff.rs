@@ -1,0 +1,278 @@
+//! Which lines of a pull request diff accept inline review comments (D9).
+//!
+//! GitHub answers `422` to a comment outside a diff hunk, so such comments are folded
+//! into the review body instead.
+
+#![cfg_attr(
+    not(test),
+    expect(dead_code, reason = "consumed by submit-review in #7")
+)]
+
+use std::collections::HashMap;
+use std::fmt;
+use std::iter::Peekable;
+use std::ops::Range;
+use std::str;
+
+const FILE_START: &str = "diff --git ";
+const BINARY_PATCH: &str = "GIT binary patch";
+const NO_PATH: &str = "/dev/null";
+/// Lines git may put between `diff --git` and `---`.
+const EXTENDED_HEADERS: [&str; 11] = [
+    "index ",
+    "old mode ",
+    "new mode ",
+    "new file mode ",
+    "deleted file mode ",
+    "similarity index ",
+    "rename from ",
+    "rename to ",
+    "copy from ",
+    "copy to ",
+    "Binary files ",
+];
+
+/// The line numbers one hunk shows on each side.
+#[derive(Debug)]
+struct Hunk {
+    left: Range<u32>,
+    right: Range<u32>,
+}
+
+/// Hunks per file, keyed by the new path (the old path for deleted files).
+#[derive(Debug, Default)]
+pub(crate) struct Diff {
+    hunks_by_path: HashMap<String, Vec<Hunk>>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct DiffError {
+    line: usize,
+    reason: &'static str,
+}
+
+impl fmt::Display for DiffError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "malformed diff at line {}: {}", self.line, self.reason)
+    }
+}
+
+impl std::error::Error for DiffError {}
+
+impl Diff {
+    /// Parses `git diff` output with the default `a/` and `b/` prefixes.
+    pub(crate) fn parse(text: &str) -> Result<Self, DiffError> {
+        let mut diff = Self::default();
+        let mut lines = Lines {
+            rest: text.lines().peekable(),
+            number: 0,
+        };
+        while let Some(line) = lines.next() {
+            if !line.starts_with(FILE_START) {
+                return Err(lines.error("expected `diff --git`"));
+            }
+            diff.parse_file(&mut lines)?;
+        }
+        Ok(diff)
+    }
+
+    /// Reads one file entry. Entries without hunks (binary, pure rename, mode change)
+    /// show no lines, so they are not recorded.
+    fn parse_file(&mut self, lines: &mut Lines) -> Result<(), DiffError> {
+        while let Some(line) = lines.next_in_file() {
+            if let Some(old) = line.strip_prefix("--- ") {
+                return self.parse_hunks(old, lines);
+            }
+            if line == BINARY_PATCH {
+                while lines.next_in_file().is_some() {}
+            } else if !EXTENDED_HEADERS.iter().any(|h| line.starts_with(h)) {
+                return Err(lines.error("unknown file header"));
+            }
+        }
+        Ok(())
+    }
+
+    fn parse_hunks(&mut self, old: &str, lines: &mut Lines) -> Result<(), DiffError> {
+        let new = lines.next().and_then(|line| line.strip_prefix("+++ "));
+        let new = new.ok_or_else(|| lines.error("expected `+++`"))?;
+        let old = header_path(old, "a/").map_err(|reason| lines.error(reason))?;
+        let new = header_path(new, "b/").map_err(|reason| lines.error(reason))?;
+        let path = new.or(old).ok_or_else(|| lines.error("no file path"))?;
+        // A type change lists one path twice, so hunks accumulate.
+        let hunks = self.hunks_by_path.entry(path).or_default();
+        let mut header = lines.next();
+        loop {
+            let hunk = header.and_then(parse_hunk_header);
+            let hunk = hunk.ok_or_else(|| lines.error("expected a hunk header"))?;
+            skip_hunk_body(&hunk, lines)?;
+            hunks.push(hunk);
+            while lines.next_if(|line| line.starts_with('\\')).is_some() {}
+            header = lines.next_if(|line| line.starts_with("@@ "));
+            if header.is_none() {
+                return Ok(());
+            }
+        }
+    }
+}
+
+/// The remaining diff lines, counting them for error messages.
+struct Lines<'a> {
+    rest: Peekable<str::Lines<'a>>,
+    number: usize,
+}
+
+impl<'a> Lines<'a> {
+    fn next(&mut self) -> Option<&'a str> {
+        self.next_if(|_| true)
+    }
+
+    fn next_if(&mut self, wanted: impl Fn(&str) -> bool) -> Option<&'a str> {
+        let line = self.rest.next_if(|line| wanted(line))?;
+        self.number += 1;
+        Some(line)
+    }
+
+    fn next_in_file(&mut self) -> Option<&'a str> {
+        self.next_if(|line| !line.starts_with(FILE_START))
+    }
+
+    fn error(&self, reason: &'static str) -> DiffError {
+        DiffError {
+            line: self.number,
+            reason,
+        }
+    }
+}
+
+/// Parses `@@ -start[,count] +start[,count] @@ [heading]`.
+fn parse_hunk_header(line: &str) -> Option<Hunk> {
+    let (ranges, _heading) = line.strip_prefix("@@ ")?.split_once(" @@")?;
+    let (left, right) = ranges.split_once(' ')?;
+    Some(Hunk {
+        left: parse_range(left.strip_prefix('-')?)?,
+        right: parse_range(right.strip_prefix('+')?)?,
+    })
+}
+
+fn parse_range(field: &str) -> Option<Range<u32>> {
+    let (start, count) = field.split_once(',').unwrap_or((field, "1"));
+    let start: u32 = start.parse().ok()?;
+    Some(start..start.checked_add(count.parse().ok()?)?)
+}
+
+/// Consumes exactly the lines the header counts, so content that looks like a header
+/// (a deleted `-- a` shows as `--- a`) stays content.
+fn skip_hunk_body(hunk: &Hunk, lines: &mut Lines) -> Result<(), DiffError> {
+    let mut left = hunk.left.end - hunk.left.start;
+    let mut right = hunk.right.end - hunk.right.start;
+    while left > 0 || right > 0 {
+        let line = lines.next().ok_or_else(|| lines.error("truncated hunk"))?;
+        let (from_left, from_right) = match line.bytes().next() {
+            Some(b' ') => (1, 1),
+            Some(b'-') => (1, 0),
+            Some(b'+') => (0, 1),
+            Some(b'\\') => (0, 0),
+            _ => return Err(lines.error("unexpected line in hunk")),
+        };
+        let overrun = || lines.error("hunk is longer than its header says");
+        left = left.checked_sub(from_left).ok_or_else(overrun)?;
+        right = right.checked_sub(from_right).ok_or_else(overrun)?;
+    }
+    Ok(())
+}
+
+/// Decodes the name on a `---` or `+++` line; `None` means `/dev/null`.
+fn header_path(name: &str, prefix: &str) -> Result<Option<String>, &'static str> {
+    // Git ends a name containing a space with a tab.
+    let name = name.strip_suffix('\t').unwrap_or(name);
+    if name == NO_PATH {
+        return Ok(None);
+    }
+    let path = name.strip_prefix(prefix).ok_or("path lacks a/ or b/")?;
+    Ok(Some(path.to_owned()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Each hunk's `(left, right)` line numbers as `start..end`.
+    type Hunks = &'static [(Range<u32>, Range<u32>)];
+
+    #[test]
+    fn parses_the_lines_each_file_kind_shows() {
+        let cases: &[(&str, &str, &str, Hunks)] = &[
+            (
+                "modified, two hunks",
+                "diff --git a/f b/f\nindex 1..2 100644\n--- a/f\n+++ b/f\n\
+                 @@ -1,2 +1,3 @@ fn main() {\n a\n+b\n c\n@@ -10,2 +11 @@\n-d\n e\n",
+                "f",
+                &[(1..3, 1..4), (10..12, 11..12)],
+            ),
+            (
+                "new",
+                "diff --git a/f b/f\nnew file mode 100644\nindex 0..1\n--- /dev/null\n\
+                 +++ b/f\n@@ -0,0 +1,2 @@\n+a\n+b\n",
+                "f",
+                &[(0..0, 1..3)],
+            ),
+            (
+                "deleted",
+                "diff --git a/f b/f\ndeleted file mode 100644\nindex 1..0\n--- a/f\n\
+                 +++ /dev/null\n@@ -1 +0,0 @@\n-a\n",
+                "f",
+                &[(1..2, 0..0)],
+            ),
+            (
+                "renamed with edits, keyed by the new path",
+                "diff --git a/old b/new\nsimilarity index 90%\nrename from old\n\
+                 rename to new\nindex 1..2 100644\n--- a/old\n+++ b/new\n@@ -1 +1 @@\n-a\n+b\n",
+                "new",
+                &[(1..2, 1..2)],
+            ),
+        ];
+        for (name, text, path, expected) in cases {
+            let diff = Diff::parse(text).expect(name);
+            let hunks: Vec<_> = diff
+                .hunks_by_path
+                .get(*path)
+                .into_iter()
+                .flatten()
+                .map(|hunk| (hunk.left.clone(), hunk.right.clone()))
+                .collect();
+            assert_eq!(hunks, *expected, "{name}");
+            assert_eq!(diff.hunks_by_path.len(), 1, "{name}");
+        }
+    }
+
+    #[test]
+    fn files_without_hunks_show_no_lines() {
+        let cases = [
+            ("empty diff", ""),
+            (
+                "binary",
+                "diff --git a/f b/f\nindex 1..2 100644\nBinary files a/f and b/f differ\n",
+            ),
+            (
+                "binary patch",
+                "diff --git a/f b/f\nindex 1..2\nGIT binary patch\nliteral 1\nIc${Mz\n\n",
+            ),
+            (
+                "pure rename",
+                "diff --git a/f b/g\nsimilarity index 100%\nrename from f\nrename to g\n",
+            ),
+            (
+                "copy",
+                "diff --git a/f b/g\nsimilarity index 100%\ncopy from f\ncopy to g\n",
+            ),
+            (
+                "mode only",
+                "diff --git a/f b/f\nold mode 100644\nnew mode 100755\n",
+            ),
+        ];
+        for (name, text) in cases {
+            let diff = Diff::parse(text).expect(name);
+            assert!(diff.hunks_by_path.is_empty(), "{name}");
+        }
+    }
+}

@@ -1,6 +1,7 @@
 //! `rolane` entry point: parses the command line and dispatches to handlers.
 
 mod cli;
+mod diff;
 
 use std::process::ExitCode;
 

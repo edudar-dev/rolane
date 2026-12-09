@@ -149,6 +149,7 @@ mod tests {
         fn send(&self, request: &Request) -> Result<Response, String> {
             let line = match &request.method {
                 Method::Get => format!("GET {}", request.path),
+                Method::GetDiff => format!("GET-DIFF {}", request.path),
                 Method::Post(body) => format!("POST {} {body}", request.path),
             };
             let bearer = request.bearer.expose().to_owned();

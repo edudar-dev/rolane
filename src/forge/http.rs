@@ -10,6 +10,7 @@ use super::Token;
 /// Every request goes under this root, so no path can send a token to another host.
 const API_ROOT: &str = "https://api.github.com/";
 const ACCEPT: &str = "application/vnd.github+json";
+const ACCEPT_DIFF: &str = "application/vnd.github.diff";
 const API_VERSION: &str = "2022-11-28";
 const USER_AGENT: &str = concat!("rolane/", env!("CARGO_PKG_VERSION"));
 /// The whole exchange, from name lookup to the last body byte.
@@ -17,6 +18,15 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub(super) enum Method {
     Get,
+    /// A `GET` that asks for the unified diff of a pull request.
+    #[cfg_attr(
+        not(test),
+        expect(
+            dead_code,
+            reason = "used by the installation review backend, added next"
+        )
+    )]
+    GetDiff,
     /// With a JSON body.
     Post(String),
 }
@@ -78,14 +88,18 @@ fn wire_request(request: &Request) -> Result<http::Request<Option<String>>, Stri
         http::HeaderValue::from_str(&format!("Bearer {}", request.bearer.expose()))
             .map_err(|error| invalid(&error))?;
     authorization.set_sensitive(true);
+    let accept = match request.method {
+        Method::GetDiff => ACCEPT_DIFF,
+        Method::Get | Method::Post(_) => ACCEPT,
+    };
     let builder = http::Request::builder()
         .uri(format!("{API_ROOT}{}", request.path))
         .header(http::header::AUTHORIZATION, authorization)
-        .header(http::header::ACCEPT, ACCEPT)
+        .header(http::header::ACCEPT, accept)
         .header(http::header::USER_AGENT, USER_AGENT)
         .header("X-GitHub-Api-Version", API_VERSION);
     let (builder, body) = match &request.method {
-        Method::Get => (builder.method(http::Method::GET), None),
+        Method::Get | Method::GetDiff => (builder.method(http::Method::GET), None),
         Method::Post(body) => (
             builder
                 .method(http::Method::POST)
@@ -126,6 +140,13 @@ mod tests {
         assert_eq!(header("x-github-api-version"), "2022-11-28");
         assert!(header("user-agent").starts_with("rolane/"));
         assert!(request.body().is_none());
+    }
+
+    #[test]
+    fn diff_request_asks_for_the_diff_media_type() {
+        let request = wire(Method::GetDiff, "repos/my-org/widget/pulls/7");
+        assert_eq!(request.method(), http::Method::GET);
+        assert_eq!(request.headers()["accept"], "application/vnd.github.diff");
     }
 
     #[test]

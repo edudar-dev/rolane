@@ -4,6 +4,7 @@ mod answers;
 mod app_jwt;
 mod github;
 mod http;
+mod installed;
 mod review_wire;
 mod threads;
 

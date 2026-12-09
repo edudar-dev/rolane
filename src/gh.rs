@@ -1,11 +1,11 @@
 //! The `gh` pass-through (D7): the provider CLI, authenticated as a role.
 
 use std::ffi::OsString;
-use std::io::ErrorKind;
-use std::process::{Command, ExitCode};
+use std::io::{ErrorKind, Write};
+use std::process::{Command, ExitCode, Stdio};
 
 use crate::config::Repo;
-use crate::forge::Access;
+use crate::forge::{Access, GhApi};
 
 /// The only program ever run; there is no generic exec (D7).
 const PROGRAM: &str = "gh";
@@ -22,6 +22,8 @@ const OTHER_TOKEN_VARS: [&str; 3] = [
 ];
 /// Exit status for a `gh` that was ended by a signal or reported no usable code.
 const FAILURE_STATUS: u8 = 1;
+/// How much of what a failed `gh` said is passed on in an error.
+const MAX_STDERR_CHARS: usize = 300;
 
 /// The `gh` command for `access`, aimed at `repo`, the repository that was checked,
 /// whatever `GH_REPO` was inherited. The token goes only into the child's environment,
@@ -337,13 +339,71 @@ pub(crate) fn fallback_notice(role_name: &str, repo: &Repo) -> String {
 
 /// Runs `gh` with the terminal attached and returns its exit status.
 pub(crate) fn run(mut command: Command) -> Result<ExitCode, String> {
-    let status = command.status().map_err(|error| match error.kind() {
+    let status = command.status().map_err(spawn_error)?;
+    Ok(ExitCode::from(exit_status(status.code())))
+}
+
+fn spawn_error(error: std::io::Error) -> String {
+    match error.kind() {
         ErrorKind::NotFound => {
             format!("`{PROGRAM}` is not installed or not on PATH (https://cli.github.com)")
         }
         _ => format!("cannot run `{PROGRAM}`: {error}"),
-    })?;
-    Ok(ExitCode::from(exit_status(status.code())))
+    }
+}
+
+/// `gh api` with arguments rolane built, as the caller's own login (D11), on `repo`'s
+/// host. The role's token is never involved.
+#[expect(dead_code, reason = "wired into submit-review in a later commit")]
+pub(crate) struct GhProcess {
+    pub(crate) repo: Repo,
+}
+
+/// The `gh api` command: normal authentication, but the host pinned so an inherited
+/// `GH_HOST` cannot send the call to another server.
+fn api_command(repo: &Repo, args: &[&str]) -> Command {
+    let mut all = vec![OsString::from("api")];
+    all.extend(args.iter().map(OsString::from));
+    let mut command = command(&Access::NotInstalled, repo, &all);
+    command.env(HOST_VAR, GITHUB_HOST);
+    command
+}
+
+impl GhApi for GhProcess {
+    fn api(&self, args: &[&str], stdin: Option<&str>) -> Result<String, String> {
+        let mut command = api_command(&self.repo, args);
+        command
+            .stdin(if stdin.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            })
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let mut child = command.spawn().map_err(spawn_error)?;
+        if let (Some(input), Some(mut pipe)) = (stdin, child.stdin.take()) {
+            pipe.write_all(input.as_bytes())
+                .map_err(|error| format!("cannot send the request to `{PROGRAM}`: {error}"))?;
+        }
+        let output = child
+            .wait_with_output()
+            .map_err(|error| format!("cannot run `{PROGRAM}`: {error}"))?;
+        if !output.status.success() {
+            let said = String::from_utf8_lossy(&output.stderr);
+            return Err(format!("`{PROGRAM} api` failed: {}", summary(&said)));
+        }
+        String::from_utf8(output.stdout)
+            .map_err(|_| format!("`{PROGRAM} api` did not answer with UTF-8"))
+    }
+}
+
+/// The start of what `gh` said, on one line, so an error stays short.
+fn summary(stderr: &str) -> String {
+    let line = stderr.trim().replace('\n', " ");
+    match line.char_indices().nth(MAX_STDERR_CHARS) {
+        Some((end, _)) => format!("{}...", &line[..end]),
+        None => line,
+    }
 }
 
 fn exit_status(code: Option<i32>) -> u8 {
@@ -815,5 +875,37 @@ mod tests {
         assert_eq!(exit_status(None), FAILURE_STATUS);
         assert_eq!(exit_status(Some(-1)), FAILURE_STATUS);
         assert_eq!(exit_status(Some(256)), FAILURE_STATUS);
+    }
+
+    #[test]
+    fn api_calls_run_gh_api_as_the_caller_on_the_pinned_host() {
+        let command = api_command(&widget(), &["--method", "POST", "repos/my-org/widget/x"]);
+        assert_eq!(command.get_program(), "gh");
+        let args: Vec<_> = command.get_args().collect();
+        assert_eq!(args, ["api", "--method", "POST", "repos/my-org/widget/x"]);
+        assert_eq!(
+            env(&command, "GH_HOST"),
+            Some(Some(OsStr::new("github.com")))
+        );
+        assert_eq!(
+            env(&command, "GH_REPO"),
+            Some(Some(OsStr::new("my-org/widget")))
+        );
+        // The caller's own credentials stay as they are: no token is set or removed.
+        for variable in ["GH_TOKEN", "GITHUB_TOKEN"] {
+            assert_eq!(env(&command, variable), None, "{variable}");
+        }
+    }
+
+    #[test]
+    fn what_gh_said_is_shortened_to_one_line() {
+        assert_eq!(
+            summary("gh: Not Found\n(HTTP 404)\n"),
+            "gh: Not Found (HTTP 404)"
+        );
+        let long = "é".repeat(MAX_STDERR_CHARS + 5);
+        let shortened = summary(&long);
+        assert_eq!(shortened.chars().count(), MAX_STDERR_CHARS + 3);
+        assert!(shortened.ends_with("..."));
     }
 }

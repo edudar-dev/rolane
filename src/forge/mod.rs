@@ -2,6 +2,7 @@
 
 mod answers;
 mod app_jwt;
+mod gh_reviews;
 mod github;
 mod http;
 mod installed;
@@ -43,6 +44,7 @@ pub(crate) enum Access {
     NotInstalled,
 }
 
+pub(crate) use gh_reviews::GhApi;
 pub(crate) use threads::{PostedReply, ReviewThread};
 
 /// Review threads on pull requests, as the bearer of an installation token.

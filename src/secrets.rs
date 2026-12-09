@@ -25,19 +25,15 @@ impl fmt::Debug for Secret {
 }
 
 /// Stores one private key per role.
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "read by auth in #5, written by `init` in #8")
-)]
 pub(crate) trait SecretStore {
     /// A role without a stored key is an error, never an empty key.
     fn get(&self, role: &str) -> Result<Secret, String>;
+    #[cfg_attr(not(test), expect(dead_code, reason = "`init` writes keys in #8"))]
     fn set(&self, role: &str, secret: &Secret) -> Result<(), String>;
 }
 
 /// The OS keyring (D6). Uses the byte-valued calls because a PEM stored as a UTF-16
 /// password would exceed the Windows credential size limit.
-#[expect(dead_code, reason = "constructed by auth in #5")]
 pub(crate) struct KeyringStore;
 
 impl SecretStore for KeyringStore {

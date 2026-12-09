@@ -40,8 +40,11 @@ flowchart LR
 - The installation is found per request with `GET /repos/{owner}/{repo}/installation`
   using an App JWT. No `installation_id` is stored, so it works across personal accounts
   and organizations.
-- A `404` from this call unambiguously means "not installed" and triggers the
-  external-repo fallback (D11).
+- A `404` from this call is not enough to mean "not installed": GitHub also answers
+  `404` (`Integration not found`) to a JWT whose app ID it does not know. On a `404`,
+  `GET /app` is called with the same JWT, and only a `200` naming the configured
+  `app_id` means "not installed" and triggers the external-repo fallback (D11). Any
+  other answer is an error.
 
 ## D4. Git and pull request ownership
 
@@ -99,8 +102,9 @@ flowchart LR
 ## D11. Uninstalled repositories
 
 - Fall back to normal `gh` authentication, with a clear notice, only when the
-  installation lookup returns `404`. Config, keyring, `401` and network errors never
-  fall back; they fail loudly.
+  installation lookup returns `404` and `GET /app` then confirms the app (D3). Config
+  (an unknown `app_id` included), keyring, `401` and network errors never fall back;
+  they fail loudly.
 - On self-authored PRs in external repositories, `APPROVE` and `REQUEST_CHANGES` are
   downgraded to a `COMMENT` review (inline comments preserved) or a flat comment.
 

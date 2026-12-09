@@ -1,5 +1,10 @@
 //! The forge behind a role: authentication now, pull request calls from #6.
 
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "GitHub auth signs with this later in #5")
+)]
+mod app_jwt;
 #[expect(dead_code, reason = "GitHub auth calls this later in #5")]
 mod http;
 

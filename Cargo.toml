@@ -10,7 +10,11 @@ publish = false
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"] }
+jsonwebtoken = { version = "12", features = ["aws_lc_rs"] }
 keyring = "4"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 ureq = { version = "3.6", default-features = false, features = ["rustls"] }
+
+[dev-dependencies]
+aws-lc-rs = "1.19"

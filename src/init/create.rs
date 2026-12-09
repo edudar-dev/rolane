@@ -316,4 +316,68 @@ mod tests {
         assert!(opened[0].starts_with("http://127.0.0.1:"), "{opened:?}");
         assert_eq!(opened[1], INSTALL_URL);
     }
+
+    #[test]
+    fn a_role_without_a_preset_fails_before_anything_happens() {
+        let dir = TempDir::new();
+        let run = run(
+            "planner",
+            &dir.config(),
+            FakeBrowser::confirming(),
+            PATIENCE,
+        );
+        assert!(
+            run.outcome
+                .unwrap_err()
+                .contains("no preset for role `planner`")
+        );
+        assert!(run.browser.opened.borrow().is_empty());
+        assert!(!dir.config().exists());
+    }
+
+    #[test]
+    fn a_configured_role_is_refused_before_the_browser_opens() {
+        let dir = TempDir::new();
+        std::fs::write(dir.config(), OTHER_ROLE).unwrap();
+        let run = run(
+            "implementer",
+            &dir.config(),
+            FakeBrowser::confirming(),
+            PATIENCE,
+        );
+        assert!(
+            run.outcome
+                .unwrap_err()
+                .contains("already in the config file")
+        );
+        assert!(run.browser.opened.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_stored_key_is_refused_and_left_alone() {
+        let dir = TempDir::new();
+        let keys = MemoryStore::default();
+        keys.set("reviewer", &Secret::new(b"older-key".to_vec()))
+            .unwrap();
+        let (registry, browser) = (FakeRegistry::new(), FakeBrowser::confirming());
+        let run = run_with("reviewer", &dir.config(), keys, registry, browser, PATIENCE);
+        assert!(run.outcome.unwrap_err().contains("already has a key"));
+        assert_eq!(run.keys.get("reviewer").unwrap().expose(), b"older-key");
+        assert!(run.browser.opened.borrow().is_empty());
+    }
+
+    #[test]
+    fn no_confirmation_in_time_creates_nothing() {
+        let dir = TempDir::new();
+        let run = run(
+            "reviewer",
+            &dir.config(),
+            FakeBrowser::default(),
+            Duration::ZERO,
+        );
+        assert!(run.outcome.unwrap_err().contains("did not redirect back"));
+        assert!(run.registry.codes.borrow().is_empty());
+        assert!(run.keys.get("reviewer").is_err());
+        assert!(!dir.config().exists());
+    }
 }

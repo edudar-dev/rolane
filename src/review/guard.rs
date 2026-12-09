@@ -1,6 +1,7 @@
 //! The rules a review must satisfy before it is posted (D8, D11). Pure: no I/O.
 
 use crate::cli::ReviewEvent;
+use crate::diff::{Comment, Diff, SplitReview, split_review};
 use crate::forge::ReviewThread;
 
 /// Whether `APPROVE` may leave this role's own threads unresolved (D8).
@@ -130,6 +131,24 @@ pub(crate) fn effective_event(
         super::event_name(requested)
     );
     (ReviewEvent::Comment, Some(notice))
+}
+
+/// Splits the comments into inline and folded (D9) and checks that GitHub will take
+/// the result: only `APPROVE` may be empty.
+pub(crate) fn compose_review(
+    diff: &Diff,
+    event: ReviewEvent,
+    body: &str,
+    comments: Vec<Comment>,
+) -> Result<SplitReview, String> {
+    let review = split_review(diff, body, comments);
+    if event != ReviewEvent::Approve && review.body.trim().is_empty() && review.inline.is_empty() {
+        return Err(format!(
+            "a {} review needs a non-empty body or at least one comment",
+            super::event_name(event)
+        ));
+    }
+    Ok(review)
 }
 
 #[cfg(test)]
@@ -276,5 +295,51 @@ mod tests {
     fn other_authors_pull_requests_keep_the_requested_event() {
         let (event, notice) = effective_event(ReviewEvent::Approve, "hubot", ACTOR);
         assert_eq!((event, notice), (ReviewEvent::Approve, None));
+    }
+
+    const DIFF: &str = "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1,3 @@\n a\n+b\n c\n";
+
+    fn comment(line: u32) -> Comment {
+        Comment {
+            path: "f".into(),
+            side: crate::diff::Side::Right,
+            start_line: None,
+            line,
+            body: "note".into(),
+        }
+    }
+
+    fn compose(event: ReviewEvent, body: &str, lines: &[u32]) -> Result<SplitReview, String> {
+        let diff = Diff::parse(DIFF).unwrap();
+        compose_review(
+            &diff,
+            event,
+            body,
+            lines.iter().copied().map(comment).collect(),
+        )
+    }
+
+    #[test]
+    fn composing_counts_inline_and_folded_comments() {
+        let review = compose(ReviewEvent::Comment, "Summary.", &[2, 9]).unwrap();
+        assert_eq!((review.inline.len(), review.folded_count), (1, 1));
+        assert!(review.body.starts_with("Summary.") && review.body.contains("`f:9`"));
+    }
+
+    #[test]
+    fn only_approval_may_be_empty() {
+        assert!(compose(ReviewEvent::Approve, "", &[]).is_ok());
+        for event in [ReviewEvent::RequestChanges, ReviewEvent::Comment] {
+            let error = compose(event, " \n", &[]).unwrap_err();
+            assert!(error.contains(super::super::event_name(event)), "{error}");
+        }
+    }
+
+    #[test]
+    fn inline_comments_or_folded_text_make_an_empty_body_acceptable() {
+        assert!(compose(ReviewEvent::RequestChanges, "", &[2]).is_ok());
+        let folded = compose(ReviewEvent::Comment, "", &[9]).unwrap();
+        assert_eq!(folded.inline.len(), 0);
+        assert!(folded.body.contains("`f:9`"));
     }
 }

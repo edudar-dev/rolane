@@ -8,7 +8,7 @@ use super::answers::{body, refusal};
 use super::http::Response;
 use crate::config::Repo;
 use crate::diff::{Comment, Side};
-use crate::review::{PullRequest, ReviewPost, event_name};
+use crate::review::{PostError, PullRequest, ReviewPost, event_name};
 
 /// Path of the pull request, without a leading slash.
 pub(super) fn pull_path(repo: &Repo, pr: u64) -> String {
@@ -86,16 +86,20 @@ fn comment(comment: &Comment) -> serde_json::Value {
     value
 }
 
-pub(super) fn posted_review_url(response: &Response) -> Result<String, String> {
+/// The URL of the posted review. A client error means nothing was posted; any other
+/// failure, and a `200` without a URL, leaves the review's existence unknown.
+pub(super) fn posted_review(response: &Response) -> Result<String, PostError> {
     #[derive(Deserialize)]
     struct Review {
         html_url: String,
     }
-    if response.status != 200 {
-        return Err(refusal(response));
+    match response.status {
+        200 => body::<Review>(response)
+            .map(|review| review.html_url)
+            .map_err(PostError::Unknown),
+        400..=499 => Err(PostError::Refused(refusal(response))),
+        _ => Err(PostError::Unknown(refusal(response))),
     }
-    let Review { html_url } = body(response)?;
-    Ok(html_url)
 }
 
 #[cfg(test)]
@@ -217,19 +221,25 @@ mod tests {
 
     #[test]
     fn posted_review_gives_its_url() {
-        let url = posted_review_url(&response(
-            200,
-            r#"{"id": 1, "html_url": "https://example.test/r/1"}"#,
-        ));
-        assert_eq!(url.unwrap(), "https://example.test/r/1");
+        let ok = response(200, r#"{"id": 1, "html_url": "https://example.test/r/1"}"#);
+        assert_eq!(posted_review(&ok).unwrap(), "https://example.test/r/1");
+    }
+
+    #[test]
+    fn only_a_client_error_proves_the_review_was_not_posted() {
+        let refused = posted_review(&response(422, r#"{"message": "Unprocessable"}"#));
+        assert!(matches!(refused, Err(PostError::Refused(message)) if message.contains("422")));
         for (status, body) in [
-            (422, r#"{"message": "Unprocessable"}"#),
             (200, "{}"),
             (201, "{}"),
+            (502, ""),
+            (504, "<html>"),
+            (301, ""),
         ] {
+            let outcome = posted_review(&response(status, body));
             assert!(
-                posted_review_url(&response(status, body)).is_err(),
-                "{status}"
+                matches!(outcome, Err(PostError::Unknown(_))),
+                "{status}: {outcome:?}"
             );
         }
     }

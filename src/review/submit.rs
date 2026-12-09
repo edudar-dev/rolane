@@ -4,7 +4,7 @@ use super::guard::{
     UnresolvedPolicy, check_head, compose_review, effective_event, guard_approval, resolvable_ids,
 };
 use super::input::ReviewInput;
-use super::{PullRequestReviews, ReviewPost};
+use super::{PostError, PullRequestReviews, ReviewPost};
 use crate::cli::ReviewEvent;
 use crate::diff::{Comment, Diff};
 
@@ -125,9 +125,17 @@ pub(crate) fn submit_review(
         body: &plan.body,
         comments: &plan.inline,
     };
-    let review_url = api.post_review(plan.pr, &post).map_err(|error| {
-        format!("the review was not posted and no thread was resolved: {error}")
-    })?;
+    let review_url = api
+        .post_review(plan.pr, &post)
+        .map_err(|error| match error {
+            PostError::Refused(message) => {
+                format!("the review was not posted and no thread was resolved: {message}")
+            }
+            PostError::Unknown(message) => format!(
+                "the review may have been posted; check the pull request before retrying. \
+             No thread was resolved: {message}"
+            ),
+        })?;
     resolve_all(api, &plan.resolve_thread_ids, &review_url)?;
     Ok(Submission::Posted { plan, review_url })
 }
@@ -353,13 +361,30 @@ mod tests {
     #[test]
     fn a_failed_post_resolves_no_thread() {
         let mut api = with_own_thread();
-        api.post_error = Some("GitHub answered 422".into());
+        api.post_error = Some(PostError::Refused("GitHub answered 422".into()));
         let request = resolving(&["PRRT_mine"], request(ReviewEvent::Approve));
         let error = submit_review(&api, request).unwrap_err();
         assert!(
-            error.contains("not posted") && error.contains("422"),
+            error.contains("was not posted") && error.contains("422"),
             "{error}"
         );
+        assert!(matches!(api.writes().as_slice(), [Call::Post { .. }]));
+    }
+
+    #[test]
+    fn an_unknown_post_outcome_says_the_review_may_exist_and_resolves_nothing() {
+        let mut api = with_own_thread();
+        api.post_error = Some(PostError::Unknown("request timed out".into()));
+        let request = resolving(&["PRRT_mine"], request(ReviewEvent::Approve));
+        let error = submit_review(&api, request).unwrap_err();
+        assert!(
+            error.contains("may have been posted")
+                && error.contains("check the pull request")
+                && error.contains("No thread was resolved")
+                && error.contains("timed out"),
+            "{error}"
+        );
+        assert!(!error.contains("was not posted"), "{error}");
         assert!(matches!(api.writes().as_slice(), [Call::Post { .. }]));
     }
 

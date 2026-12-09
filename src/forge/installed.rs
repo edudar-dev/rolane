@@ -2,12 +2,12 @@
 
 use super::http::{Http, Method, Request, Response};
 use super::review_wire::{
-    diff_text, posted_review_url, pull_path, pull_request, review_request, reviews_path,
+    diff_text, posted_review, pull_path, pull_request, review_request, reviews_path,
 };
 use super::threads::{all_unresolved_threads, resolve_request, thread_resolved};
 use super::{ReviewThread, Token};
 use crate::config::Repo;
-use crate::review::{PullRequest, PullRequestReviews, ReviewPost};
+use crate::review::{PostError, PullRequest, PullRequestReviews, ReviewPost};
 
 pub(super) struct InstalledReviews<H> {
     http: H,
@@ -68,11 +68,14 @@ impl<H: Http> PullRequestReviews for InstalledReviews<H> {
         all_unresolved_threads(&self.repo, pr, |body| self.graphql(body))
     }
 
-    fn post_review(&self, pr: u64, review: &ReviewPost<'_>) -> Result<String, String> {
+    fn post_review(&self, pr: u64, review: &ReviewPost<'_>) -> Result<String, PostError> {
         let path = reviews_path(&self.repo, pr);
-        self.send(Method::Post(review_request(review)), &path)
-            .and_then(|response| posted_review_url(&response))
-            .map_err(|error| format!("cannot post the review on {}: {error}", self.name(pr)))
+        let context = format!("cannot post the review on {}", self.name(pr));
+        // No answer at all, a timeout included, leaves the outcome unknown.
+        let response = self
+            .send(Method::Post(review_request(review)), &path)
+            .map_err(|error| PostError::Unknown(format!("{context}: {error}")))?;
+        posted_review(&response).map_err(|error| error.prefixed(&context))
     }
 
     fn resolve_thread(&self, thread_id: &str) -> Result<(), String> {
@@ -197,6 +200,26 @@ mod tests {
     }
 
     #[test]
+    fn a_refused_post_is_known_and_a_lost_answer_is_not() {
+        let post = ReviewPost {
+            event: ReviewEvent::Comment,
+            commit_sha: "abc123",
+            body: "x",
+            comments: &[],
+        };
+        let refused = reviews(&[Ok((422, r#"{"message": "Unprocessable"}"#))]);
+        assert!(matches!(
+            refused.post_review(7, &post),
+            Err(PostError::Refused(_))
+        ));
+        let lost = reviews(&[Err("timed out")]);
+        assert!(matches!(
+            lost.post_review(7, &post),
+            Err(PostError::Unknown(_))
+        ));
+    }
+
+    #[test]
     fn resolves_a_thread_through_graphql() {
         let done =
             r#"{"data": {"resolveReviewThread": {"thread": {"id": "T1", "isResolved": true}}}}"#;
@@ -226,7 +249,9 @@ mod tests {
             ),
             (
                 "post",
-                reviews(&[failure()]).post_review(7, &post).unwrap_err(),
+                match reviews(&[failure()]).post_review(7, &post).unwrap_err() {
+                    PostError::Refused(message) | PostError::Unknown(message) => message,
+                },
             ),
             (
                 "resolve",

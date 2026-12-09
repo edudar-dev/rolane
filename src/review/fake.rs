@@ -2,7 +2,7 @@
 
 use std::cell::RefCell;
 
-use super::{PullRequest, PullRequestReviews, ReviewPost};
+use super::{PostError, PullRequest, PullRequestReviews, ReviewPost};
 use crate::cli::ReviewEvent;
 use crate::forge::ReviewThread;
 
@@ -35,7 +35,7 @@ pub(super) struct FakePullRequest {
     pub(super) pull_request: PullRequest,
     pub(super) diff: String,
     pub(super) threads: Vec<ReviewThread>,
-    pub(super) post_error: Option<String>,
+    pub(super) post_error: Option<PostError>,
     pub(super) failing_thread_ids: Vec<String>,
     calls: RefCell<Vec<Call>>,
 }
@@ -90,7 +90,7 @@ impl PullRequestReviews for FakePullRequest {
         Ok(self.threads.clone())
     }
 
-    fn post_review(&self, _pr: u64, review: &ReviewPost<'_>) -> Result<String, String> {
+    fn post_review(&self, _pr: u64, review: &ReviewPost<'_>) -> Result<String, PostError> {
         self.record(Call::Post {
             event: review.event,
             commit_sha: review.commit_sha.to_owned(),

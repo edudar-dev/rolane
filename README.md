@@ -174,7 +174,11 @@ run prints `dry_run: true`, the head, `would_resolve:`, each comment and the bod
 
 If the review is posted but a thread cannot be resolved, the command exits non-zero and
 the error says the review WAS posted, with its URL and the failing ids; the other
-threads are still attempted. If posting fails, no thread is resolved.
+threads are still attempted. If posting fails, no thread is resolved. The error says
+"was not posted" only when GitHub refused the request (a 4xx answer). After a timeout, a
+server error, an unreadable answer or a failing `gh` it says the review may have been
+posted and to check the pull request before retrying (`gh` does not tell a refusal from
+a lost call).
 
 The role acts through its app installation. If the app is not installed on the
 repository, a notice on stderr says so and the command runs as your own `gh` login: it

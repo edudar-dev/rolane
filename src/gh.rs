@@ -22,6 +22,9 @@ const OTHER_TOKEN_VARS: [&str; 3] = [
 ];
 /// Exit status for a `gh` that was ended by a signal or reported no usable code.
 const FAILURE_STATUS: u8 = 1;
+/// Variables that make `gh` colour its output even into a pipe, which breaks the JSON
+/// rolane parses. Pagers and `CLICOLOR` were checked and leave piped output alone.
+const FORCED_TERMINAL_VARS: [&str; 2] = ["CLICOLOR_FORCE", "GH_FORCE_TTY"];
 /// How much of what a failed `gh` said is passed on in an error.
 const MAX_STDERR_CHARS: usize = 300;
 
@@ -359,12 +362,15 @@ pub(crate) struct GhProcess {
 }
 
 /// The `gh api` command: normal authentication, but the host pinned so an inherited
-/// `GH_HOST` cannot send the call to another server.
+/// `GH_HOST` cannot send the call to another server, and no forced terminal output.
 fn api_command(repo: &Repo, args: &[&str]) -> Command {
     let mut all = vec![OsString::from("api")];
     all.extend(args.iter().map(OsString::from));
     let mut command = command(&Access::NotInstalled, repo, &all);
     command.env(HOST_VAR, GITHUB_HOST);
+    for variable in FORCED_TERMINAL_VARS {
+        command.env_remove(variable);
+    }
     command
 }
 
@@ -893,6 +899,10 @@ mod tests {
         // The caller's own credentials stay as they are: no token is set or removed.
         for variable in ["GH_TOKEN", "GITHUB_TOKEN"] {
             assert_eq!(env(&command, variable), None, "{variable}");
+        }
+        // Either one makes gh colour its JSON even into a pipe, which no parser accepts.
+        for variable in ["CLICOLOR_FORCE", "GH_FORCE_TTY"] {
+            assert_eq!(env(&command, variable), Some(None), "{variable}");
         }
     }
 

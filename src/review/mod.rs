@@ -32,6 +32,27 @@ pub(crate) struct ReviewPost<'a> {
     pub(crate) comments: &'a [Comment],
 }
 
+/// Why a review is not known to be posted. A caller must not retry on `Unknown` without
+/// looking at the pull request first, or it may post the review twice.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum PostError {
+    /// GitHub answered with a client error: nothing was posted.
+    Refused(String),
+    /// No clear answer (a timeout, a server error, an unreadable reply, a failing `gh`),
+    /// so the review may exist.
+    Unknown(String),
+}
+
+impl PostError {
+    /// The same error with `context` in front of its message.
+    pub(crate) fn prefixed(self, context: &str) -> Self {
+        match self {
+            Self::Refused(message) => Self::Refused(format!("{context}: {message}")),
+            Self::Unknown(message) => Self::Unknown(format!("{context}: {message}")),
+        }
+    }
+}
+
 /// One pull request in one repository, as one identity. The backend owns the
 /// repository and the credential, so neither appears here and neither is returned.
 pub(crate) trait PullRequestReviews {
@@ -43,7 +64,7 @@ pub(crate) trait PullRequestReviews {
     /// Every unresolved thread, whoever opened it.
     fn unresolved_threads(&self, pr: u64) -> Result<Vec<ReviewThread>, String>;
     /// Posts the review and returns its URL.
-    fn post_review(&self, pr: u64, review: &ReviewPost<'_>) -> Result<String, String>;
+    fn post_review(&self, pr: u64, review: &ReviewPost<'_>) -> Result<String, PostError>;
     fn resolve_thread(&self, thread_id: &str) -> Result<(), String>;
 }
 

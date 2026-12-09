@@ -7,11 +7,11 @@ use super::ReviewThread;
 use super::answers::body;
 use super::http::Response;
 use super::review_wire::{
-    diff_text, posted_review_url, pull_path, pull_request, review_request, reviews_path,
+    diff_text, posted_review, pull_path, pull_request, review_request, reviews_path,
 };
 use super::threads::{all_unresolved_threads, resolve_request, thread_resolved};
 use crate::config::Repo;
-use crate::review::{PullRequest, PullRequestReviews, ReviewPost};
+use crate::review::{PostError, PullRequest, PullRequestReviews, ReviewPost};
 
 /// The one program the backend runs: `gh api`, which this trait leaves to the edge.
 pub(crate) trait GhApi {
@@ -93,14 +93,18 @@ impl<G: GhApi> PullRequestReviews for GhReviews<G> {
         all_unresolved_threads(&self.repo, pr, |request| self.graphql(&request))
     }
 
-    fn post_review(&self, pr: u64, review: &ReviewPost<'_>) -> Result<String, String> {
+    fn post_review(&self, pr: u64, review: &ReviewPost<'_>) -> Result<String, PostError> {
         let path = reviews_path(&self.repo, pr);
         let mut args = vec!["--method", "POST", &path];
         args.extend(BODY_FROM_STDIN);
-        self.gh
+        let context = format!("cannot post the review on {}", self.name(pr));
+        // `gh` does not say whether GitHub refused the request or the call was lost, so
+        // every `gh` failure leaves the outcome unknown.
+        let output = self
+            .gh
             .api(&args, Some(&review_request(review)))
-            .and_then(|output| posted_review_url(&success(output)))
-            .map_err(|error| format!("cannot post the review on {}: {error}", self.name(pr)))
+            .map_err(|error| PostError::Unknown(format!("{context}: {error}")))?;
+        posted_review(&success(output)).map_err(|error| error.prefixed(&context))
     }
 
     fn resolve_thread(&self, thread_id: &str) -> Result<(), String> {
@@ -271,7 +275,13 @@ mod tests {
                 "review threads",
                 reviews(&c).unresolved_threads(7).unwrap_err(),
             ),
-            ("post", reviews(&d).post_review(7, &post).unwrap_err()),
+            (
+                "post",
+                match reviews(&d).post_review(7, &post).unwrap_err() {
+                    PostError::Unknown(message) => message,
+                    PostError::Refused(message) => panic!("gh failures are unknown: {message}"),
+                },
+            ),
             ("resolve", reviews(&e).resolve_thread("T1").unwrap_err()),
         ];
         for (what, error) in errors {

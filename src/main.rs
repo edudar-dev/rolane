@@ -7,6 +7,7 @@ mod forge;
 mod gh;
 mod input;
 mod output;
+mod review;
 mod secrets;
 mod status;
 

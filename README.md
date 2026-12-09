@@ -60,15 +60,6 @@ Optional symlinks map onto the same commands by `argv[0]`: `rolane-<role> <cmd>`
 `reviewer` and `implementer` presets exist in v0.1; any other name fails with a message
 saying so. The app is created under your personal account and is private.
 
-A private app can only be installed on the account that owns it, so organization
-repositories are not offered on the install page. To use the app there, open its settings
-on GitHub (Settings, Developer settings, GitHub Apps, then the app's `Advanced` page)
-and either make it public, which lets it be installed on your account and on
-organizations, or transfer it to the organization, which keeps it private but removes
-it from your personal repositories. A public app can be installed by anyone on their own
-repositories; that gives them no access to yours. Then install it and check with
-`rolane status`.
-
 1. rolane starts a one-shot web server on `127.0.0.1` (an ephemeral port, loopback only)
    and opens your browser on a local page that posts the app manifest to GitHub.
 2. On GitHub, check the app name and press `Create GitHub App`. The name starts as
@@ -96,6 +87,15 @@ If anything fails after step 3 the app exists on GitHub, and the error says what
 stored and what to do: when the key cannot be stored, delete the app and run `init`
 again; when only the config write or the bot lookup fails, the key stays in the keyring
 and the error prints the `[roles.<name>]` section to add by hand.
+
+A private app can only be installed on the account that owns it, so organization
+repositories are not offered on the install page. To use the app there, open its settings
+on GitHub (Settings, Developer settings, GitHub Apps, then the app's `Advanced` page)
+and either make it public, which lets it be installed on your account and on
+organizations, or transfer it to the organization, which keeps it private but removes
+it from your personal repositories. A public app can be installed by anyone on their own
+repositories; that gives them no access to yours, but it cannot be made private again
+while another account has it installed. Then install it and check with `rolane status`.
 
 ## Repository detection
 

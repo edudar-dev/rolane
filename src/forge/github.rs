@@ -308,6 +308,7 @@ mod tests {
             "id": id, "isResolved": resolved, "isOutdated": false,
             "path": "src/lib.rs", "line": 3, "originalLine": 3,
             "comments": {"nodes": [{"url": "u", "body": "b", "author": {"login": "octocat"}}]},
+            "opening": {"nodes": [{"author": {"login": "octocat"}}]},
         });
         let threads = serde_json::json!({
             "pageInfo": {"hasNextPage": next.is_some(), "endCursor": next},

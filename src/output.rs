@@ -292,6 +292,7 @@ mod tests {
             original_line: Some(12),
             is_outdated: false,
             author: Some("octocat".into()),
+            opened_by: Some("octocat".into()),
             comment_url: "https://example.test/pull/1#discussion_r1".into(),
             comment_body: "Please rename this.\n\nIt shadows the module.\n".into(),
         }

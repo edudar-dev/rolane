@@ -16,13 +16,14 @@ const THREADS_QUERY: &str = "query($owner: String!, $name: String!, $number: Int
     $after: String, $pageSize: Int!) { repository(owner: $owner, name: $name) { \
     pullRequest(number: $number) { reviewThreads(first: $pageSize, after: $after) { \
     pageInfo { hasNextPage endCursor } nodes { id isResolved isOutdated path line \
-    originalLine comments(last: 1) { nodes { url body author { login } } } } } } } }";
+    originalLine comments(last: 1) { nodes { url body author { login } } } \
+    opening: comments(first: 1) { nodes { author { login } } } } } } } }";
 
 const REPLY_MUTATION: &str = "mutation($thread: ID!, $body: String!) { \
     addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, \
     body: $body}) { comment { id url } } }";
 
-/// An open review thread, as of its latest comment.
+/// An open review thread: its latest comment, and who opened it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ReviewThread {
     /// The GraphQL node ID, which `reply` takes.
@@ -32,8 +33,11 @@ pub(crate) struct ReviewThread {
     pub(crate) line: Option<u64>,
     pub(crate) original_line: Option<u64>,
     pub(crate) is_outdated: bool,
-    /// `None` when the author's account is gone.
+    /// The author of the latest comment; `None` when the account is gone.
     pub(crate) author: Option<String>,
+    /// The author of the first comment, who owns the thread (D8); `None` when the
+    /// account is gone.
+    pub(crate) opened_by: Option<String>,
     pub(crate) comment_url: String,
     pub(crate) comment_body: String,
 }
@@ -109,6 +113,15 @@ pub(super) fn threads_page(response: &Response) -> Result<ThreadsPage, String> {
         line: Option<u64>,
         original_line: Option<u64>,
         comments: Comments,
+        opening: Opening,
+    }
+    #[derive(Deserialize)]
+    struct Opening {
+        nodes: Vec<OpeningComment>,
+    }
+    #[derive(Deserialize)]
+    struct OpeningComment {
+        author: Option<Author>,
     }
     #[derive(Deserialize)]
     struct Comments {
@@ -147,6 +160,12 @@ pub(super) fn threads_page(response: &Response) -> Result<ThreadsPage, String> {
             .into_iter()
             .next_back()
             .ok_or("GitHub returned a thread without comments")?;
+        let opening = node
+            .opening
+            .nodes
+            .into_iter()
+            .next()
+            .ok_or("GitHub returned a thread without comments")?;
         open.push(ReviewThread {
             thread_id: node.id,
             path: node.path,
@@ -154,6 +173,7 @@ pub(super) fn threads_page(response: &Response) -> Result<ThreadsPage, String> {
             original_line: node.original_line,
             is_outdated: node.is_outdated,
             author: comment.author.map(|author| author.login),
+            opened_by: opening.author.map(|author| author.login),
             comment_url: comment.url,
             comment_body: comment.body,
         });
@@ -241,7 +261,8 @@ mod tests {
             r#"{{"id": "{id}", "isResolved": {resolved}, "isOutdated": {outdated},
             "path": "src/lib.rs", "line": {line}, "originalLine": 7,
             "comments": {{"nodes": [{{"url": "https://example.test/{id}",
-            "body": "Please rename this.", "author": {{"login": "octocat"}}}}]}}}}"#
+            "body": "Please rename this.", "author": {{"login": "octocat"}}}}]}},
+            "opening": {{"nodes": [{{"author": {{"login": "first-author"}}}}]}}}}"#
         )
     }
 
@@ -272,6 +293,7 @@ mod tests {
                 original_line: Some(7),
                 is_outdated: false,
                 author: Some("octocat".into()),
+                opened_by: Some("first-author".into()),
                 comment_url: "https://example.test/T1".into(),
                 comment_body: "Please rename this.".into(),
             }]
@@ -291,6 +313,25 @@ mod tests {
         let deleted = node("T1", "false", "false", "1").replace(r#"{"login": "octocat"}"#, "null");
         let page = threads_page(&page(&[deleted], false, "null")).unwrap();
         assert_eq!(page.threads[0].author, None);
+        assert_eq!(page.threads[0].opened_by.as_deref(), Some("first-author"));
+    }
+
+    #[test]
+    fn thread_owner_is_the_first_comment_not_the_latest() {
+        let reopened = node("T1", "false", "false", "1")
+            .replace(r#"{"login": "first-author"}"#, r#"{"login": "owner-bot"}"#);
+        let page = threads_page(&page(&[reopened], false, "null")).unwrap();
+        let thread = &page.threads[0];
+        assert_eq!(thread.opened_by.as_deref(), Some("owner-bot"));
+        assert_eq!(thread.author.as_deref(), Some("octocat"));
+    }
+
+    #[test]
+    fn deleted_opening_author_is_none() {
+        let deleted =
+            node("T1", "false", "false", "1").replace(r#"{"login": "first-author"}"#, "null");
+        let page = threads_page(&page(&[deleted], false, "null")).unwrap();
+        assert_eq!(page.threads[0].opened_by, None);
     }
 
     #[test]

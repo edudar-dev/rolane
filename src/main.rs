@@ -5,6 +5,11 @@ mod config;
 mod diff;
 mod forge;
 mod gh;
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "wired into `init` in a later commit")
+)]
+mod init;
 mod input;
 mod output;
 mod review;

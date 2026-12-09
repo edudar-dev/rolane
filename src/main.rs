@@ -5,6 +5,21 @@ mod config;
 mod diff;
 mod forge;
 mod gh;
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "`reply` reads its body with this in the next commit of #6"
+    )
+)]
+mod input;
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "`threads` and `reply` print with these in the next commit of #6"
+    )
+)]
 mod output;
 mod secrets;
 mod status;

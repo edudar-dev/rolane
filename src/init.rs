@@ -6,7 +6,9 @@
 
 use serde_json::json;
 
+mod browser;
 mod callback;
+mod form;
 
 /// Prefixes the app name, which GitHub requires to be unique. The maintainer can edit the
 /// name on the GitHub page that confirms the manifest.

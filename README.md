@@ -6,8 +6,8 @@ role (for example `reviewer` or `implementer`) acts as its own bot account with 
 permissions that role needs. In v0.1 a role is a GitHub App; other forges are planned.
 
 Status: early development. The command surface below parses and `--help` works;
-`co-author`, `status`, `gh`, `threads` and `reply` are implemented. `init` and
-`submit-review` print "not implemented yet (planned for v0.1)" and exit non-zero.
+`co-author`, `status`, `gh`, `threads`, `reply` and `submit-review` are implemented.
+`init` prints "not implemented yet (planned for v0.1)" and exits non-zero.
 
 ## Role model
 
@@ -44,7 +44,7 @@ Neither bot can push to `main` or merge. Commits stay human-authored and carry a
 rolane init <role>                       create and install the role's GitHub App
 rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
 rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
-        [--repo o/r] [--dry-run] [--allow-unresolved] [--json]   (review body on stdin)
+        [--repo o/r] [--dry-run] [--allow-unresolved] [--json]   (review JSON on stdin)
 rolane as <role> threads <PR> [--repo o/r] [--json]
 rolane as <role> reply <THREAD_ID> [--repo o/r] [--json]         (reply body on stdin)
 rolane as <role> co-author               print the Co-authored-by trailer line
@@ -115,6 +115,71 @@ leaves the thread open for the reviewer. It prints `thread_id:`, `comment_id:` a
 
 Both act through the role's app installation. If the app is not installed on the
 repository they fail; unlike `gh`, they never fall back to your own credentials.
+
+## Submitting a review
+
+`rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>`
+reads the review from standard input as one JSON object (UTF-8):
+
+```json
+{
+  "body": "Two blocking issues, one nit.",
+  "comments": [
+    {"path": "src/lib.rs", "line": 12, "body": "P1: this loses the error."},
+    {"path": "src/lib.rs", "start_line": 20, "line": 24, "side": "RIGHT",
+     "body": "P3: nit. Use a named constant."}
+  ],
+  "resolve_thread_ids": ["PRRT_example1"]
+}
+```
+
+- `body` is required and may be an empty string. A `REQUEST_CHANGES` or `COMMENT` review
+  needs a non-empty body (counting comments folded into it, see below) or at least one
+  inline comment; an `APPROVE` may be empty.
+- `comments` is optional. Each has `path`, `line` (a positive integer) and `body`;
+  `start_line` makes a range ending at `line`; `side` is `"LEFT"` (the old file) or
+  `"RIGHT"` (the default). Lines are in the file version `side` names.
+- `resolve_thread_ids` is optional: the `thread_id`s from `threads` whose fixes you have
+  verified. They are resolved only after the review is posted.
+- Unknown fields and invalid values are errors that name the field, so a typo never
+  drops a comment quietly.
+
+Flags: `--head` is the commit the review was written against, in full or as an
+abbreviation of at least 7 hex digits. The command fails if the pull request head has
+moved. `--dry-run` reads the pull request, diff and threads, prints what would be
+posted and writes nothing. `--allow-unresolved` and `--json` are described below.
+
+Checks, in order:
+
+1. The head still equals `--head`.
+2. `APPROVE` fails, listing them as `thread_id:` and `path:line`, if this role still
+   has unresolved threads it opened that are not in `resolve_thread_ids`, unless
+   `--allow-unresolved` is passed. New comments, `P3` nits included, in the same
+   `APPROVE` are fine, and other people's threads never block. `REQUEST_CHANGES` and
+   `COMMENT` are not guarded.
+3. Every id in `resolve_thread_ids` must be an unresolved thread of this pull request;
+   otherwise the command fails rather than skip it.
+4. Comments that the diff does not show (a line outside every hunk, a file that is not
+   in the diff, a range across hunks) cannot be inline, because GitHub answers `422`.
+   They are appended to the review body with a `` `path:line` `` citation, and the
+   counts say so.
+5. On a pull request this identity authored, GitHub refuses `APPROVE` and
+   `REQUEST_CHANGES`, so the review is posted as `COMMENT` with its inline comments. A
+   notice says so on stderr and in the output.
+
+Output is labeled lines: `review_url:`, `event:` (with `(requested APPROVE)` after a
+downgrade), `notice:`, `inline:`, `folded:` and `resolved:` counts. With `--json` the
+same facts are one object (`resolved` lists the ids; `downgraded` is a boolean). A dry
+run prints `dry_run: true`, the head, `would_resolve:`, each comment and the body.
+
+If the review is posted but a thread cannot be resolved, the command exits non-zero and
+the error says the review WAS posted, with its URL and the failing ids; the other
+threads are still attempted. If posting fails, no thread is resolved.
+
+The role acts through its app installation. If the app is not installed on the
+repository, a notice on stderr says so and the command runs as your own `gh` login: it
+calls `gh api` with fixed endpoints that rolane builds, with `GH_HOST` pinned to
+`github.com`, and the review is by you. `threads` and `reply` have no such fallback.
 
 ## The gh pass-through
 

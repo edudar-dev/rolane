@@ -125,6 +125,12 @@ flowchart LR
   authored by the current role, unless they are in `resolve_thread_ids` or
   `--allow-unresolved` is passed. New non-blocking P3 inline comments in the same
   `APPROVE` review are allowed.
+- A thread belongs to the author of its first comment, not of its latest one, so a reply
+  by someone else does not hide it. GraphQL names an app's bot `<slug>` where REST says
+  `<slug>[bot]`; logins are compared without the suffix and without case.
+- A `resolve_thread_ids` entry that is not an unresolved thread of the pull request
+  fails the command instead of being skipped. If resolving fails after the post, the
+  error says the review was posted (with its URL), and the other threads are still tried.
 
 ## D9. Verdict policy and inline comments
 
@@ -155,6 +161,14 @@ flowchart LR
   checks.
 - On self-authored PRs in external repositories, `APPROVE` and `REQUEST_CHANGES` are
   downgraded to a `COMMENT` review (inline comments preserved) or a flat comment.
+  `submit-review` always posts the `COMMENT` review, and applies the same downgrade on
+  any pull request the acting identity authored. The `APPROVE` guardrail (D8) judges the
+  requested event, before the downgrade.
+- `submit-review` is the one API command with a fallback: on `NotInstalled` it prints
+  the notice and runs through the caller's own `gh` login (REST and GraphQL via
+  `gh api` with endpoints rolane builds, `GH_HOST` pinned, no role token), as that
+  login. It uses the same checks as the installed path. The acting identity is
+  `<slug>[bot]` there and `gh api user` here.
 
 ## D12. v0.1 scope
 

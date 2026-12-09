@@ -61,6 +61,98 @@ pub(crate) fn refuse_repo_flag(args: &[OsString]) -> Result<(), String> {
     Ok(())
 }
 
+/// Runs the checks on `gh`'s arguments that need no network or keyring access.
+pub(crate) fn check_args(args: &[OsString]) -> Result<(), String> {
+    refuse_repo_flag(args)?;
+    refuse_unlisted_command(args)
+}
+
+/// Only these commands run; `repo` only with `view`. Everything else, such as `auth`,
+/// `alias`, `extension` and the extensions installed on this machine, can print or hand
+/// on the token, or change where `gh` sends it.
+const ALLOWED_COMMANDS: [(&str, Option<&str>); 7] = [
+    ("pr", None),
+    ("issue", None),
+    ("api", None),
+    ("run", None),
+    ("workflow", None),
+    ("release", None),
+    ("repo", Some("view")),
+];
+/// Accepted only as the whole command line, where `gh` prints help or its version.
+const LONE_FLAGS: [&str; 3] = ["--help", "-h", "--version"];
+
+fn refuse_unlisted_command(args: &[OsString]) -> Result<(), String> {
+    // Not valid UTF-8 matches nothing, so it is refused.
+    let words = args
+        .iter()
+        .map(|arg| arg.to_str().unwrap_or_default())
+        .collect::<Vec<_>>();
+    let allowed = match words.as_slice() {
+        [flag] if LONE_FLAGS.contains(flag) => true,
+        [first, rest @ ..] => ALLOWED_COMMANDS.iter().any(|&(command, subcommand)| {
+            command == *first && subcommand.is_none_or(|sub| rest.first() == Some(&sub))
+        }),
+        [] => false,
+    };
+    if !allowed {
+        let listed = ALLOWED_COMMANDS
+            .iter()
+            .map(|(command, subcommand)| match subcommand {
+                Some(sub) => format!("{command} {sub}"),
+                None => (*command).to_owned(),
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        return Err(format!(
+            "rolane runs only these gh commands: {listed} (and a lone --help or --version)"
+        ));
+    }
+    match words.as_slice() {
+        ["api", rest @ ..] => refuse_api_escapes(rest),
+        _ => Ok(()),
+    }
+}
+
+/// `gh api` can be pointed at another host (`--hostname`, an absolute URL) and can
+/// replace the `Authorization` header, so the token could go elsewhere or be swapped.
+/// Unlike the repository flags this scans past `--`, where an endpoint may still be.
+fn refuse_api_escapes(args: &[&str]) -> Result<(), String> {
+    let refusal = |what: &str| format!("rolane does not allow {what} in `gh api`");
+    let starts_with_scheme = |arg: &str| {
+        arg.split_once("://").is_some_and(|(scheme, _)| {
+            scheme.starts_with(|c: char| c.is_ascii_alphabetic())
+                && scheme
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+        })
+    };
+    let is_protected_header = |header: &str| {
+        let name = header.split(':').next().unwrap_or_default().trim();
+        ["authorization", "host"]
+            .iter()
+            .any(|protected| name.eq_ignore_ascii_case(protected))
+    };
+    for (index, arg) in args.iter().enumerate() {
+        if *arg == "--hostname" || arg.starts_with("--hostname=") {
+            return Err(refusal("`--hostname`"));
+        }
+        if starts_with_scheme(arg) {
+            return Err(refusal("an absolute URL"));
+        }
+        let header = match *arg {
+            "-H" | "--header" => args.get(index + 1).copied(),
+            _ => arg
+                .strip_prefix("--header=")
+                .or_else(|| arg.strip_prefix("-H")),
+        };
+        if header.is_some_and(is_protected_header) {
+            return Err(refusal("an `Authorization` or `Host` header"));
+        }
+    }
+    Ok(())
+}
+
 /// Said before running `gh` with the caller's own authentication (D11).
 pub(crate) fn fallback_notice(role_name: &str, repo: &Repo) -> String {
     let Repo { owner, name } = repo;
@@ -183,6 +275,88 @@ mod tests {
         ] {
             let error = refuse_repo_flag(&args(flags)).unwrap_err();
             assert!(error.contains("origin"), "{flags:?}: {error}");
+        }
+    }
+
+    #[test]
+    fn listed_commands_are_allowed() {
+        for allowed in [
+            &["pr", "view", "--web"][..],
+            &["pr", "create", "--title", "t"],
+            &["issue", "list"],
+            &[
+                "api",
+                "repos/{owner}/{repo}/pulls",
+                "-f",
+                "body=see https://example.test/x",
+            ],
+            &[
+                "api",
+                "graphql",
+                "-f",
+                "query=q",
+                "-H",
+                "Accept: application/json",
+            ],
+            &["api", "repos/a/b", "--input", "-"],
+            &["run", "list"],
+            &["workflow", "run", "ci.yml"],
+            &["release", "download"],
+            &["repo", "view"],
+            &["repo", "view", "--json", "name"],
+            &["--help"],
+            &["-h"],
+            &["--version"],
+        ] {
+            assert_eq!(
+                refuse_unlisted_command(&args(allowed)),
+                Ok(()),
+                "{allowed:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn unlisted_commands_are_refused_with_the_allowed_list() {
+        for refused in [
+            &["auth", "token"][..],
+            &["auth", "status", "--show-token"],
+            &["alias", "set", "--shell", "x", "y"],
+            &["repo", "set-default"],
+            &["repo", "clone", "a/b"],
+            &["repo"],
+            &["extension", "install", "a/b"],
+            &["some-extension"],
+            &["config", "set"],
+            &["help"],
+            &["--help", "pr"],
+            &["--version", "x"],
+            &["--hostname", "x"],
+            &["-R", "a/b", "pr"],
+            &[],
+        ] {
+            let error = refuse_unlisted_command(&args(refused)).unwrap_err();
+            assert!(error.contains("pr, issue, api"), "{refused:?}: {error}");
+        }
+    }
+
+    #[test]
+    fn api_may_not_leave_github_or_replace_the_authorization() {
+        for refused in [
+            &["api", "--hostname", "ghe.example", "x"][..],
+            &["api", "--hostname=ghe.example", "x"],
+            &["api", "https://other.example/x"],
+            &["api", "HTTP://other.example/x"],
+            &["api", "--", "https://other.example/x"],
+            &["api", "x", "-H", "Authorization: token y"],
+            &["api", "x", "--header", "authorization: token y"],
+            &["api", "x", "--header=Host: other.example"],
+            &["api", "x", "-HAuthorization: y"],
+        ] {
+            assert!(
+                refuse_unlisted_command(&args(refused)).is_err(),
+                "{refused:?}"
+            );
         }
     }
 

@@ -119,15 +119,23 @@ repository they fail; unlike `gh`, they never fall back to your own credentials.
 ## The gh pass-through
 
 `rolane as <role> gh <args...>` (or the `gh-<role>` symlink) runs `gh` on the `origin`
-repository with the role's repository-scoped token as `GH_TOKEN` in the child
+repository with the role's repository-scoped, one-hour token as `GH_TOKEN` in the child
 environment only. `GH_HOST` is pinned to `github.com`, other `gh` credentials in the
 environment (`GITHUB_TOKEN` and the enterprise ones) are removed, and `GH_REPO` is set to
-the `origin` repository for that run, so run it from that clone. `-R` and `--repo` are
-refused. This is not a sandbox: `gh` subcommands are not otherwise restricted. `gh`
-keeps your terminal and its exit status is rolane's. If the role's app is not installed
-on the repository, `gh` runs with your normal authentication after a notice on stderr;
-every other failure (config, keyring, network, `401`) stops without running `gh`. The
-program is always `gh`; there is no generic exec.
+the `origin` repository for that run, so run it from that clone; `-R` and `--repo` are
+refused.
+
+Only these commands run: `pr`, `issue`, `api`, `run`, `workflow`, `release` and
+`repo view`, plus a lone `--help` or `--version`. Everything else is refused before any
+credential is touched, including `auth`, `alias`, `extension`, `config` and installed
+extensions. `gh api` also refuses `--hostname`, absolute URLs and `Authorization` or
+`Host` headers. This is not a sandbox: `gh` and the pager, editor and browser programs
+it starts from your own settings run with the token in their environment.
+
+`gh` keeps your terminal and its exit status is rolane's. If the role's app is not
+installed on the repository, `gh` runs with your normal authentication after a notice on
+stderr; every other failure (config, keyring, network, `401`) stops without running
+`gh`. The program is always `gh`; there is no generic exec.
 
 ## Build and test
 

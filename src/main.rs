@@ -104,7 +104,7 @@ fn act_as_installed_role(
 
 /// Runs `gh` as the role, on the repository `origin` points at (D7, D11).
 fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
-    gh::refuse_repo_flag(args)?;
+    gh::check_args(args)?;
     let path = config::default_path()?;
     let role = Config::load(&path)?
         .role(role_name)

@@ -2,6 +2,11 @@
 
 #[cfg_attr(
     not(test),
+    expect(dead_code, reason = "GitHub auth reads with this later in #5")
+)]
+mod answers;
+#[cfg_attr(
+    not(test),
     expect(dead_code, reason = "GitHub auth signs with this later in #5")
 )]
 mod app_jwt;

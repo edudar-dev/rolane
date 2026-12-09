@@ -1109,6 +1109,7 @@ dependencies = [
  "jsonwebtoken",
  "keyring",
  "serde",
+ "serde_json",
  "toml",
  "ureq",
 ]

@@ -97,13 +97,21 @@ fn is_pinned_url(repo: &Repo, url: &str) -> bool {
         && segments.all(|segment| segment != "." && segment != "..")
 }
 
+/// `gh` reads a list-valued flag as CSV, which drops double quotes and spaces around a
+/// part, so `1, "https://..."` is a URL list however it is written.
+fn trim_list_part(part: &str) -> &str {
+    part.trim_matches(|c: char| c == '"' || c.is_whitespace())
+}
+
 /// `gh` takes the repository and host of a URL argument from the URL, not from `GH_REPO`,
 /// and also reads `https:/OWNER/REPO/...` as one. So an argument or flag value that is a
 /// URL (starts with `scheme://`, or `http:` or `https:` in any case) must be
 /// `https://github.com/<owner>/<name>` or below for the pinned repository. Values are split
 /// on commas (`--blocked-by` takes lists): where any part is a URL every part must be a
-/// pinned URL or a number. The value of a `-` argument is the text after its first `=`, or
-/// after a single-letter flag (`-bURL`). Scans past `--` like the `api` check.
+/// pinned URL or a number, after trimming quotes and spaces from each part. Free text is
+/// not a list: a URL in the middle of a value, quoted or not, is allowed as long as no
+/// comma-separated part of the value starts with one. The value of a `-` argument is the
+/// text after its first `=`, or after a single-letter flag (`-bURL`). Scans past `--` like the `api` check.
 pub(crate) fn refuse_foreign_urls(repo: &Repo, args: &[OsString]) -> Result<(), String> {
     let is_url = |part: &str| {
         let lower = part.to_ascii_lowercase();
@@ -125,7 +133,10 @@ pub(crate) fn refuse_foreign_urls(repo: &Repo, args: &[OsString]) -> Result<(), 
     let foreign = args
         .iter()
         .filter_map(|arg| value_of(&arg.to_string_lossy()))
-        .any(|value| value.split(',').any(is_url) && !value.split(',').all(is_allowed));
+        .any(|value| {
+            let mut parts = value.split(',').map(trim_list_part);
+            parts.clone().any(is_url) && !parts.all(is_allowed)
+        });
     if foreign {
         return Err(format!(
             "rolane runs gh on {}/{} only, so a URL argument must point at that repository \
@@ -713,6 +724,34 @@ mod tests {
         }
         let list = args(&["issue", "edit", "--add-blocked-by", &format!("{pinned},3")]);
         assert_eq!(check_against_repo(&widget(), &list), Ok(()));
+    }
+
+    #[test]
+    fn quoted_and_spaced_list_parts_are_checked_like_bare_ones() {
+        let pinned = "https://github.com/my-org/widget/issues/1";
+        for refused in [
+            "\"https://github.com/o/r/issues/2\"",
+            "1,\"https://github.com/o/r/issues/2\"",
+            "\"\"HTTPS:/o/r/issues/2\"\"",
+            " 1 , \" http:o/r\" ",
+            &format!("{pinned}, \"https://github.com/o/r/issues/2\""),
+        ] {
+            for given in [
+                args(&["issue", "edit", "--add-blocked-by", refused]),
+                args(&["issue", "edit", &format!("--add-blocked-by={refused}")]),
+            ] {
+                assert!(check_against_repo(&widget(), &given).is_err(), "{given:?}");
+            }
+        }
+        for allowed in [
+            &format!("\"{pinned}\""),
+            &format!("1,\"{pinned}\", \"2\""),
+            "He said \"hi\"",
+            "see \"https://example.test/x\" for details",
+        ] {
+            let given = args(&["issue", "edit", &format!("--add-blocked-by={allowed}")]);
+            assert_eq!(check_against_repo(&widget(), &given), Ok(()), "{allowed}");
+        }
     }
 
     #[test]

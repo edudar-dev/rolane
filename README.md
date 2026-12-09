@@ -131,10 +131,11 @@ credential is touched, including `auth`, `alias`, `extension`, `config` and inst
 extensions. Also refused are `issue transfer`, `-R`/`--repo` (clusters like `-sR`
 included), `--branch-repo` and any argument or flag value that starts with a URL scheme
 (`https://`, `https:/`, `http:` ...) unless it is on `https://github.com` in the `origin`
-repository; comma lists are checked part by part. `repo view` takes no repository argument, or exactly the
-`origin` one as `owner/name`. `gh api` also refuses `--hostname`, absolute URLs and
-`Authorization` or `Host` headers. The checks are conservative, so a `--body` that is a
-bare URL is refused too.
+repository; comma lists are checked part by part, quotes and spaces around a part
+ignored. `repo view` takes no repository argument, or exactly the `origin` one as
+`owner/name`. `gh api` also refuses `--hostname`, absolute URLs and `Authorization` or
+`Host` headers. The checks are conservative, so a `--body` that is a bare URL is refused
+too.
 
 These checks guard against mistakes and the common argument-level routes; they are not a
 sandbox. Whoever runs `rolane` controls the environment and configuration of `gh`

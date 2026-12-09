@@ -91,7 +91,8 @@ flowchart LR
   (after `=`, or attached to a short flag) that starts with `scheme://`, `http:` or
   `https:` in any case, unless it is `https://github.com/<owner>/<name>` and below for
   that repository. Values are split on commas, and where any part is a URL every part
-  must be such a URL or a number. Also refused: `--branch-repo`
+  must be such a URL or a number, ignoring quotes and spaces around a part (`gh` reads
+  list flags as CSV). Also refused: `--branch-repo`
   (the only flag besides `--repo` that takes a repository, found in gh 2.106's `--help`
   for the allowed commands; flags taking "number or URL" are covered by the URL rule);
   and a `repo view` argument other than exactly the pinned `owner/name`, which would

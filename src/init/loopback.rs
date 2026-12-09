@@ -226,6 +226,8 @@ mod tests {
     const STATE: &str = "abc123";
     const PAGE: &str = "<p>form page</p>";
     const PATIENCE: Duration = Duration::from_secs(30);
+    /// How long a test client waits for an answer before the test fails instead of hanging.
+    const CLIENT_TEST_PATIENCE: Duration = Duration::from_secs(10);
 
     /// What a client got: the status line and the body.
     type Answer = (String, String);
@@ -233,6 +235,9 @@ mod tests {
     fn request(port: u16, raw: &str) -> Answer {
         let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).expect("connects");
         stream.write_all(raw.as_bytes()).expect("writes");
+        stream
+            .set_read_timeout(Some(CLIENT_TEST_PATIENCE))
+            .expect("sets");
         let mut answer = String::new();
         stream.read_to_string(&mut answer).expect("reads");
         let (head, body) = answer.split_once("\r\n\r\n").expect("a complete answer");
@@ -433,10 +438,13 @@ mod tests {
     #[test]
     fn a_slow_client_cannot_hold_the_wait_past_the_flow_deadline() {
         let server = CallbackServer::bind().expect("binds");
-        let port = server.port;
+        // Connected before the wait starts, so the server is certain to meet it.
+        let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, server.port)).expect("connects");
+        stream.write_all(b"G").expect("writes");
+        stream
+            .set_read_timeout(Some(CLIENT_TEST_PATIENCE))
+            .expect("sets");
         let quiet = thread::spawn(move || {
-            let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).expect("connects");
-            stream.write_all(b"G").expect("writes");
             let mut rest = String::new();
             // Ends when the server gives up on this connection.
             let _ = stream.read_to_string(&mut rest);
@@ -451,6 +459,7 @@ mod tests {
             "{:?}",
             started.elapsed()
         );
+        drop(server);
         quiet.join().expect("quiet client");
     }
 }

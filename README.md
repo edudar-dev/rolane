@@ -75,10 +75,13 @@ saying so. The app is created under your personal account and is private.
    (`provider`, `app_id`, `slug`, `bot_user_id`) to `~/.config/rolane/config.toml`,
    keeping the other roles. Rewriting the file drops comments.
 
-It gives up if GitHub has not redirected back within 10 minutes. If a browser cannot be
-opened, the address is printed for you to open. `init` refuses a role that is already in
-the config file or already has a key in the keyring, so it never replaces a working
-identity; remove the old role and key first to start over.
+It gives up if GitHub has not redirected back within 10 minutes. rolane starts your
+browser without waiting for it and always prints each address on standard error
+(`If no browser appeared, open this address: ...`), so you can open it by hand when the
+opener fails, for example over SSH; if the opener cannot even start, the line says so.
+`init` refuses a role that is already in the config file or already has a key in the
+keyring, so it never replaces a working identity; remove the old role and key first to
+start over.
 
 If anything fails after step 3 the app exists on GitHub, and the error says what was
 stored and what to do: when the key cannot be stored, delete the app and run `init`

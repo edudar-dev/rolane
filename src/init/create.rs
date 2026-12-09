@@ -131,12 +131,18 @@ fn say(notes: &mut impl Write, line: &str) {
     let _ = writeln!(notes, "{line}");
 }
 
+/// Opens the address and always prints it: the opener runs detached, so a person whose
+/// opener starts but then fails (over SSH, without a display) is never told otherwise.
 fn open_or_print(browser: &impl Browser, url: &str, notes: &mut impl Write) {
-    if let Err(error) = browser.open(url) {
-        say(
+    match browser.open(url) {
+        Ok(()) => say(
             notes,
-            &format!("Could not open the browser ({error}). Open this address: {url}"),
-        );
+            &format!("If no browser appeared, open this address: {url}"),
+        ),
+        Err(error) => say(
+            notes,
+            &format!("Could not start the browser ({error}). Open this address: {url}"),
+        ),
     }
 }
 
@@ -195,6 +201,9 @@ mod tests {
         )
         .expect("writes");
         let mut answer = String::new();
+        stream
+            .set_read_timeout(Some(Duration::from_secs(10)))
+            .expect("sets");
         stream.read_to_string(&mut answer).expect("reads");
         answer
     }
@@ -540,6 +549,24 @@ mod tests {
     }
 
     #[test]
+    fn both_addresses_are_printed_even_when_the_opener_starts() {
+        let dir = TempDir::new();
+        let run = run(
+            "reviewer",
+            &dir.config(),
+            FakeBrowser::confirming(),
+            PATIENCE,
+        );
+        assert_eq!(run.outcome, Ok(reviewer()));
+        let page = run.browser.opened.borrow()[0].clone();
+        for url in [page.as_str(), INSTALL_URL] {
+            let line = format!("If no browser appeared, open this address: {url}");
+            assert!(run.notes.contains(&line), "{}", run.notes);
+        }
+        assert!(!run.notes.contains("Could not start"), "{}", run.notes);
+    }
+
+    #[test]
     fn an_unopenable_install_page_is_a_notice_with_the_address() {
         let dir = TempDir::new();
         let browser = FakeBrowser {
@@ -549,8 +576,9 @@ mod tests {
         let run = run("reviewer", &dir.config(), browser, PATIENCE);
         assert_eq!(run.outcome, Ok(reviewer()));
         assert!(
-            run.notes
-                .contains(&format!("Open this address: {INSTALL_URL}")),
+            run.notes.contains(&format!(
+                "Could not start the browser (no browser). Open this address: {INSTALL_URL}"
+            )),
             "{}",
             run.notes
         );

@@ -64,6 +64,7 @@ pub(crate) fn init_role(
              `Create GitHub App`."
         ),
     );
+    // The socket is bound, so it already queues connections while the browser starts.
     open_or_print(*browser, &server.page_url(), notes);
     let code = server.wait_for_code(&page, &state, *wait)?;
 
@@ -188,7 +189,11 @@ mod tests {
 
     fn fetch(port: u16, target: &str) -> String {
         let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).expect("connects");
-        write!(stream, "GET {target} HTTP/1.1\r\nHost: x\r\n\r\n").expect("writes");
+        write!(
+            stream,
+            "GET {target} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"
+        )
+        .expect("writes");
         let mut answer = String::new();
         stream.read_to_string(&mut answer).expect("reads");
         answer
@@ -197,6 +202,11 @@ mod tests {
     impl Browser for FakeBrowser {
         fn open(&self, url: &str) -> Result<(), String> {
             self.opened.borrow_mut().push(url.to_owned());
+            if let Some(local) = url.strip_prefix("http://127.0.0.1:") {
+                let port = local.trim_end_matches('/').parse().expect("a port");
+                // The first open must already find the server listening.
+                assert!(TcpStream::connect((Ipv4Addr::LOCALHOST, port)).is_ok());
+            }
             if self.failing_for == Some(url) {
                 return Err("no browser".to_owned());
             }

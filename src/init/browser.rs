@@ -15,18 +15,25 @@ impl Browser for SystemBrowser {
         if !is_plain_url(url) {
             return Err("refusing to open a URL with unexpected characters".to_owned());
         }
-        let mut command = opener(url);
-        let status = command
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .map_err(|error| format!("cannot start the browser opener: {error}"))?;
-        status
-            .success()
-            .then_some(())
-            .ok_or_else(|| format!("the browser opener failed ({status})"))
+        start_detached(opener(url))
     }
+}
+
+/// Starts the opener and returns without waiting for it: on Linux `xdg-open` can run the
+/// browser in the foreground and exit only when the browser does. Only a failure to start
+/// is reported, and the caller then prints the address; how the opener ends is not known.
+fn start_detached(mut command: Command) -> Result<(), String> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|error| format!("cannot start the browser opener: {error}"))?;
+    // Reaps the child when it exits, so none is left as a zombie, without blocking us.
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
 }
 
 /// Only characters that `cmd` and URLs agree are harmless, because on Windows the URL
@@ -122,5 +129,23 @@ mod tests {
     fn an_unplain_url_is_refused_before_anything_starts() {
         let error = SystemBrowser.open("https://x.test/?a&b").unwrap_err();
         assert!(error.contains("refusing"), "{error}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_slow_opener_does_not_block_the_caller() {
+        const OPENER_RUNS_FOR: &str = "5";
+        let mut command = Command::new("sleep");
+        command.arg(OPENER_RUNS_FOR);
+        let started = std::time::Instant::now();
+        assert_eq!(start_detached(command), Ok(()));
+        assert!(started.elapsed().as_secs() < 2, "{:?}", started.elapsed());
+    }
+
+    #[test]
+    fn an_opener_that_cannot_start_is_an_error() {
+        let command = Command::new("rolane-no-such-opener");
+        let error = start_detached(command).unwrap_err();
+        assert!(error.contains("cannot start the browser opener"), "{error}");
     }
 }

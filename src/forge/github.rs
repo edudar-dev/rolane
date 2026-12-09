@@ -44,7 +44,7 @@ impl<H: Http> Github<H> {
         self.http.send(&Request {
             method,
             path: "graphql",
-            bearer,
+            bearer: Some(bearer),
         })
     }
 
@@ -53,7 +53,7 @@ impl<H: Http> Github<H> {
         self.http.send(&Request {
             method,
             path,
-            bearer,
+            bearer: Some(bearer),
         })
     }
 }
@@ -91,7 +91,7 @@ impl<H: Http> Forge for Github<H> {
             .send(&Request {
                 method: Method::Post(only_this_repo),
                 path: &mint,
-                bearer: &jwt,
+                bearer: Some(&jwt),
             })
             .and_then(|response| installation_token(&response))
             .map(Access::Installed)
@@ -152,7 +152,7 @@ mod tests {
                 Method::GetDiff => format!("GET-DIFF {}", request.path),
                 Method::Post(body) => format!("POST {} {body}", request.path),
             };
-            let bearer = request.bearer.expose().to_owned();
+            let bearer = request.bearer.expect("a bearer").expose().to_owned();
             self.sent.borrow_mut().push((line, bearer));
             let reply = self.replies.borrow_mut().pop_front();
             let (status, body) = reply.expect("a scripted reply")?;

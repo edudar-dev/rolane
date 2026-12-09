@@ -7,4 +7,15 @@
     expect(dead_code, reason = "consumed by the submit-review command, #7 Part B")
 )]
 
+mod guard;
 mod input;
+
+/// The name GitHub's REST API knows an event by.
+fn event_name(event: crate::cli::ReviewEvent) -> &'static str {
+    use crate::cli::ReviewEvent;
+    match event {
+        ReviewEvent::Approve => "APPROVE",
+        ReviewEvent::RequestChanges => "REQUEST_CHANGES",
+        ReviewEvent::Comment => "COMMENT",
+    }
+}

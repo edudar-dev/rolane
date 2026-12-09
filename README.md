@@ -5,9 +5,9 @@ SDLC role identities. Instead of every agent sharing your personal credentials, 
 role (for example `reviewer` or `implementer`) acts as its own bot account with only the
 permissions that role needs. In v0.1 a role is a GitHub App; other forges are planned.
 
-Status: early development. The command surface below parses and `--help` works, and
-`co-author` is implemented. The other commands print "not implemented yet (planned for
-v0.1)" and exit non-zero.
+Status: early development. The command surface below parses and `--help` works;
+`co-author` and `status` are implemented. The other commands print "not implemented
+yet (planned for v0.1)" and exit non-zero.
 
 ## Role model
 
@@ -61,6 +61,27 @@ be an HTTPS or SSH URL on `github.com`, `gitlab.com`, `bitbucket.org` or `codebe
 so SSH host aliases need `--repo`. Roles act through GitHub Apps, so an `origin` on
 another provider is refused with a message naming it; pass `--repo` to name the GitHub
 repository instead.
+
+## Status
+
+`rolane status [--repo o/r] [--json]` checks every configured role, so a bad role does
+not hide the others. Per role it prints labeled lines:
+
+```text
+repository: my-org/widget
+
+role: reviewer
+  config: ok
+  keyring: key found
+  installation: found
+  token: minted
+```
+
+`installation` is `found`, `not installed; gh falls back to normal authentication`, or
+an `error:`; a step that could not run is `skipped:`. It never prints a key or token.
+`status` exits non-zero if any role has an error, and fails when no roles are
+configured. Without a usable repository the installation checks are skipped. On macOS,
+run it once after a local rebuild to approve the new binary's Keychain access (D6).
 
 ## Build and test
 

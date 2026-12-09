@@ -37,24 +37,19 @@ pub(crate) enum Access {
     /// As the role, with a token limited to that repository.
     #[cfg_attr(
         not(test),
-        expect(dead_code, reason = "role commands use the token from #6")
+        expect(dead_code, reason = "`gh` reads the token in the next commit of #6")
     )]
     Installed(Token),
     /// The role is not installed there, so normal authentication applies (D11).
     NotInstalled,
 }
 
-#[cfg_attr(
-    not(test),
-    expect(dead_code, reason = "role commands call this from #6")
-)]
 pub(crate) trait Forge {
     /// Every failure is an error; none of them means `NotInstalled` (D11).
     fn access(&self, repo: &Repo) -> Result<Access, String>;
 }
 
 /// The forge for a configured role, with its key from the OS keyring (D6).
-#[expect(dead_code, reason = "role commands call this from #6")]
 pub(crate) fn connect(role_name: &str, role: &Role) -> Result<impl Forge + use<>, String> {
     // GitHub is the only provider a `Role` can name (D2).
     let http = http::UreqHttp::new();

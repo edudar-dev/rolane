@@ -67,6 +67,11 @@ impl Config {
         write().map_err(|error| format!("cannot write {}: {error}", path.display()))
     }
 
+    /// Every configured role name, sorted, including roles this version cannot read.
+    pub(crate) fn role_names(&self) -> impl Iterator<Item = &str> {
+        self.roles.keys().map(String::as_str)
+    }
+
     pub(crate) fn role(&self, name: &str) -> Result<Role, String> {
         let table = self.roles.get(name).ok_or_else(|| {
             let configured = self.roles.keys().map(String::as_str).collect::<Vec<_>>();
@@ -138,7 +143,6 @@ impl RemoteProvider {
         }
     }
 
-    #[cfg_attr(not(test), expect(dead_code, reason = "status and gh call this in #6"))]
     fn display_name(self) -> &'static str {
         match self {
             Self::Github => "GitHub",
@@ -159,7 +163,6 @@ pub(crate) struct DetectedRepo {
 
 impl DetectedRepo {
     /// The repository, for a command that acts through a GitHub App.
-    #[cfg_attr(not(test), expect(dead_code, reason = "status and gh call this in #6"))]
     pub(crate) fn for_github(self) -> Result<Repo, String> {
         match self.remote_provider {
             None | Some(RemoteProvider::Github) => Ok(self.repo),
@@ -173,7 +176,6 @@ impl DetectedRepo {
 }
 
 /// The repository for a command: `--repo`, or the `origin` of the current directory.
-#[expect(dead_code, reason = "status and gh call this in #6")]
 pub(crate) fn detect_repo(repo_flag: Option<&str>) -> Result<DetectedRepo, String> {
     resolve_repo(repo_flag, git_origin_url)
 }

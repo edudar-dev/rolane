@@ -109,6 +109,9 @@ flowchart LR
   installation lookup returns `404` and `GET /app` then confirms the app (D3). Config
   (an unknown `app_id` included), keyring, `401` and network errors never fall back;
   they fail loudly.
+- `status` reports each role separately (config, keyring, installation, token) and
+  exits non-zero if any is in error; a missing `origin` only skips the installation
+  checks.
 - On self-authored PRs in external repositories, `APPROVE` and `REQUEST_CHANGES` are
   downgraded to a `COMMENT` review (inline comments preserved) or a flat comment.
 

@@ -3,6 +3,7 @@
 mod cli;
 mod config;
 mod diff;
+mod forge;
 mod secrets;
 
 use std::process::ExitCode;

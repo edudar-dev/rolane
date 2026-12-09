@@ -48,13 +48,38 @@ pub(crate) enum Access {
     NotInstalled,
 }
 
+pub(crate) use threads::{PostedReply, ReviewThread};
+
+/// Review threads on pull requests, as the bearer of an installation token.
+#[cfg_attr(
+    not(test),
+    expect(
+        dead_code,
+        reason = "`threads` and `reply` call this in the next commit of #6"
+    )
+)]
+pub(crate) trait ReviewThreads {
+    /// Every unresolved thread of the pull request, across all pages.
+    fn unresolved_threads(
+        &self,
+        token: &Token,
+        repo: &Repo,
+        pr: u64,
+    ) -> Result<Vec<ReviewThread>, String>;
+    /// Adds a reply to the thread. The thread is left as it was, resolved or not (D8).
+    fn reply(&self, token: &Token, thread_id: &str, body: &str) -> Result<PostedReply, String>;
+}
+
 pub(crate) trait Forge {
     /// Every failure is an error; none of them means `NotInstalled` (D11).
     fn access(&self, repo: &Repo) -> Result<Access, String>;
 }
 
 /// The forge for a configured role, with its key from the OS keyring (D6).
-pub(crate) fn connect(role_name: &str, role: &Role) -> Result<impl Forge + use<>, String> {
+pub(crate) fn connect(
+    role_name: &str,
+    role: &Role,
+) -> Result<impl Forge + ReviewThreads + use<>, String> {
     // GitHub is the only provider a `Role` can name (D2).
     let http = http::UreqHttp::new();
     github::Github::new(role_name, role, &KeyringStore, http, SystemTime::now)

@@ -3,9 +3,24 @@
 
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
+use serde_json::json;
 
 use super::answers::{body, refusal};
 use super::http::Response;
+use crate::config::Repo;
+
+/// GitHub's largest page for a connection.
+const PAGE_SIZE: u32 = 100;
+
+const THREADS_QUERY: &str = "query($owner: String!, $name: String!, $number: Int!, \
+    $after: String, $pageSize: Int!) { repository(owner: $owner, name: $name) { \
+    pullRequest(number: $number) { reviewThreads(first: $pageSize, after: $after) { \
+    pageInfo { hasNextPage endCursor } nodes { id isResolved isOutdated path line \
+    originalLine comments(last: 1) { nodes { url body author { login } } } } } } } }";
+
+const REPLY_MUTATION: &str = "mutation($thread: ID!, $body: String!) { \
+    addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, \
+    body: $body}) { comment { id url } } }";
 
 /// An open review thread, as of its latest comment.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,12 +38,36 @@ pub(crate) struct ReviewThread {
     pub(crate) comment_body: String,
 }
 
+/// The comment a reply created.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PostedReply {
+    pub(crate) comment_id: String,
+    pub(crate) url: String,
+}
+
 /// One page of unresolved threads.
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct ThreadsPage {
     pub(super) threads: Vec<ReviewThread>,
     /// The cursor of the next page, if there is one.
     pub(super) next_cursor: Option<String>,
+}
+
+pub(super) fn threads_request(repo: &Repo, pr: u64, cursor: Option<&str>) -> String {
+    let Repo { owner, name } = repo;
+    json!({
+        "query": THREADS_QUERY,
+        "variables": {
+            "owner": owner, "name": name, "number": pr,
+            "after": cursor, "pageSize": PAGE_SIZE,
+        },
+    })
+    .to_string()
+}
+
+pub(super) fn reply_request(thread_id: &str, body: &str) -> String {
+    json!({ "query": REPLY_MUTATION, "variables": { "thread": thread_id, "body": body } })
+        .to_string()
 }
 
 /// The unresolved threads of a page. Any GraphQL error fails the whole page, even when
@@ -125,6 +164,33 @@ pub(super) fn threads_page(response: &Response) -> Result<ThreadsPage, String> {
     })
 }
 
+pub(super) fn posted_reply(response: &Response) -> Result<PostedReply, String> {
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Data {
+        add_pull_request_review_thread_reply: Option<Payload>,
+    }
+    #[derive(Deserialize)]
+    struct Payload {
+        comment: Option<Comment>,
+    }
+    #[derive(Deserialize)]
+    struct Comment {
+        id: String,
+        url: String,
+    }
+
+    let data: Data = graphql_data(response)?;
+    let comment = data
+        .add_pull_request_review_thread_reply
+        .and_then(|payload| payload.comment)
+        .ok_or("GitHub did not return the new comment")?;
+    Ok(PostedReply {
+        comment_id: comment.id,
+        url: comment.url,
+    })
+}
+
 /// The `data` of a GraphQL answer. GitHub answers `200` with an `errors` list for a
 /// failed query, and may still send partial data, which is never used.
 fn graphql_data<T: DeserializeOwned>(response: &Response) -> Result<T, String> {
@@ -153,6 +219,13 @@ fn graphql_data<T: DeserializeOwned>(response: &Response) -> Result<T, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn widget() -> Repo {
+        Repo {
+            owner: "my-org".into(),
+            name: "widget".into(),
+        }
+    }
 
     fn response(status: u16, body: &str) -> Response {
         Response {
@@ -264,5 +337,57 @@ mod tests {
         let empty = node("T1", "false", "false", "1").replace(r#"[{"url""#, r#"[], "x": [{"url""#);
         let body = page(&[empty], false, "null");
         assert!(threads_page(&body).is_err());
+    }
+
+    #[test]
+    fn requests_carry_their_variables() {
+        let request: serde_json::Value =
+            serde_json::from_str(&threads_request(&widget(), 15, Some("abc"))).unwrap();
+        let variables = &request["variables"];
+        assert_eq!(variables["owner"], "my-org");
+        assert_eq!(variables["name"], "widget");
+        assert_eq!(variables["number"], 15);
+        assert_eq!(variables["after"], "abc");
+        let first: serde_json::Value =
+            serde_json::from_str(&threads_request(&widget(), 15, None)).unwrap();
+        assert!(first["variables"]["after"].is_null());
+
+        let reply: serde_json::Value =
+            serde_json::from_str(&reply_request("T1", "Fixed in abc1234.")).unwrap();
+        assert_eq!(reply["variables"]["thread"], "T1");
+        assert_eq!(reply["variables"]["body"], "Fixed in abc1234.");
+        assert!(
+            reply["query"]
+                .as_str()
+                .unwrap()
+                .contains("addPullRequestReviewThreadReply")
+        );
+    }
+
+    #[test]
+    fn reply_gives_the_new_comment() {
+        let body = r#"{"data": {"addPullRequestReviewThreadReply":
+            {"comment": {"id": "C1", "url": "https://example.test/C1"}}}}"#;
+        let reply = posted_reply(&response(200, body)).unwrap();
+        assert_eq!(
+            reply,
+            PostedReply {
+                comment_id: "C1".into(),
+                url: "https://example.test/C1".into()
+            }
+        );
+    }
+
+    #[test]
+    fn failed_reply_is_an_error() {
+        for body in [
+            r#"{"data": {"addPullRequestReviewThreadReply": null}, "errors": [{"message": "no such thread"}]}"#,
+            r#"{"data": {"addPullRequestReviewThreadReply": {"comment": null}}}"#,
+            r#"{"data": {"addPullRequestReviewThreadReply":
+                {"comment": {"id": "C1", "url": "u"}}}, "errors": [{"message": "late"}]}"#,
+        ] {
+            assert!(posted_reply(&response(200, body)).is_err(), "{body}");
+        }
+        assert!(posted_reply(&response(403, "")).is_err());
     }
 }

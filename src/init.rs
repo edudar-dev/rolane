@@ -10,6 +10,9 @@ mod browser;
 mod callback;
 mod form;
 mod loopback;
+mod role_config;
+#[cfg(test)]
+mod temp_dir;
 
 /// Prefixes the app name, which GitHub requires to be unique. The maintainer can edit the
 /// name on the GitHub page that confirms the manifest.

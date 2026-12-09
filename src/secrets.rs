@@ -28,7 +28,17 @@ impl fmt::Debug for Secret {
 pub(crate) trait SecretStore {
     /// A role without a stored key is an error, never an empty key.
     fn get(&self, role: &str) -> Result<Secret, String>;
-    #[cfg_attr(not(test), expect(dead_code, reason = "`init` writes keys in #8"))]
+    /// Whether a key is stored, so `init` can refuse to replace one. Any failure other
+    /// than a missing entry is an error: it must not be read as "nothing there".
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "`init` is wired in a later commit")
+    )]
+    fn contains(&self, role: &str) -> Result<bool, String>;
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "`init` is wired in a later commit")
+    )]
     fn set(&self, role: &str, secret: &Secret) -> Result<(), String>;
 }
 
@@ -42,6 +52,14 @@ impl SecretStore for KeyringStore {
             .and_then(|entry| entry.get_secret())
             .map(Secret::new)
             .map_err(|error| describe(role, &error, keyring::Entry::store_status()))
+    }
+
+    fn contains(&self, role: &str) -> Result<bool, String> {
+        match keyring::Entry::new(SERVICE, role).and_then(|entry| entry.get_secret()) {
+            Ok(_) => Ok(true),
+            Err(keyring::Error::NoEntry) => Ok(false),
+            Err(error) => Err(describe(role, &error, keyring::Entry::store_status())),
+        }
     }
 
     fn set(&self, role: &str, secret: &Secret) -> Result<(), String> {
@@ -89,6 +107,10 @@ impl SecretStore for MemoryStore {
         Ok(Secret::new(key.clone()))
     }
 
+    fn contains(&self, role: &str) -> Result<bool, String> {
+        Ok(self.0.borrow().contains_key(role))
+    }
+
     fn set(&self, role: &str, secret: &Secret) -> Result<(), String> {
         let key = secret.expose().to_vec();
         self.0.borrow_mut().insert(role.to_owned(), key);
@@ -111,6 +133,17 @@ mod tests {
         assert_eq!(store.get("reviewer").unwrap().expose(), FAKE_KEY);
         let error = store.get("implementer").unwrap_err();
         assert!(error.contains("no private key"), "{error}");
+    }
+
+    #[test]
+    fn memory_store_reports_whether_a_key_is_stored() {
+        let store = MemoryStore::default();
+        assert_eq!(store.contains("reviewer"), Ok(false));
+        store
+            .set("reviewer", &Secret::new(FAKE_KEY.to_vec()))
+            .unwrap();
+        assert_eq!(store.contains("reviewer"), Ok(true));
+        assert_eq!(store.contains("implementer"), Ok(false));
     }
 
     #[test]

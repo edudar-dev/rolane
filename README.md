@@ -88,6 +88,15 @@ stored and what to do: when the key cannot be stored, delete the app and run `in
 again; when only the config write or the bot lookup fails, the key stays in the keyring
 and the error prints the `[roles.<name>]` section to add by hand.
 
+A private app can only be installed on the account that owns it, so organization
+repositories are not offered on the install page. To use the app there, open its settings
+on GitHub (Settings, Developer settings, GitHub Apps, then the app's `Advanced` page)
+and either make it public, which lets it be installed on your account and on
+organizations, or transfer it to the organization, which keeps it private but removes
+it from your personal repositories. A public app can be installed by anyone on their own
+repositories; that gives them no access to yours, but it cannot be made private again
+while another account has it installed. Then install it and check with `rolane status`.
+
 ## Repository detection
 
 Commands that take `--repo owner/repo` otherwise read the `origin` remote. `origin` must

@@ -66,7 +66,9 @@ flowchart LR
 - The manifest is private (`public = false`), subscribes to no events and sets no
   webhook, because rolane polls through the API. Its name is `rolane-<role>`; GitHub
   asks for a unique name on its confirmation page, where it can be edited. The app is
-  created under the personal account.
+  created under the personal account. A private app installs only on its owner, so using
+  it on organization repositories means making it public or transferring it, by hand on
+  GitHub.
 
 ## D6. Secret storage
 

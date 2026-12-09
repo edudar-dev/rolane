@@ -2,7 +2,7 @@
 name = "rolane"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.100.1"
 description = "Scoped SDLC role identities (GitHub Apps) for agents: inline code review, PRs and thread replies"
 license = "MIT"
 readme = "README.md"
@@ -10,3 +10,5 @@ publish = false
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+toml = "1"

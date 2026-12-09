@@ -1,0 +1,71 @@
+# rolane
+
+`rolane` is a small, forge-agnostic command-line tool that gives coding agents scoped
+SDLC role identities. Instead of every agent sharing your personal credentials, each
+role (for example `reviewer` or `implementer`) acts as its own bot account with only the
+permissions that role needs. In v0.1 a role is a GitHub App; other forges are planned.
+
+Status: scaffolding. The command surface below parses and `--help` works, but the
+handlers print "not implemented yet (planned for v0.1)" and exit non-zero.
+
+## Role model
+
+A role is a named identity configured in `~/.config/rolane/config.toml`:
+
+```toml
+[roles.reviewer]
+provider = "github"
+app_id = 123456
+slug = "myname-reviewer"
+bot_user_id = 123456789
+
+[roles.implementer]
+provider = "github"
+app_id = 234567
+slug = "myname-implementer"
+bot_user_id = 234567890
+```
+
+Private keys never live in the file. They are stored in the OS keyring under service
+`rolane` and account `<role>`. v0.1 ships presets for:
+
+- `reviewer`: submits native reviews with inline comments and resolves threads it has
+  verified. Permissions: Pull requests R/W, Contents R, Issues R.
+- `implementer`: opens PRs, comments and replies to review threads. Permissions: Pull
+  requests R/W, Issues R/W, Contents R, Checks R.
+
+Neither bot can push to `main` or merge. Commits stay human-authored and carry a
+`Co-authored-by` trailer for the implementer bot. See [docs/DESIGN.md](docs/DESIGN.md).
+
+## Planned v0.1 commands
+
+```text
+rolane init <role>                       create and install the role's GitHub App
+rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
+rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
+        [--repo o/r] [--dry-run] [--allow-unresolved] [--json]   (review body on stdin)
+rolane as <role> threads <PR> [--repo o/r] [--json]
+rolane as <role> reply <THREAD_ID> [--repo o/r] [--json]         (reply body on stdin)
+rolane as <role> co-author               print the Co-authored-by trailer line
+rolane as <role> gh <args...>            allowlisted `gh` pass-through as the role
+```
+
+Optional symlinks map onto the same commands by `argv[0]`: `rolane-<role> <cmd>` runs
+`rolane as <role> <cmd>`, and `gh-<role> <args...>` runs `rolane as <role> gh <args...>`.
+
+## Build and test
+
+Requires a stable Rust toolchain (1.85 or newer).
+
+```bash
+cargo build
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+cargo run -- --help
+cargo run -- as reviewer --help
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

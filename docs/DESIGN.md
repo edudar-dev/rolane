@@ -1,0 +1,120 @@
+# rolane design
+
+Settled decisions for v0.1, plus the backlog. Cite decisions by ID.
+
+`rolane` is a Rust CLI that lets agents act as scoped SDLC roles (starting with GitHub
+Apps for `reviewer` and `implementer`) instead of sharing a person's credentials.
+
+```mermaid
+flowchart LR
+    subgraph Local["Local machine"]
+        Cfg["~/.config/rolane/config.toml"]
+        KR["OS keyring"]
+        Bin["rolane"]
+    end
+    Agents["Harnesses: reviewer, implementer"] -->|"rolane as role cmd"| Bin
+    Cfg --> Bin
+    KR -.->|"PEM -> in-memory JWT -> installation lookup -> 1h repo token"| Bin
+    Bin -->|"REST reviews + GraphQL reviewThreads"| GH["GitHub API"]
+```
+
+## D1. Name, repository and CLI shape
+
+- The tool is `rolane`, a standalone Rust binary installed as `rolane` on `PATH`.
+- One binary with role-scoped subcommands: `rolane as <role> <cmd>` and
+  `rolane init <role>`, plus `rolane status`.
+- Optional `argv[0]` symlinks: `rolane-<role> <cmd>` is `rolane as <role> <cmd>`, and
+  `gh-<role> <args...>` is `rolane as <role> gh <args...>`. Directories and a Windows
+  `.exe` suffix are ignored; plain `rolane` has no role.
+- Role commands: `submit-review`, `threads`, `reply`, `co-author`, `gh`.
+
+## D2. Role and provider model
+
+- Roles are arbitrary names in `~/.config/rolane/config.toml`, each with
+  `provider = "github"` in v0.1 plus `app_id`, `slug` and `bot_user_id`.
+- `init` ships `reviewer` and `implementer` presets. `planner`, `writer` and `releaser`
+  presets wait until the roles have been exercised.
+
+## D3. Installation routing
+
+- The installation is found per request with `GET /repos/{owner}/{repo}/installation`
+  using an App JWT. No `installation_id` is stored, so it works across personal accounts
+  and organizations.
+- A `404` from this call unambiguously means "not installed" and triggers the
+  external-repo fallback (D11).
+
+## D4. Git and pull request ownership
+
+- `implementer` owns PRs, comments and thread replies through `rolane`.
+- Commits stay human-authored with a `Co-authored-by: <implementer-bot>` trailer
+  (printed by `co-author`). `git push` keeps using the existing SSH key.
+
+## D5. App permissions
+
+- `reviewer`: Pull requests R/W, Contents R, Issues R.
+- `implementer`: Pull requests R/W, Issues R/W, Contents R, Checks R.
+- Neither bot can push to `main` or merge.
+
+## D6. Secret storage
+
+- Private keys live only in the OS keyring (the Rust `keyring` crate: Security.framework
+  on macOS, Secret Service on Linux, Credential Manager on Windows), service `rolane`,
+  account `<role>`. The `.pem` is never written to disk during `init`.
+- Binary-level keyring ACLs mean a locally rebuilt ad-hoc binary must be approved once:
+  run `rolane status` after rebuilding on macOS.
+
+## D7. Pass-through CLI
+
+- `rolane as <role> gh <args...>` runs the allowlisted provider CLI (`gh` when
+  `provider = "github"`) with the role's token injected as `GH_TOKEN`.
+- There is no generic `exec`, so an agent cannot make `rolane` print or export a raw
+  token.
+
+## D8. Thread resolution and the `APPROVE` guardrail
+
+- `implementer` replies inline (`Fixed in <sha>.`) and leaves threads open.
+- `reviewer` verifies fixes on re-review and passes `resolve_thread_ids` to
+  `submit-review`; threads are resolved only after the review POST succeeds.
+- `submit-review --event APPROVE` fails, listing any pre-existing unresolved threads
+  authored by the current role, unless they are in `resolve_thread_ids` or
+  `--allow-unresolved` is passed. New non-blocking P3 inline comments in the same
+  `APPROVE` review are allowed.
+
+## D9. Verdict policy and inline comments
+
+- Blocking findings (for example P0, P1, P2 per the repository's `AGENTS.md`) mean
+  `REQUEST_CHANGES`. Non-blocking polish (P3) still allows `APPROVE` with inline notes.
+- Comments outside a diff hunk are folded into the top-level review body with a
+  `path:line` citation, and inline versus folded counts are printed, so GitHub `422`
+  responses do not occur.
+- Small exact fixes should use ```` ```suggestion ```` blocks.
+
+## D10. Output format
+
+- Default output is compact, clearly labeled plain text (`thread_id:`, `review_url:`,
+  and similar).
+- `--json` is available on `threads`, `submit-review`, `reply` and `status`.
+- `co-author` prints the exact trailer line.
+
+## D11. Uninstalled repositories
+
+- Fall back to normal `gh` authentication, with a clear notice, only when the
+  installation lookup returns `404`. Config, keyring, `401` and network errors never
+  fall back; they fail loudly.
+- On self-authored PRs in external repositories, `APPROVE` and `REQUEST_CHANGES` are
+  downgraded to a `COMMENT` review (inline comments preserved) or a flat comment.
+
+## D12. v0.1 scope
+
+- Core Rust CLI, unit tests, `README.md`, this file, `AGENTS.md` and basic CI
+  (`cargo fmt --check`, `cargo clippy`, `cargo test` on Linux, macOS and Windows).
+- Multi-channel release packaging is deferred until after dogfooding on real PRs.
+- The scaffolding commit parses the full command surface; handlers print "not
+  implemented yet (planned for v0.1)" and exit non-zero until they are built.
+
+## Backlog (v0.2 and later)
+
+- Additional role presets: `planner`, `writer`, `releaser`.
+- Other providers: GitLab and Forgejo.
+- Multi-channel release packaging (GitHub Releases with checksums, npm, PyPI, Homebrew,
+  installer scripts) after real-PR dogfooding.

@@ -13,6 +13,8 @@ mod guard;
 mod input;
 mod submit;
 
+pub(crate) use submit::{Plan, Submission};
+
 use crate::cli::ReviewEvent;
 use crate::diff::Comment;
 use crate::forge::ReviewThread;
@@ -49,7 +51,7 @@ pub(crate) trait PullRequestReviews {
 }
 
 /// The name GitHub's REST API knows an event by.
-fn event_name(event: ReviewEvent) -> &'static str {
+pub(crate) fn event_name(event: ReviewEvent) -> &'static str {
     match event {
         ReviewEvent::Approve => "APPROVE",
         ReviewEvent::RequestChanges => "REQUEST_CHANGES",

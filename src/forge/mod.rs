@@ -6,6 +6,7 @@ mod gh_reviews;
 mod github;
 mod http;
 mod installed;
+mod registration;
 mod review_wire;
 mod threads;
 
@@ -46,6 +47,10 @@ pub(crate) enum Access {
 }
 
 pub(crate) use gh_reviews::GhApi;
+pub(crate) use registration::{AppRegistry, app_registry};
+// Only fakes of `AppRegistry` build one.
+#[cfg(test)]
+pub(crate) use registration::NewApp;
 pub(crate) use threads::{PostedReply, ReviewThread};
 
 /// Review threads on pull requests, as the bearer of an installation token.

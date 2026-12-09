@@ -36,7 +36,7 @@ impl<H: Http> InstalledReviews<H> {
         self.http.send(&Request {
             method,
             path,
-            bearer: &self.token,
+            bearer: Some(&self.token),
         })
     }
 
@@ -111,7 +111,7 @@ mod tests {
                 Method::GetDiff => format!("GET-DIFF {}", request.path),
                 Method::Post(body) => format!("POST {} {body}", request.path),
             };
-            let bearer = request.bearer.expose().to_owned();
+            let bearer = request.bearer.expect("a bearer").expose().to_owned();
             self.sent.borrow_mut().push((line, bearer));
             let (status, body) = self.replies.borrow_mut().pop_front().expect("a reply")?;
             Ok(Response {

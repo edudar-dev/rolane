@@ -28,7 +28,8 @@ pub(super) struct Request<'a> {
     pub(super) method: Method,
     /// Relative to the API root, without a leading slash.
     pub(super) path: &'a str,
-    pub(super) bearer: &'a Token,
+    /// `None` for the few calls that GitHub answers without authentication.
+    pub(super) bearer: Option<&'a Token>,
 }
 
 pub(super) struct Response {
@@ -77,20 +78,25 @@ impl Http for UreqHttp {
 fn wire_request(request: &Request) -> Result<http::Request<Option<String>>, String> {
     // The error leaves the value out, so the token cannot show up in it.
     let invalid = |error: &dyn std::fmt::Display| format!("cannot build the request: {error}");
-    let mut authorization =
-        http::HeaderValue::from_str(&format!("Bearer {}", request.bearer.expose()))
-            .map_err(|error| invalid(&error))?;
-    authorization.set_sensitive(true);
     let accept = match request.method {
         Method::GetDiff => ACCEPT_DIFF,
         Method::Get | Method::Post(_) => ACCEPT,
     };
     let builder = http::Request::builder()
         .uri(format!("{API_ROOT}{}", request.path))
-        .header(http::header::AUTHORIZATION, authorization)
         .header(http::header::ACCEPT, accept)
         .header(http::header::USER_AGENT, USER_AGENT)
         .header("X-GitHub-Api-Version", API_VERSION);
+    let builder = match request.bearer {
+        Some(bearer) => {
+            let mut authorization =
+                http::HeaderValue::from_str(&format!("Bearer {}", bearer.expose()))
+                    .map_err(|error| invalid(&error))?;
+            authorization.set_sensitive(true);
+            builder.header(http::header::AUTHORIZATION, authorization)
+        }
+        None => builder,
+    };
     let (builder, body) = match &request.method {
         Method::Get | Method::GetDiff => (builder.method(http::Method::GET), None),
         Method::Post(body) => (
@@ -114,7 +120,7 @@ mod tests {
         let request = Request {
             method,
             path,
-            bearer: &bearer,
+            bearer: Some(&bearer),
         };
         wire_request(&request).expect("builds")
     }
@@ -133,6 +139,17 @@ mod tests {
         assert_eq!(header("x-github-api-version"), "2022-11-28");
         assert!(header("user-agent").starts_with("rolane/"));
         assert!(request.body().is_none());
+    }
+
+    #[test]
+    fn a_request_without_a_bearer_carries_no_authorization() {
+        let request = wire_request(&Request {
+            method: Method::Get,
+            path: "users/my-app%5Bbot%5D",
+            bearer: None,
+        })
+        .expect("builds");
+        assert!(!request.headers().contains_key("authorization"));
     }
 
     #[test]

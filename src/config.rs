@@ -54,7 +54,6 @@ impl Config {
         toml::from_str(&text).map_err(|error| format!("invalid {}: {error}", path.display()))
     }
 
-    #[cfg_attr(not(test), expect(dead_code, reason = "`init` saves config in #8"))]
     pub(crate) fn save(&self, path: &Path) -> Result<(), String> {
         let text =
             toml::to_string(self).map_err(|error| format!("cannot encode config: {error}"))?;
@@ -97,7 +96,6 @@ impl Config {
         })
     }
 
-    #[cfg_attr(not(test), expect(dead_code, reason = "`init` adds roles in #8"))]
     pub(crate) fn set_role(&mut self, name: &str, role: &Role) -> Result<(), String> {
         let table = toml::Table::try_from(role)
             .map_err(|error| format!("cannot encode role `{name}`: {error}"))?;

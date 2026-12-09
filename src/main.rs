@@ -5,6 +5,7 @@ mod config;
 mod diff;
 mod forge;
 mod gh;
+mod init;
 mod input;
 mod output;
 mod review;
@@ -14,7 +15,9 @@ mod status;
 use std::ffi::OsString;
 use std::process::ExitCode;
 
-use cli::{Cli, Command, ReplyArgs, RoleCommand, StatusArgs, SubmitReviewArgs, ThreadsArgs};
+use cli::{
+    Cli, Command, InitArgs, ReplyArgs, RoleCommand, StatusArgs, SubmitReviewArgs, ThreadsArgs,
+};
 use config::{Config, DetectedRepo, Repo, detect_repo};
 use forge::{Access, Forge, ReviewThreads, Token};
 
@@ -30,20 +33,33 @@ fn main() -> ExitCode {
 }
 
 fn run(command: &Command) -> Result<ExitCode, String> {
-    let name = match command {
-        Command::Init(_) => "init",
-        Command::Status(args) => return status(args),
+    match command {
+        Command::Init(args) => init(args),
+        Command::Status(args) => status(args),
         Command::As(args) => match &args.command {
-            RoleCommand::SubmitReview(submit_args) => {
-                return submit_review(&args.role, submit_args);
-            }
-            RoleCommand::Threads(threads_args) => return threads(&args.role, threads_args),
-            RoleCommand::Reply(reply_args) => return reply(&args.role, reply_args),
-            RoleCommand::CoAuthor => return co_author(&args.role).map(|()| ExitCode::SUCCESS),
-            RoleCommand::Gh(gh_args) => return gh(&args.role, &gh_args.args),
+            RoleCommand::SubmitReview(submit_args) => submit_review(&args.role, submit_args),
+            RoleCommand::Threads(threads_args) => threads(&args.role, threads_args),
+            RoleCommand::Reply(reply_args) => reply(&args.role, reply_args),
+            RoleCommand::CoAuthor => co_author(&args.role).map(|()| ExitCode::SUCCESS),
+            RoleCommand::Gh(gh_args) => gh(&args.role, &gh_args.args),
         },
+    }
+}
+
+/// Creates the role's GitHub App in the browser and records the role (D2, D5, D6).
+fn init(args: &InitArgs) -> Result<ExitCode, String> {
+    let path = config::default_path()?;
+    let environment = init::Environment {
+        config_path: &path,
+        keys: &secrets::KeyringStore,
+        registry: &forge::app_registry(),
+        browser: &init::SystemBrowser,
+        wait: init::CONFIRMATION_TIMEOUT,
     };
-    Err(not_implemented(name))
+    // Notices go to standard error, so standard output is only the result.
+    let role = init::init_role(&args.role, &environment, &mut std::io::stderr())?;
+    println!("{}", output::init_text(&args.role, &role, &path).trim_end());
+    Ok(ExitCode::SUCCESS)
 }
 
 fn co_author(role: &str) -> Result<(), String> {
@@ -201,8 +217,4 @@ fn status(args: &StatusArgs) -> Result<ExitCode, String> {
     } else {
         ExitCode::SUCCESS
     })
-}
-
-fn not_implemented(command: &str) -> String {
-    format!("`{command}` is not implemented yet (planned for v0.1)")
 }

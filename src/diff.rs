@@ -188,8 +188,48 @@ fn header_path(name: &str, prefix: &str) -> Result<Option<String>, &'static str>
     if name == NO_PATH {
         return Ok(None);
     }
+    let name = match name.strip_prefix('"') {
+        Some(quoted) => quoted
+            .strip_suffix('"')
+            .and_then(unquote)
+            .ok_or("bad quoted path")?,
+        None => name.to_owned(),
+    };
     let path = name.strip_prefix(prefix).ok_or("path lacks a/ or b/")?;
     Ok(Some(path.to_owned()))
+}
+
+/// Reverses git's C-style quoting, where `core.quotePath` writes non-ASCII bytes as
+/// three-digit octal escapes.
+fn unquote(quoted: &str) -> Option<String> {
+    let mut input = quoted.bytes();
+    let mut bytes = Vec::with_capacity(quoted.len());
+    while let Some(byte) = input.next() {
+        if byte != b'\\' {
+            bytes.push(byte);
+            continue;
+        }
+        bytes.push(match input.next()? {
+            b'a' => 0x07,
+            b'b' => 0x08,
+            b't' => b'\t',
+            b'n' => b'\n',
+            b'v' => 0x0b,
+            b'f' => 0x0c,
+            b'r' => b'\r',
+            literal @ (b'"' | b'\\') => literal,
+            high @ b'0'..=b'3' => {
+                let mut value = high - b'0';
+                for _ in 0..2 {
+                    let digit = input.next().filter(|d| (b'0'..=b'7').contains(d))?;
+                    value = value * 8 + (digit - b'0');
+                }
+                value
+            }
+            _ => return None,
+        });
+    }
+    String::from_utf8(bytes).ok()
 }
 
 #[cfg(test)]
@@ -229,6 +269,47 @@ mod tests {
                  rename to new\nindex 1..2 100644\n--- a/old\n+++ b/new\n@@ -1 +1 @@\n-a\n+b\n",
                 "new",
                 &[(1..2, 1..2)],
+            ),
+            (
+                "content that looks like headers",
+                "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1,2 @@\n--- a/g\n\
+                 -@@ -9 +9 @@\n+++ b/g\n+diff --git a/g b/g\n",
+                "f",
+                &[(1..3, 1..3)],
+            ),
+            (
+                "no newline at end of file",
+                "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1 +1 @@\n-a\n\
+                 \\ No newline at end of file\n+b\n\\ No newline at end of file\n",
+                "f",
+                &[(1..2, 1..2)],
+            ),
+            (
+                "CRLF content",
+                "diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1,2 +1,2 @@\n \r\n-a\r\n+b\r\n",
+                "f",
+                &[(1..3, 1..3)],
+            ),
+            (
+                "type change: two entries for one path",
+                "diff --git a/f b/f\ndeleted file mode 100644\n--- a/f\n+++ /dev/null\n\
+                 @@ -1 +0,0 @@\n-a\ndiff --git a/f b/f\nnew file mode 120000\n\
+                 --- /dev/null\n+++ b/f\n@@ -0,0 +1 @@\n+g\n",
+                "f",
+                &[(1..2, 0..0), (0..0, 1..2)],
+            ),
+            (
+                "path with spaces",
+                "diff --git a/a b b/a b\n--- a/a b\t\n+++ b/a b\t\n@@ -1 +1 @@\n-a\n+b\n",
+                "a b",
+                &[(1..2, 1..2)],
+            ),
+            (
+                "quoted path",
+                "diff --git \"a/caf\\303\\251 \\\"x\\\"\\t\\\\\" \"b/caf\\303\\251\"\n\
+                 --- \"a/caf\\303\\251 \\\"x\\\"\\t\\\\\"\t\n+++ /dev/null\n@@ -1 +0,0 @@\n-a\n",
+                "café \"x\"\t\\",
+                &[(1..2, 0..0)],
             ),
         ];
         for (name, text, path, expected) in cases {
@@ -273,6 +354,36 @@ mod tests {
         for (name, text) in cases {
             let diff = Diff::parse(text).expect(name);
             assert!(diff.hunks_by_path.is_empty(), "{name}");
+        }
+    }
+
+    #[test]
+    fn rejects_malformed_input_with_the_line_number() {
+        const FILE: &str = "diff --git a/f b/f\n--- a/f\n+++ b/f\n";
+        let cases = [
+            ("not a diff", "{\"message\":\"Not Found\"}".to_owned(), 1),
+            ("unknown header", "diff --git a/f b/f\nwhat\n".to_owned(), 2),
+            ("missing +++", "diff --git a/f b/f\n--- a/f\n".to_owned(), 2),
+            ("no hunks after paths", FILE.to_owned(), 3),
+            ("bad hunk header", format!("{FILE}@@ -x +1 @@\n"), 4),
+            ("truncated hunk", format!("{FILE}@@ -1,2 +1,2 @@\n a\n"), 5),
+            ("short count", format!("{FILE}@@ -1 +1 @@\n a\n+b\n"), 6),
+            ("overrun side", format!("{FILE}@@ -1,2 +1 @@\n+a\n+b\n"), 6),
+            ("stray body line", format!("{FILE}@@ -1 +1 @@\nxa\n"), 5),
+            (
+                "no a/ prefix",
+                "diff --git f f\n--- f\n+++ f\n".to_owned(),
+                3,
+            ),
+            (
+                "bad escape",
+                "diff --git a/f b/f\n--- \"a/\\q\"\n+++ /dev/null\n".to_owned(),
+                3,
+            ),
+        ];
+        for (name, text, line) in cases {
+            let error = Diff::parse(&text).expect_err(name);
+            assert_eq!(error.line, line, "{name}: {error}");
         }
     }
 }

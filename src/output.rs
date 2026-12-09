@@ -4,7 +4,9 @@ use std::fmt;
 
 use serde::Serialize;
 
+use crate::diff::{Comment, Side};
 use crate::forge::{PostedReply, ReviewThread};
+use crate::review::{Plan, Submission, event_name};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -180,6 +182,129 @@ pub(crate) fn reply_json(thread_id: &str, reply: &PostedReply) -> Result<String,
     to_json(&serde_json::json!({ "thread_id": thread_id, "comment_id": comment_id, "url": url }))
 }
 
+/// The event, with what was asked for when a downgrade changed it (D11).
+fn event_line(plan: &Plan) -> String {
+    let event = event_name(plan.event);
+    if plan.event == plan.requested_event {
+        return format!("event: {event}\n");
+    }
+    format!(
+        "event: {event} (requested {})\n",
+        event_name(plan.requested_event)
+    )
+}
+
+fn notice_lines(plan: &Plan) -> String {
+    plan.notices
+        .iter()
+        .map(|notice| format!("notice: {notice}\n"))
+        .collect()
+}
+
+fn indented(text: &str) -> String {
+    text.trim_end().replace('\n', "\n  ")
+}
+
+fn comment_location(comment: &Comment) -> String {
+    let Comment { path, line, .. } = comment;
+    let lines = match comment.start_line {
+        Some(start) => format!("{start}-{line}"),
+        None => line.to_string(),
+    };
+    let version = match comment.side {
+        Side::Left => " (old file)",
+        Side::Right => "",
+    };
+    format!("{path}:{lines}{version}")
+}
+
+/// What was posted, or with a dry run what would be. A multi-line body continues on
+/// indented lines, so no line inside it starts with a label.
+pub(crate) fn submission_text(submission: &Submission) -> String {
+    match submission {
+        Submission::Posted { plan, review_url } => format!(
+            "review_url: {review_url}\n{}{}inline: {}\nfolded: {}\nresolved: {}\n",
+            event_line(plan),
+            notice_lines(plan),
+            plan.inline.len(),
+            plan.folded_count,
+            plan.resolve_thread_ids.len()
+        ),
+        Submission::Planned(plan) => {
+            let ids = plan.resolve_thread_ids.join(" ");
+            let mut text = format!(
+                "dry_run: true\npr: {}\nhead: {}\n{}{}inline: {}\nfolded: {}\nwould_resolve: {}\n",
+                plan.pr,
+                plan.head_sha,
+                event_line(plan),
+                notice_lines(plan),
+                plan.inline.len(),
+                plan.folded_count,
+                if ids.is_empty() { "none" } else { &ids }
+            );
+            for comment in &plan.inline {
+                let location = comment_location(comment);
+                text.push_str(&format!(
+                    "comment: {location}\n  {}\n",
+                    indented(&comment.body)
+                ));
+            }
+            let body = if plan.body.trim().is_empty() {
+                "(empty)"
+            } else {
+                &plan.body
+            };
+            text.push_str(&format!("body: {}\n", indented(body)));
+            text
+        }
+    }
+}
+
+pub(crate) fn submission_json(submission: &Submission) -> Result<String, String> {
+    let (plan, review_url) = match submission {
+        Submission::Posted { plan, review_url } => (plan, Some(review_url)),
+        Submission::Planned(plan) => (plan, None),
+    };
+    let mut value = serde_json::json!({
+        "pr": plan.pr,
+        "head": plan.head_sha,
+        "event": event_name(plan.event),
+        "requested_event": event_name(plan.requested_event),
+        "downgraded": plan.event != plan.requested_event,
+        "inline": plan.inline.len(),
+        "folded": plan.folded_count,
+        "notices": plan.notices,
+    });
+    let fields = value.as_object_mut().ok_or("cannot encode JSON")?;
+    match review_url {
+        Some(url) => {
+            fields.insert("review_url".into(), url.as_str().into());
+            fields.insert("resolved".into(), plan.resolve_thread_ids.clone().into());
+        }
+        None => {
+            let comments: Vec<_> = plan.inline.iter().map(comment_json).collect();
+            fields.insert("dry_run".into(), true.into());
+            fields.insert("body".into(), plan.body.as_str().into());
+            fields.insert("comments".into(), comments.into());
+            fields.insert(
+                "would_resolve".into(),
+                plan.resolve_thread_ids.clone().into(),
+            );
+        }
+    }
+    to_json(&value)
+}
+
+fn comment_json(comment: &Comment) -> serde_json::Value {
+    serde_json::json!({
+        "path": comment.path,
+        "side": match comment.side { Side::Left => "LEFT", Side::Right => "RIGHT" },
+        "start_line": comment.start_line,
+        "line": comment.line,
+        "body": comment.body,
+    })
+}
+
 fn to_json(value: &serde_json::Value) -> Result<String, String> {
     serde_json::to_string(value).map_err(|error| format!("cannot encode JSON: {error}"))
 }
@@ -187,6 +312,7 @@ fn to_json(value: &serde_json::Value) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::cli::ReviewEvent;
 
     fn healthy() -> RoleStatus {
         RoleStatus {
@@ -292,6 +418,7 @@ mod tests {
             original_line: Some(12),
             is_outdated: false,
             author: Some("octocat".into()),
+            opened_by: Some("octocat".into()),
             comment_url: "https://example.test/pull/1#discussion_r1".into(),
             comment_body: "Please rename this.\n\nIt shadows the module.\n".into(),
         }
@@ -381,5 +508,128 @@ mod tests {
         assert_eq!(value["thread_id"], "PRRT_example1");
         assert_eq!(value["comment_id"], "PRRC_example");
         assert_eq!(value["url"], "https://example.test/pull/1#discussion_r2");
+    }
+
+    fn plan() -> Plan {
+        Plan {
+            pr: 7,
+            head_sha: "0123456789abcdef0123456789abcdef01234567".into(),
+            requested_event: ReviewEvent::Approve,
+            event: ReviewEvent::Approve,
+            body: "Summary.\n\n`f:40`\n\nnote".into(),
+            inline: vec![
+                Comment {
+                    path: "f".into(),
+                    side: Side::Right,
+                    start_line: None,
+                    line: 2,
+                    body: "P3: nit.".into(),
+                },
+                Comment {
+                    path: "g".into(),
+                    side: Side::Left,
+                    start_line: Some(4),
+                    line: 6,
+                    body: "Why?".into(),
+                },
+            ],
+            folded_count: 1,
+            resolve_thread_ids: vec!["PRRT_a".into(), "PRRT_b".into()],
+            notices: Vec::new(),
+        }
+    }
+
+    fn posted(plan: Plan) -> Submission {
+        Submission::Posted {
+            plan,
+            review_url: "https://example.test/pull/7#pullrequestreview-1".into(),
+        }
+    }
+
+    fn json(submission: &Submission) -> serde_json::Value {
+        serde_json::from_str(&submission_json(submission).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn posted_review_text_gives_the_url_and_the_counts() {
+        assert_eq!(
+            submission_text(&posted(plan())),
+            "review_url: https://example.test/pull/7#pullrequestreview-1\nevent: APPROVE\n\
+             inline: 2\nfolded: 1\nresolved: 2\n"
+        );
+    }
+
+    #[test]
+    fn a_downgrade_is_visible_in_text_and_json() {
+        let downgraded = Plan {
+            event: ReviewEvent::Comment,
+            notices: vec!["this is bot's own pull request".into()],
+            ..plan()
+        };
+        let text = submission_text(&posted(downgraded.clone()));
+        assert!(
+            text.contains("event: COMMENT (requested APPROVE)\n"),
+            "{text}"
+        );
+        assert!(
+            text.contains("notice: this is bot's own pull request\n"),
+            "{text}"
+        );
+        let value = json(&posted(downgraded));
+        assert_eq!(value["event"], "COMMENT");
+        assert_eq!(value["requested_event"], "APPROVE");
+        assert_eq!(value["downgraded"], true);
+        assert_eq!(value["notices"][0], "this is bot's own pull request");
+        assert_eq!(json(&posted(plan()))["downgraded"], false);
+    }
+
+    #[test]
+    fn posted_review_json_carries_the_same_facts() {
+        let value = json(&posted(plan()));
+        assert_eq!(
+            value["review_url"],
+            "https://example.test/pull/7#pullrequestreview-1"
+        );
+        assert_eq!(
+            (&value["inline"], &value["folded"], &value["resolved"]),
+            (
+                &serde_json::json!(2),
+                &serde_json::json!(1),
+                &serde_json::json!(["PRRT_a", "PRRT_b"])
+            )
+        );
+        assert!(value.get("dry_run").is_none());
+    }
+
+    #[test]
+    fn dry_run_text_shows_everything_that_would_be_posted() {
+        let text = submission_text(&Submission::Planned(plan()));
+        assert_eq!(
+            text,
+            "dry_run: true\npr: 7\nhead: 0123456789abcdef0123456789abcdef01234567\n\
+             event: APPROVE\ninline: 2\nfolded: 1\nwould_resolve: PRRT_a PRRT_b\n\
+             comment: f:2\n  P3: nit.\n\
+             comment: g:4-6 (old file)\n  Why?\n\
+             body: Summary.\n  \n  `f:40`\n  \n  note\n"
+        );
+    }
+
+    #[test]
+    fn dry_run_json_carries_the_review_content() {
+        let value = json(&Submission::Planned(plan()));
+        assert_eq!(value["dry_run"], true);
+        assert_eq!(value["body"], "Summary.\n\n`f:40`\n\nnote");
+        assert_eq!(
+            value["would_resolve"],
+            serde_json::json!(["PRRT_a", "PRRT_b"])
+        );
+        assert_eq!(
+            value["comments"][1],
+            serde_json::json!({
+                "path": "g", "side": "LEFT", "start_line": 4, "line": 6, "body": "Why?"
+            })
+        );
+        assert_eq!(value["comments"][0]["start_line"], serde_json::Value::Null);
+        assert!(value.get("review_url").is_none());
     }
 }

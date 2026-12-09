@@ -62,7 +62,7 @@ pub struct AsArgs {
 
 #[derive(Debug, Subcommand)]
 pub enum RoleCommand {
-    /// Submit a pull request review; the JSON or text body is read from stdin.
+    /// Submit a pull request review; the review, as JSON, is read from stdin.
     SubmitReview(SubmitReviewArgs),
     /// List review threads on a pull request.
     Threads(ThreadsArgs),

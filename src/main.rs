@@ -104,6 +104,7 @@ fn act_as_installed_role(
 
 /// Runs `gh` as the role, on the repository `origin` points at (D7, D11).
 fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
+    gh::refuse_repo_flag(args)?;
     let path = config::default_path()?;
     let role = Config::load(&path)?
         .role(role_name)
@@ -114,7 +115,7 @@ fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
     if matches!(access, Access::NotInstalled) {
         eprintln!("rolane: {}", gh::fallback_notice(role_name, &repo));
     }
-    gh::run(gh::command(&access, args))
+    gh::run(gh::command(&access, &repo, args))
 }
 
 /// Prints the report, and fails when any role has an error (D11).

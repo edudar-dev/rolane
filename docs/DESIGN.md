@@ -74,12 +74,18 @@ flowchart LR
 
 - `rolane as <role> gh <args...>` runs the allowlisted provider CLI (`gh` when
   `provider = "github"`) with the role's token injected as `GH_TOKEN`.
-- The token is set in the child's environment only, with `GH_HOST` pinned to
+- The token is set in the child's environment only. For that run `GH_HOST` is pinned to
   `github.com` and `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`
-  removed, so nothing inherited can override it or receive it. The repository comes
-  from `origin`; `gh` gets no `--repo`.
-- There is no generic `exec`, so an agent cannot make `rolane` print or export a raw
-  token.
+  are removed, so those inherited variables cannot override the token or redirect it.
+- The repository is the one resolved from `origin`, whose installation was checked.
+  `GH_REPO` is set to it for both the installed and the fallback run, replacing any
+  inherited value, and `-R`, `--repo`, `--repo=<v>` and `-R<v>` before a `--` are refused
+  before any config, keyring or network access. A value that merely looks like the flag
+  is refused too. Cluster flags such as `-vR`, `gh repo set-default` and other
+  subcommands are not otherwise restricted: this is not a sandbox, and `gh` can still
+  display or use what its own commands expose.
+- There is no generic `exec`: the program is always `gh`, and rolane itself never prints
+  or exports a token.
 
 ## D8. Thread resolution and the `APPROVE` guardrail
 

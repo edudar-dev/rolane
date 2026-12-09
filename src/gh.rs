@@ -10,6 +10,7 @@ use crate::forge::Access;
 /// The only program ever run; there is no generic exec (D7).
 const PROGRAM: &str = "gh";
 const TOKEN_VAR: &str = "GH_TOKEN";
+const REPO_VAR: &str = "GH_REPO";
 const HOST_VAR: &str = "GH_HOST";
 /// The host the role's token is valid for.
 const GITHUB_HOST: &str = "github.com";
@@ -22,11 +23,14 @@ const OTHER_TOKEN_VARS: [&str; 3] = [
 /// Exit status for a `gh` that was ended by a signal or reported no usable code.
 const FAILURE_STATUS: u8 = 1;
 
-/// The `gh` command for `access`. The token goes only into the child's environment, and
-/// the host is pinned so it cannot be sent to another one.
-pub(crate) fn command(access: &Access, args: &[OsString]) -> Command {
+/// The `gh` command for `access`, aimed at `repo`, the repository that was checked,
+/// whatever `GH_REPO` was inherited. The token goes only into the child's environment,
+/// and the host is pinned so it cannot be sent to another one.
+pub(crate) fn command(access: &Access, repo: &Repo, args: &[OsString]) -> Command {
     let mut command = Command::new(PROGRAM);
-    command.args(args);
+    command
+        .args(args)
+        .env(REPO_VAR, format!("{}/{}", repo.owner, repo.name));
     if let Access::Installed(token) = access {
         for variable in OTHER_TOKEN_VARS {
             command.env_remove(variable);
@@ -36,6 +40,25 @@ pub(crate) fn command(access: &Access, args: &[OsString]) -> Command {
             .env(TOKEN_VAR, token.expose());
     }
     command
+}
+
+/// Refuses `gh`'s own repository flags, which would point it away from the repository
+/// whose installation was checked. Scanning stops at `--`, after which `gh` takes
+/// everything as positional. A value that merely looks like the flag, such as a title
+/// of `-R`, is refused too: the check is deliberately simple.
+pub(crate) fn refuse_repo_flag(args: &[OsString]) -> Result<(), String> {
+    let is_repo_flag = |arg: &OsString| {
+        let bytes = arg.as_encoded_bytes();
+        bytes == b"--repo" || bytes.starts_with(b"--repo=") || bytes.starts_with(b"-R")
+    };
+    if args.iter().take_while(|arg| *arg != "--").any(is_repo_flag) {
+        return Err(
+            "rolane runs gh on the repository of `origin`, so `-R` and `--repo` are not \
+             accepted; run it from a clone of that repository"
+                .to_owned(),
+        );
+    }
+    Ok(())
 }
 
 /// Said before running `gh` with the caller's own authentication (D11).
@@ -76,6 +99,13 @@ mod tests {
         args.iter().map(OsString::from).collect()
     }
 
+    fn widget() -> Repo {
+        Repo {
+            owner: "my-org".into(),
+            name: "widget".into(),
+        }
+    }
+
     fn installed() -> Access {
         Access::Installed(Token::new(FAKE_TOKEN.into()))
     }
@@ -93,14 +123,14 @@ mod tests {
     #[test]
     fn runs_gh_with_the_arguments_unchanged() {
         let given = args(&["pr", "create", "--title", "-x", "--help"]);
-        let command = command(&installed(), &given);
+        let command = command(&installed(), &widget(), &given);
         assert_eq!(command.get_program(), "gh");
         assert_eq!(command.get_args().collect::<Vec<_>>(), given);
     }
 
     #[test]
     fn installed_role_gets_its_token_in_the_child_environment_only() {
-        let command = command(&installed(), &args(&["pr", "list"]));
+        let command = command(&installed(), &widget(), &args(&["pr", "list"]));
         assert_eq!(
             env(&command, "GH_TOKEN"),
             Some(Some(OsStr::new(FAKE_TOKEN)))
@@ -114,7 +144,7 @@ mod tests {
 
     #[test]
     fn installed_role_clears_other_credentials_gh_would_use() {
-        let command = command(&installed(), &[]);
+        let command = command(&installed(), &widget(), &[]);
         for variable in [
             "GITHUB_TOKEN",
             "GH_ENTERPRISE_TOKEN",
@@ -125,9 +155,48 @@ mod tests {
     }
 
     #[test]
-    fn uninstalled_role_leaves_the_environment_alone() {
-        let command = command(&Access::NotInstalled, &args(&["pr", "list"]));
-        assert!(envs(&command).is_empty());
+    fn uninstalled_role_changes_only_the_repository() {
+        let command = command(&Access::NotInstalled, &widget(), &args(&["pr", "list"]));
+        assert_eq!(
+            envs(&command),
+            [(OsStr::new("GH_REPO"), Some(OsStr::new("my-org/widget")))]
+        );
+    }
+
+    #[test]
+    fn both_accesses_pin_the_repository_over_an_inherited_one() {
+        for access in [installed(), Access::NotInstalled] {
+            let command = command(&access, &widget(), &[]);
+            let pinned = Some(Some(OsStr::new("my-org/widget")));
+            assert_eq!(env(&command, "GH_REPO"), pinned);
+        }
+    }
+
+    #[test]
+    fn repository_flags_are_refused_before_a_double_dash() {
+        for flags in [
+            &["pr", "list", "-R", "a/b"][..],
+            &["pr", "list", "--repo", "a/b"],
+            &["pr", "list", "--repo=a/b"],
+            &["pr", "list", "-Ra/b"],
+            &["-R"],
+        ] {
+            let error = refuse_repo_flag(&args(flags)).unwrap_err();
+            assert!(error.contains("origin"), "{flags:?}: {error}");
+        }
+    }
+
+    #[test]
+    fn other_arguments_are_allowed() {
+        for allowed in [
+            &["pr", "list", "--state", "open"][..],
+            &["repo", "view", "a/b"],
+            &["pr", "list", "--", "-R", "a/b"],
+            &["api", "repos/a/b", "--jq", ".repository"],
+            &["-r", "--reporter"],
+        ] {
+            assert_eq!(refuse_repo_flag(&args(allowed)), Ok(()), "{allowed:?}");
+        }
     }
 
     #[test]

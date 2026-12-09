@@ -47,6 +47,10 @@ pub(crate) enum Access {
 }
 
 pub(crate) use gh_reviews::GhApi;
+pub(crate) use registration::AppRegistry;
+// Only fakes of `AppRegistry` build one.
+#[cfg(test)]
+pub(crate) use registration::NewApp;
 pub(crate) use threads::{PostedReply, ReviewThread};
 
 /// Review threads on pull requests, as the bearer of an installation token.

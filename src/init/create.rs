@@ -1,0 +1,319 @@
+//! Creating a role end to end. The order of effects is the point of this module:
+//!
+//! 1. Refuse early: an unknown preset, an unreadable config, a role that is already in
+//!    the config or a key that is already in the keyring. Nothing has been created yet.
+//! 2. Run the manifest flow in the browser and convert the redirect's code into the app.
+//! 3. Store the private key in the keyring (D6) before anything else is written: it is
+//!    shown once, so it must not be lost to a later failure.
+//! 4. Look up the bot account and only then write the role to the config file.
+//!
+//! A failure after step 2 leaves a real app on GitHub, so its error says what exists and
+//! what to do. No error ever contains the key.
+
+use std::io::Write;
+use std::path::Path;
+use std::time::Duration;
+
+use super::Preset;
+use super::browser::Browser;
+use super::callback::new_state;
+use super::form::form_page;
+use super::loopback::CallbackServer;
+use super::role_config::{load_config, refuse_configured, refuse_stored, write_role};
+use crate::config::{Provider, Role};
+use crate::forge::AppRegistry;
+use crate::secrets::SecretStore;
+
+/// Everything `init` touches outside this process.
+pub(crate) struct Environment<'a, Keys, Registry, Opener> {
+    pub(crate) config_path: &'a Path,
+    pub(crate) keys: &'a Keys,
+    pub(crate) registry: &'a Registry,
+    pub(crate) browser: &'a Opener,
+    /// How long to wait for the person to confirm the app on GitHub.
+    pub(crate) wait: Duration,
+}
+
+/// Creates the GitHub App for `role_name`, stores its key and writes the role.
+/// What the person needs to do and see goes to `notes`.
+pub(crate) fn init_role(
+    role_name: &str,
+    environment: &Environment<impl SecretStore, impl AppRegistry, impl Browser>,
+    notes: &mut impl Write,
+) -> Result<Role, String> {
+    let Environment {
+        config_path,
+        keys,
+        registry,
+        browser,
+        wait,
+    } = environment;
+    let preset = Preset::for_role(role_name)?;
+    refuse_configured(role_name, &load_config(config_path)?)?;
+    refuse_stored(role_name, *keys)?;
+
+    let server = CallbackServer::bind()?;
+    let state = new_state()?;
+    let manifest = preset.manifest(role_name, &server.redirect_url());
+    let page = form_page(&manifest, &state);
+    say(
+        notes,
+        &format!(
+            "Opening GitHub to create the app `rolane-{role_name}`. Check the name there \
+             (app names are unique, so change it if it is taken) and press \
+             `Create GitHub App`."
+        ),
+    );
+    open_or_print(*browser, &server.page_url(), notes);
+    let code = server.wait_for_code(&page, &state, *wait)?;
+
+    let app = registry.convert_manifest(&code)?;
+    keys.set(role_name, &app.key).map_err(|error| {
+        format!(
+            "GitHub created the app `{}` (id {}) but its private key could not be stored: \
+             {error}. The key was not saved anywhere; delete the app at \
+             https://github.com/settings/apps/{} and run `rolane init {role_name}` again",
+            app.slug, app.app_id, app.slug
+        )
+    })?;
+    say(
+        notes,
+        &format!(
+            "Created the app `{}`; its private key is in the OS keyring. Install it on the \
+             repositories it should act on.",
+            app.slug
+        ),
+    );
+    open_or_print(
+        *browser,
+        &format!("https://github.com/apps/{}/installations/new", app.slug),
+        notes,
+    );
+
+    let created = |detail: String| {
+        format!(
+            "the app `{}` (id {}) exists and its private key is stored in the OS keyring \
+             (service `rolane`, account `{role_name}`), but {detail}",
+            app.slug, app.app_id
+        )
+    };
+    let bot_user_id = registry.bot_user_id(&app.slug).map_err(|error| {
+        created(format!(
+            "the role was not written to {}: {error}. Find the ID with \
+             `gh api 'users/{}[bot]' --jq .id`, then add the role by hand",
+            config_path.display(),
+            app.slug
+        ))
+    })?;
+    let role = Role {
+        provider: Provider::Github,
+        app_id: app.app_id,
+        slug: app.slug.clone(),
+        bot_user_id,
+    };
+    write_role(role_name, &role, config_path).map_err(|error| {
+        created(format!(
+            "the role was not written to {}: {error}. Add this by hand:\n\
+             [roles.{role_name}]\nprovider = \"github\"\napp_id = {}\nslug = \"{}\"\n\
+             bot_user_id = {}",
+            config_path.display(),
+            role.app_id,
+            role.slug,
+            role.bot_user_id
+        ))
+    })?;
+    Ok(role)
+}
+
+fn say(notes: &mut impl Write, line: &str) {
+    // Notes are advice for the person; failing to print one must not abandon the flow.
+    let _ = writeln!(notes, "{line}");
+}
+
+fn open_or_print(browser: &impl Browser, url: &str, notes: &mut impl Write) {
+    if let Err(error) = browser.open(url) {
+        say(
+            notes,
+            &format!("Could not open the browser ({error}). Open this address: {url}"),
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::cell::RefCell;
+    use std::io::Read;
+    use std::net::{Ipv4Addr, TcpStream};
+    use std::thread::JoinHandle;
+
+    use super::*;
+    use crate::config::Config;
+    use crate::forge::NewApp;
+    use crate::init::temp_dir::TempDir;
+    use crate::secrets::{MemoryStore, Secret};
+
+    const FAKE_PEM: &str = "not-a-real-key";
+    const CODE: &str = "c0de";
+    const PATIENCE: Duration = Duration::from_secs(30);
+    const INSTALL_URL: &str = "https://github.com/apps/myname-reviewer/installations/new";
+    const OTHER_ROLE: &str = "[roles.implementer]\nprovider = \"github\"\napp_id = 2\n\
+        slug = \"myname-implementer\"\nbot_user_id = 20\n";
+
+    /// Plays the person: loads the form page, reads the state off it and follows the
+    /// redirect. Other URLs are only recorded.
+    #[derive(Default)]
+    struct FakeBrowser {
+        opened: RefCell<Vec<String>>,
+        redirect: bool,
+        clients: RefCell<Vec<JoinHandle<()>>>,
+    }
+
+    impl FakeBrowser {
+        fn confirming() -> Self {
+            Self {
+                redirect: true,
+                ..Self::default()
+            }
+        }
+
+        fn finish(&self) {
+            for client in self.clients.borrow_mut().drain(..) {
+                client.join().expect("the fake browser ran");
+            }
+        }
+    }
+
+    fn fetch(port: u16, target: &str) -> String {
+        let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).expect("connects");
+        write!(stream, "GET {target} HTTP/1.1\r\nHost: x\r\n\r\n").expect("writes");
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).expect("reads");
+        answer
+    }
+
+    impl Browser for FakeBrowser {
+        fn open(&self, url: &str) -> Result<(), String> {
+            self.opened.borrow_mut().push(url.to_owned());
+            if let Some(local) = url
+                .strip_prefix("http://127.0.0.1:")
+                .filter(|_| self.redirect)
+            {
+                let port = local.trim_end_matches('/').parse().expect("a port");
+                self.clients.borrow_mut().push(std::thread::spawn(move || {
+                    let page = fetch(port, "/");
+                    let state = page.split("?state=").nth(1).expect("a state");
+                    let state = state.split('"').next().expect("a quote");
+                    fetch(port, &format!("/callback?code={CODE}&state={state}"));
+                }));
+            }
+            Ok(())
+        }
+    }
+
+    /// Answers the two registration calls and records the code it was given.
+    struct FakeRegistry {
+        bot_user_id: Result<u64, String>,
+        codes: RefCell<Vec<String>>,
+    }
+
+    impl FakeRegistry {
+        fn new() -> Self {
+            Self {
+                bot_user_id: Ok(987654321),
+                codes: RefCell::default(),
+            }
+        }
+    }
+
+    impl AppRegistry for FakeRegistry {
+        fn convert_manifest(&self, code: &str) -> Result<NewApp, String> {
+            self.codes.borrow_mut().push(code.to_owned());
+            Ok(NewApp {
+                app_id: 123456,
+                slug: "myname-reviewer".to_owned(),
+                key: Secret::new(FAKE_PEM.as_bytes().to_vec()),
+            })
+        }
+
+        fn bot_user_id(&self, _slug: &str) -> Result<u64, String> {
+            self.bot_user_id.clone()
+        }
+    }
+
+    struct Run {
+        outcome: Result<Role, String>,
+        notes: String,
+        keys: MemoryStore,
+        registry: FakeRegistry,
+        browser: FakeBrowser,
+    }
+
+    fn run(role_name: &str, config_path: &Path, browser: FakeBrowser, wait: Duration) -> Run {
+        let (keys, registry) = (MemoryStore::default(), FakeRegistry::new());
+        run_with(role_name, config_path, keys, registry, browser, wait)
+    }
+
+    fn run_with(
+        role_name: &str,
+        config_path: &Path,
+        keys: MemoryStore,
+        registry: FakeRegistry,
+        browser: FakeBrowser,
+        wait: Duration,
+    ) -> Run {
+        let mut notes = Vec::new();
+        let environment = Environment {
+            config_path,
+            keys: &keys,
+            registry: &registry,
+            browser: &browser,
+            wait,
+        };
+        let outcome = init_role(role_name, &environment, &mut notes);
+        browser.finish();
+        let notes = String::from_utf8(notes).expect("UTF-8 notes");
+        Run {
+            outcome,
+            notes,
+            keys,
+            registry,
+            browser,
+        }
+    }
+
+    fn reviewer() -> Role {
+        Role {
+            provider: Provider::Github,
+            app_id: 123456,
+            slug: "myname-reviewer".to_owned(),
+            bot_user_id: 987654321,
+        }
+    }
+
+    #[test]
+    fn creates_the_role_stores_the_key_and_keeps_other_roles() {
+        let dir = TempDir::new();
+        std::fs::write(dir.config(), OTHER_ROLE).unwrap();
+        let run = run(
+            "reviewer",
+            &dir.config(),
+            FakeBrowser::confirming(),
+            PATIENCE,
+        );
+
+        assert_eq!(run.outcome, Ok(reviewer()));
+        assert_eq!(
+            run.keys.get("reviewer").unwrap().expose(),
+            FAKE_PEM.as_bytes()
+        );
+        assert_eq!(*run.registry.codes.borrow(), [CODE]);
+        let config = Config::load(&dir.config()).unwrap();
+        assert_eq!(config.role("reviewer"), Ok(reviewer()));
+        assert_eq!(config.role("implementer").unwrap().app_id, 2);
+        assert!(run.notes.contains("rolane-reviewer"), "{}", run.notes);
+        assert!(!run.notes.contains(FAKE_PEM));
+        let opened = run.browser.opened.borrow();
+        assert!(opened[0].starts_with("http://127.0.0.1:"), "{opened:?}");
+        assert_eq!(opened[1], INSTALL_URL);
+    }
+}

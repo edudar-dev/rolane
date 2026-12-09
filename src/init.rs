@@ -8,6 +8,7 @@ use serde_json::json;
 
 mod browser;
 mod callback;
+mod create;
 mod form;
 mod loopback;
 mod role_config;

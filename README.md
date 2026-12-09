@@ -56,7 +56,8 @@ Optional symlinks map onto the same commands by `argv[0]`: `rolane-<role> <cmd>`
 
 ## Build and test
 
-Requires a stable Rust toolchain (1.100.1 or newer).
+Requires a stable Rust toolchain (1.100.1 or newer) and a C compiler, which the TLS and
+signing library is built with.
 
 ```bash
 cargo build

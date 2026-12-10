@@ -280,3 +280,7 @@ cargo run -- as reviewer --help
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## End-to-end check
+
+This sentence has a delibrate typo for the review check.

@@ -30,8 +30,10 @@ bot_user_id = 234567890
 Private keys never live in the file. They are stored in the OS keyring under service
 `rolane` and account `<role>`. v0.1 ships presets for:
 
-- `reviewer`: submits native reviews with inline comments and resolves threads it has
-  verified. Permissions: Pull requests R/W, Contents R, Issues R.
+- `reviewer`: submits native reviews with inline comments and reports the threads it has
+  verified, resolving them if you allow it (see
+  [Resolving threads](#resolving-threads)). Permissions: Pull requests R/W, Contents R,
+  Issues R.
 - `implementer`: opens PRs, comments and replies to review threads. Permissions: Pull
   requests R/W, Issues R/W, Contents R, Checks R.
 
@@ -178,13 +180,15 @@ reads the review from standard input as one JSON object (UTF-8):
 ```
 
 - `body` is required and may be an empty string. A `REQUEST_CHANGES` or `COMMENT` review
-  needs a non-empty body (counting comments folded into it, see below) or at least one
-  inline comment; an `APPROVE` may be empty, unless it is posted as `COMMENT` (check 5).
+  needs a non-empty body (counting comments folded into it and the note about threads,
+  see below) or at least one inline comment; an `APPROVE` may be empty, unless it is
+  posted as `COMMENT` (check 5).
 - `comments` is optional. Each has `path`, `line` (a positive integer) and `body`;
   `start_line` makes a range ending at `line`; `side` is `"LEFT"` (the old file) or
   `"RIGHT"` (the default). Lines are in the file version `side` names.
 - `resolve_thread_ids` is optional: the `thread_id`s from `threads` whose fixes you have
-  verified. They are resolved only after the review is posted.
+  verified. They are resolved only after the review is posted, or listed in it for you to
+  resolve (see [Resolving threads](#resolving-threads)).
 - Unknown fields and invalid values are errors that name the field, so a typo never
   drops a comment quietly.
 
@@ -213,9 +217,11 @@ Checks, in order:
    on stderr and in the output.
 
 Output is labeled lines: `review_url:`, `event:` (with `(requested APPROVE)` after a
-downgrade), `notice:`, `inline:`, `folded:` and `resolved:` counts. With `--json` the
-same facts are one object (`resolved` lists the ids; `downgraded` is a boolean). A dry
-run prints `dry_run: true`, the head, `would_resolve:`, each comment and the body.
+downgrade), `notice:`, `inline:`, `folded:` and `resolved:` counts, plus
+`left_to_resolve:` with the ids when threads were left to you. With `--json` the same
+facts are one object (`resolved` and `left_to_resolve` list the ids; `downgraded` is a
+boolean). A dry run prints `dry_run: true`, the head, `would_resolve:`,
+`left_to_resolve:` if any, each comment and the body.
 
 If the review is posted but a thread cannot be resolved, the command exits non-zero and
 the error says the review WAS posted, with its URL and the failing ids; the other
@@ -230,6 +236,28 @@ repository, a notice on stderr says so and the command runs as your own `gh` log
 calls `gh api` with fixed endpoints that rolane builds, with `GH_HOST` pinned to
 `github.com`, and the review is by you, always as `COMMENT`. `threads` and `reply` have
 no such fallback.
+
+### Resolving threads
+
+GitHub lets an app resolve a review thread only if it may write repository contents, which
+the presets do not ask for. So by default `submit-review` does not try: it ends the review
+body with a note listing each verified thread (`path:line` and comment URL) and asking for
+it to be resolved, says so in a notice and in `left_to_resolve`, and exits successfully.
+`APPROVE` treats the listed threads as accounted for, so they may still be open after an
+approval. GitHub blocks a merge on open threads only when the branch rules require
+conversation resolution. In a repository without the app, your own `gh` login resolves
+them as before.
+
+To have the role resolve them itself, open its app's settings on GitHub, set Repository
+permissions, Contents to `Read and write`, save, and then accept the new permission on
+each installation. There is nothing to change in rolane.
+
+Understand what that grants. rolane uses it only to resolve threads, with a short-lived
+token for the one repository that it never hands out: `gh`, `threads`, `reply`, `status`
+and the rest of a review still get tokens that can only read contents. The app itself,
+however, can then write to the repository, and anyone with its private key could mint a
+fuller token and push or merge. Protect the default branch with branch rules before opting
+in.
 
 ## The gh pass-through
 

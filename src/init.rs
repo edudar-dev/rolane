@@ -46,8 +46,8 @@ impl Preset {
         }
     }
 
-    /// The permissions of D5. Neither role gets a write permission on contents, so
-    /// neither bot can push to `main` or merge.
+    /// The permissions of D5. Neither role asks for a write permission on contents, so
+    /// as created neither bot can push to `main` or merge.
     fn permissions(self) -> &'static [(&'static str, &'static str)] {
         match self {
             Self::Reviewer => &[

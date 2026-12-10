@@ -174,11 +174,10 @@ flowchart LR
 - `status` reports each role separately (config, keyring, installation, token) and
   exits non-zero if any is in error; a missing `origin` only skips the installation
   checks.
-- On self-authored PRs in external repositories, `APPROVE` and `REQUEST_CHANGES` are
-  downgraded to a `COMMENT` review (inline comments preserved) or a flat comment.
-  `submit-review` always posts the `COMMENT` review, and applies the same downgrade on
-  any pull request the acting identity authored. The `APPROVE` guardrail (D8) judges the
-  requested event, before the downgrade.
+- `APPROVE` and `REQUEST_CHANGES` are downgraded to a `COMMENT` review (inline comments
+  preserved) on any pull request the acting identity authored, and on every review made
+  through the fallback, so rolane never gives a verdict in the person's name. The
+  `APPROVE` guardrail (D8) judges the requested event, before the downgrade.
 - `submit-review` is the one API command with a fallback: on `NotInstalled` it prints
   the notice and runs through the caller's own `gh` login (REST and GraphQL via
   `gh api` with endpoints rolane builds, `GH_HOST` pinned, no role token), as that

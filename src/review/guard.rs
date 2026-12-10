@@ -1,5 +1,6 @@
 //! The rules a review must satisfy before it is posted (D8, D11). Pure: no I/O.
 
+use super::ActingAs;
 use crate::cli::ReviewEvent;
 use crate::diff::{Comment, Diff, SplitReview, split_review};
 use crate::forge::ReviewThread;
@@ -116,20 +117,29 @@ pub(crate) fn resolvable_ids(
     ))
 }
 
-/// GitHub refuses to let anyone approve or block their own pull request (D11), so those
-/// verdicts become a plain comment review. The notice says so.
+/// The verdict that is posted, with a notice when it is not the one asked for (D11). A
+/// person's login never gives one: an agent must not approve or block in their name.
+/// GitHub also refuses a verdict on one's own pull request.
 pub(crate) fn effective_event(
     requested: ReviewEvent,
+    acting_as: ActingAs,
     pr_author: &str,
     actor: &str,
 ) -> (ReviewEvent, Option<String>) {
-    if requested == ReviewEvent::Comment || !same_login(pr_author, actor) {
+    if requested == ReviewEvent::Comment {
         return (requested, None);
     }
-    let notice = format!(
-        "this is {actor}'s own pull request, so {} is posted as a COMMENT review",
-        super::event_name(requested)
-    );
+    let verdict = super::event_name(requested);
+    let notice = if acting_as == ActingAs::Person {
+        format!(
+            "the app is not installed here, so {verdict} is posted as a COMMENT review \
+             under your own login"
+        )
+    } else if same_login(pr_author, actor) {
+        format!("this is {actor}'s own pull request, so {verdict} is posted as a COMMENT review")
+    } else {
+        return (requested, None);
+    };
     (ReviewEvent::Comment, Some(notice))
 }
 
@@ -283,17 +293,20 @@ mod tests {
     #[test]
     fn own_pull_requests_cannot_be_approved_or_blocked() {
         for requested in [ReviewEvent::Approve, ReviewEvent::RequestChanges] {
-            let (event, notice) = effective_event(requested, "Octocat", "octocat");
+            let (event, notice) =
+                effective_event(requested, ActingAs::RoleBot, "Octocat", "octocat");
             assert_eq!(event, ReviewEvent::Comment);
             assert!(notice.unwrap().contains("own pull request"));
         }
-        let (event, notice) = effective_event(ReviewEvent::Comment, "octocat", "octocat");
+        let (event, notice) =
+            effective_event(ReviewEvent::Comment, ActingAs::Person, "octocat", "octocat");
         assert_eq!((event, notice), (ReviewEvent::Comment, None));
     }
 
     #[test]
     fn other_authors_pull_requests_keep_the_requested_event() {
-        let (event, notice) = effective_event(ReviewEvent::Approve, "hubot", ACTOR);
+        let (event, notice) =
+            effective_event(ReviewEvent::Approve, ActingAs::RoleBot, "hubot", ACTOR);
         assert_eq!((event, notice), (ReviewEvent::Approve, None));
     }
 

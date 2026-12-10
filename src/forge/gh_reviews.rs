@@ -11,7 +11,7 @@ use super::review_wire::{
 };
 use super::threads::{all_unresolved_threads, resolve_request, thread_resolved};
 use crate::config::Repo;
-use crate::review::{PostError, PullRequest, PullRequestReviews, ReviewPost};
+use crate::review::{ActingAs, PostError, PullRequest, PullRequestReviews, ReviewPost};
 
 /// The one program the backend runs: `gh api`, which this trait leaves to the edge.
 pub(crate) trait GhApi {
@@ -69,6 +69,10 @@ impl<G: GhApi> GhReviews<G> {
 impl<G: GhApi> PullRequestReviews for GhReviews<G> {
     fn acting_login(&self) -> &str {
         &self.login
+    }
+
+    fn acting_as(&self) -> ActingAs {
+        ActingAs::Person
     }
 
     fn pull_request(&self, pr: u64) -> Result<PullRequest, String> {
@@ -171,6 +175,12 @@ mod tests {
         let gh = fake(&[USER]);
         assert_eq!(reviews(&gh).acting_login(), "octocat");
         assert_eq!(args(&gh, 0), "user");
+    }
+
+    #[test]
+    fn a_gh_login_is_a_person_not_the_role() {
+        let gh = fake(&[Ok(r#"{"login":"octocat"}"#)]);
+        assert_eq!(reviews(&gh).acting_as(), ActingAs::Person);
     }
 
     #[test]

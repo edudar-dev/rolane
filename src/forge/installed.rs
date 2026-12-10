@@ -7,7 +7,7 @@ use super::review_wire::{
 use super::threads::{all_unresolved_threads, resolve_request, thread_resolved};
 use super::{ReviewThread, Token};
 use crate::config::Repo;
-use crate::review::{PostError, PullRequest, PullRequestReviews, ReviewPost};
+use crate::review::{ActingAs, PostError, PullRequest, PullRequestReviews, ReviewPost};
 
 pub(super) struct InstalledReviews<H> {
     http: H,
@@ -48,6 +48,10 @@ impl<H: Http> InstalledReviews<H> {
 impl<H: Http> PullRequestReviews for InstalledReviews<H> {
     fn acting_login(&self) -> &str {
         &self.login
+    }
+
+    fn acting_as(&self) -> ActingAs {
+        ActingAs::RoleBot
     }
 
     fn pull_request(&self, pr: u64) -> Result<PullRequest, String> {

@@ -280,3 +280,7 @@ cargo run -- as reviewer --help
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## End-to-end check
+
+A throwaway line for the thread resolution check.

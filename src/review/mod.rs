@@ -5,6 +5,7 @@
 #[cfg(test)]
 mod fake;
 mod guard;
+mod handover;
 mod input;
 mod submit;
 
@@ -62,12 +63,22 @@ pub(crate) enum ActingAs {
     Person,
 }
 
+/// What a backend does with the threads a review lists as verified (D8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ThreadResolution {
+    /// The backend resolves them after the review is posted.
+    Resolves,
+    /// It may not, so the review asks the maintainer to.
+    LeftToMaintainer,
+}
+
 /// One pull request in one repository, as one identity. The backend owns the
 /// repository and the credential, so neither appears here and neither is returned.
 pub(crate) trait PullRequestReviews {
     /// The login this backend acts as: the app's bot, or the person behind `gh`.
     fn acting_login(&self) -> &str;
     fn acting_as(&self) -> ActingAs;
+    fn thread_resolution(&self) -> ThreadResolution;
     fn pull_request(&self, pr: u64) -> Result<PullRequest, String>;
     /// The pull request as a unified diff.
     fn diff(&self, pr: u64) -> Result<String, String>;

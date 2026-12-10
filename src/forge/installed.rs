@@ -10,7 +10,9 @@ use super::review_wire::{
 use super::threads::{all_unresolved_threads, resolve_request, thread_resolved};
 use super::{ReviewThread, Token};
 use crate::config::Repo;
-use crate::review::{ActingAs, PostError, PullRequest, PullRequestReviews, ReviewPost};
+use crate::review::{
+    ActingAs, PostError, PullRequest, PullRequestReviews, ReviewPost, ThreadResolution,
+};
 
 pub(super) struct InstalledReviews<H> {
     http: H,
@@ -86,6 +88,13 @@ impl<H: Http> PullRequestReviews for InstalledReviews<H> {
 
     fn acting_as(&self) -> ActingAs {
         ActingAs::RoleBot
+    }
+
+    fn thread_resolution(&self) -> ThreadResolution {
+        match self.resolver {
+            Some(_) => ThreadResolution::Resolves,
+            None => ThreadResolution::LeftToMaintainer,
+        }
     }
 
     fn pull_request(&self, pr: u64) -> Result<PullRequest, String> {
@@ -322,6 +331,18 @@ mod tests {
             assert!(!error.contains(FAKE_JWT), "{error}");
         }
         assert_eq!(sent(&reviews).len(), 1);
+    }
+
+    #[test]
+    fn resolves_threads_only_when_the_app_was_granted_it() {
+        assert_eq!(
+            reviews(&[]).thread_resolution(),
+            ThreadResolution::LeftToMaintainer
+        );
+        assert_eq!(
+            resolving(&[]).thread_resolution(),
+            ThreadResolution::Resolves
+        );
     }
 
     #[test]

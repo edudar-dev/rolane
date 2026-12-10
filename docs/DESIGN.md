@@ -150,10 +150,17 @@ flowchart LR
   lists only unresolved threads, filtering client-side on `isResolved`.
 - `reviewer` verifies fixes on re-review and passes `resolve_thread_ids` to
   `submit-review`; threads are resolved only after the review POST succeeds.
+- Without Contents write (D5, the default) the app does not try. The review body ends
+  with a note listing the verified threads (`path:line` and comment URL) for the
+  maintainer to resolve, the output names them as `left_to_resolve` with a notice saying
+  why, and the command succeeds. This holds for every event, and the note counts as body
+  text. The `gh` fallback (D11) resolves as the person, as before.
+- Open threads stop a merge on GitHub only where the branch rules require conversation
+  resolution.
 - `submit-review --event APPROVE` fails, listing any pre-existing unresolved threads
-  authored by the current role, unless they are in `resolve_thread_ids` or
-  `--allow-unresolved` is passed. New non-blocking P3 inline comments in the same
-  `APPROVE` review are allowed.
+  authored by the current role, unless they are in `resolve_thread_ids` (resolved by
+  rolane or left to the maintainer) or `--allow-unresolved` is passed. New non-blocking
+  P3 inline comments in the same `APPROVE` review are allowed.
 - A thread belongs to the author of its first comment, not of its latest one, so a reply
   by someone else does not hide it. GraphQL names an app's bot `<slug>` where REST says
   `<slug>[bot]`; logins are compared without the suffix and without case.

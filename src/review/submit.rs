@@ -96,7 +96,15 @@ pub(crate) fn prepare_plan(
 
     let diff = Diff::parse(&api.diff(*pr)?)
         .map_err(|error| format!("cannot use the pull request diff: {error}"))?;
-    let review = compose_review(&diff, event, &input.body, input.comments.clone())?;
+    // A downgraded review can fail a rule the requested one would pass, so say why it
+    // was downgraded: notices are otherwise printed only for a plan.
+    let review =
+        compose_review(&diff, event, &input.body, input.comments.clone()).map_err(|error| {
+            match &notice {
+                Some(notice) => format!("{notice}; {error}"),
+                None => error,
+            }
+        })?;
     Ok(Plan {
         pr: *pr,
         head_sha: pull.head_sha,
@@ -253,6 +261,20 @@ mod tests {
             "{:?}",
             plan.notices
         );
+    }
+
+    #[test]
+    fn an_empty_approval_that_was_downgraded_says_why_it_cannot_be_posted() {
+        let mut api = FakePullRequest::new();
+        api.acting_as = ActingAs::Person;
+        let mut approval = request(ReviewEvent::Approve);
+        approval.input.body.clear();
+
+        let error = submit_review(&api, approval).unwrap_err();
+
+        assert!(error.contains("APPROVE is posted as a COMMENT"), "{error}");
+        assert!(error.contains("needs a non-empty body"), "{error}");
+        assert_eq!(api.writes(), []);
     }
 
     fn planned(api: &FakePullRequest, request: Request) -> Plan {

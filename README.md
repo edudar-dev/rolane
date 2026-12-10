@@ -178,7 +178,7 @@ reads the review from standard input as one JSON object (UTF-8):
 
 - `body` is required and may be an empty string. A `REQUEST_CHANGES` or `COMMENT` review
   needs a non-empty body (counting comments folded into it, see below) or at least one
-  inline comment; an `APPROVE` may be empty.
+  inline comment; an `APPROVE` may be empty, unless it is posted as `COMMENT` (check 5).
 - `comments` is optional. Each has `path`, `line` (a positive integer) and `body`;
   `start_line` makes a range ending at `line`; `side` is `"LEFT"` (the old file) or
   `"RIGHT"` (the default). Lines are in the file version `side` names.

@@ -35,8 +35,9 @@ Private keys never live in the file. They are stored in the OS keyring under ser
 - `implementer`: opens PRs, comments and replies to review threads. Permissions: Pull
   requests R/W, Issues R/W, Contents R, Checks R.
 
-Neither bot can push to `main` or merge. Commits stay human-authored and carry a
-`Co-authored-by` trailer for the implementer bot. See [docs/DESIGN.md](docs/DESIGN.md).
+With these default permissions neither bot can push to `main` or merge. Commits stay
+human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
+[docs/DESIGN.md](docs/DESIGN.md).
 
 ## Planned v0.1 commands
 
@@ -234,10 +235,10 @@ no such fallback.
 
 `rolane as <role> gh <args...>` (or the `gh-<role>` symlink) runs `gh` on the `origin`
 repository with the role's token as `GH_TOKEN` in the child environment only. The token
-lasts one hour and is limited to that one repository. For that run `GH_HOST` is pinned to
-`github.com`, other `gh` credentials in the environment (`GITHUB_TOKEN` and the
-enterprise ones) are removed, and `GH_REPO` is set to the `origin` repository, so run it
-from that clone.
+lasts one hour, is limited to that one repository and cannot write its contents. For that
+run `GH_HOST` is pinned to `github.com`, other `gh` credentials in the environment
+(`GITHUB_TOKEN` and the enterprise ones) are removed, and `GH_REPO` is set to the
+`origin` repository, so run it from that clone.
 
 Only these commands run: `pr`, `issue`, `api`, `run`, `workflow`, `release` and
 `repo view`, plus a lone `--help` or `--version`. Everything else is refused before any

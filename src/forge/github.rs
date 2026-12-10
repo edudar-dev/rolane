@@ -2,9 +2,10 @@
 
 use std::time::SystemTime;
 
-use super::answers::{confirm_app, installation_id, installation_token};
+use super::answers::{confirm_app, installation};
 use super::app_jwt::AppKey;
 use super::http::{Http, Method, Request, Response};
+use super::mint::repository_token;
 use super::threads::{all_unresolved_threads, posted_reply, reply_request};
 use super::{Access, Forge, PostedReply, ReviewThread, ReviewThreads, Token};
 use crate::config::{Repo, Role};
@@ -67,7 +68,7 @@ impl<H: Http> Forge for Github<H> {
         let lookup = format!("repos/{owner}/{name}/installation");
         let installation = self
             .get(&lookup, &jwt)
-            .and_then(|response| installation_id(&response))
+            .and_then(|response| installation(&response))
             .map_err(|error| {
                 format!("cannot look up the app installation for {owner}/{name}: {error}")
             })?;
@@ -85,15 +86,7 @@ impl<H: Http> Forge for Github<H> {
             return Ok(Access::NotInstalled);
         };
 
-        let mint = format!("app/installations/{installation}/access_tokens");
-        let only_this_repo = serde_json::json!({ "repositories": [name] }).to_string();
-        self.http
-            .send(&Request {
-                method: Method::Post(only_this_repo),
-                path: &mint,
-                bearer: Some(&jwt),
-            })
-            .and_then(|response| installation_token(&response))
+        repository_token(&self.http, &jwt, &installation, name)
             .map(Access::Installed)
             .map_err(|error| format!("cannot mint a token for {owner}/{name}: {error}"))
     }
@@ -133,7 +126,14 @@ mod tests {
 
     type Reply = Result<(u16, &'static str), &'static str>;
 
-    const FOUND: Reply = Ok((200, r#"{"id": 42}"#));
+    const FOUND: Reply = Ok((
+        200,
+        r#"{"id": 42, "permissions": {"contents": "read", "pull_requests": "write"}}"#,
+    ));
+    const FOUND_WRITABLE: Reply = Ok((
+        200,
+        r#"{"id": 42, "permissions": {"contents": "write", "pull_requests": "write"}}"#,
+    ));
     const MISSING: Reply = Ok((404, r#"{"message": "Not Found"}"#));
     const KNOWN_APP: Reply = Ok((200, r#"{"id": 123456}"#));
     const MINTED: Reply = Ok((201, r#"{"token": "not-a-real-token"}"#));
@@ -207,6 +207,14 @@ mod tests {
         };
         assert_eq!(token.expose(), FAKE_TOKEN);
         let mint = r#"POST app/installations/42/access_tokens {"repositories":["widget"]}"#;
+        assert_eq!(sent, [LOOKUP, mint]);
+    }
+
+    #[test]
+    fn writable_contents_still_give_a_token_that_only_reads_them() {
+        let (outcome, sent) = access(&[FOUND_WRITABLE, MINTED]);
+        assert!(matches!(outcome, Ok(Access::Installed(_))), "{outcome:?}");
+        let mint = r#"POST app/installations/42/access_tokens {"permissions":{"contents":"read","pull_requests":"write"},"repositories":["widget"]}"#;
         assert_eq!(sent, [LOOKUP, mint]);
     }
 

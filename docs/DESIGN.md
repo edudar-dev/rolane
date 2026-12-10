@@ -62,7 +62,18 @@ flowchart LR
 
 - `reviewer`: Pull requests R/W, Contents R, Issues R.
 - `implementer`: Pull requests R/W, Issues R/W, Contents R, Checks R.
-- Neither bot can push to `main` or merge.
+- With these defaults neither bot can push to `main` or merge.
+- GitHub lets an app resolve a review thread only with Contents write. The maintainer may
+  grant it to an app by hand, and the grant itself is the opt-in: there is no setting.
+  rolane reads the `permissions` of the installation lookup (D3). An answer without them,
+  or with a Contents level it does not know, is an error rather than a guess.
+- rolane still hands out no token that can write contents, whatever the role. Where the
+  installation can, every token for ordinary use (`gh`, `threads`, `reply`, `status`,
+  review reads and posting) is minted with the installation's permissions and Contents
+  lowered to read; a token that GitHub nevertheless reports as writing is refused.
+  Otherwise the mint request lists no permissions.
+- Opting in does give the app that power: whoever has its private key can mint a fuller
+  token and push or merge, so protect the default branch.
 - The manifest is private (`public = false`), subscribes to no events and sets no
   webhook, because rolane polls through the API. Its name is `rolane-<role>`; GitHub
   asks for a unique name on its confirmation page, where it can be edited. The app is

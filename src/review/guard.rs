@@ -143,15 +143,24 @@ pub(crate) fn effective_event(
     (ReviewEvent::Comment, Some(notice))
 }
 
-/// Splits the comments into inline and folded (D9) and checks that GitHub will take
-/// the result: only `APPROVE` may be empty.
+/// Splits the comments into inline and folded (D9), ends the body with rolane's own
+/// `note` if there is one, and checks that GitHub will take the result: only `APPROVE`
+/// may be empty.
 pub(crate) fn compose_review(
     diff: &Diff,
     event: ReviewEvent,
     body: &str,
     comments: Vec<Comment>,
+    note: Option<&str>,
 ) -> Result<SplitReview, String> {
-    let review = split_review(diff, body, comments);
+    let mut review = split_review(diff, body, comments);
+    if let Some(note) = note {
+        review.body.truncate(review.body.trim_end().len());
+        if !review.body.is_empty() {
+            review.body.push_str("\n\n");
+        }
+        review.body.push_str(note);
+    }
     if event != ReviewEvent::Approve && review.body.trim().is_empty() && review.inline.is_empty() {
         return Err(format!(
             "a {} review needs a non-empty body or at least one comment",
@@ -329,6 +338,7 @@ mod tests {
             event,
             body,
             lines.iter().copied().map(comment).collect(),
+            None,
         )
     }
 

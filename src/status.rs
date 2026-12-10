@@ -68,7 +68,7 @@ fn check_role<F: Forge>(
         }
     };
     let access = match forge.access(repo) {
-        Ok(Access::Installed(_)) => (Check::ok("found"), Check::ok("minted")),
+        Ok(Access::Installed(..)) => (Check::ok("found"), Check::ok("minted")),
         Ok(Access::NotInstalled) => (
             Check::ok("not installed; gh falls back to normal authentication"),
             Check::skipped("not installed"),
@@ -114,7 +114,7 @@ bot_user_id = 123456789
     impl Forge for FakeForge {
         fn access(&self, _repo: &Repo) -> Result<Access, String> {
             match self.0 {
-                Scripted::Installed => Ok(Access::Installed(Token::new(FAKE_TOKEN.into()))),
+                Scripted::Installed => Ok(Access::Installed(Token::new(FAKE_TOKEN.into()), None)),
                 Scripted::NotInstalled => Ok(Access::NotInstalled),
                 Scripted::Failed(error) => Err(error.to_owned()),
             }

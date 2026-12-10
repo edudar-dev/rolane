@@ -113,7 +113,7 @@ pub(crate) fn status_json(report: &StatusReport) -> Result<String, String> {
 
 /// Where a thread sits. An outdated thread has no current line, so it says so instead of
 /// naming a line the file no longer has.
-fn location(thread: &ReviewThread) -> String {
+pub(crate) fn thread_location(thread: &ReviewThread) -> String {
     let path = &thread.path;
     let outdated = thread.is_outdated;
     match (thread.line, thread.original_line) {
@@ -139,7 +139,7 @@ pub(crate) fn threads_text(threads: &[ReviewThread]) -> String {
         format!(
             "thread_id: {}\nlocation: {}\nauthor: {author}\nurl: {}\ncomment: {comment}\n",
             thread.thread_id,
-            location(thread),
+            thread_location(thread),
             thread.comment_url,
         )
     });
@@ -235,17 +235,26 @@ fn comment_location(comment: &Comment) -> String {
     format!("{path}:{lines}{version}")
 }
 
+/// Empty unless threads were left open, so other output is as it always was.
+fn left_to_resolve_line(plan: &Plan) -> String {
+    if plan.left_to_resolve.is_empty() {
+        return String::new();
+    }
+    format!("left_to_resolve: {}\n", plan.left_to_resolve.join(" "))
+}
+
 /// What was posted, or with a dry run what would be. A multi-line body continues on
 /// indented lines, so no line inside it starts with a label.
 pub(crate) fn submission_text(submission: &Submission) -> String {
     match submission {
         Submission::Posted { plan, review_url } => format!(
-            "review_url: {review_url}\n{}{}inline: {}\nfolded: {}\nresolved: {}\n",
+            "review_url: {review_url}\n{}{}inline: {}\nfolded: {}\nresolved: {}\n{}",
             event_line(plan),
             notice_lines(plan),
             plan.inline.len(),
             plan.folded_count,
-            plan.resolve_thread_ids.len()
+            plan.resolve_thread_ids.len(),
+            left_to_resolve_line(plan)
         ),
         Submission::Planned(plan) => {
             let ids = plan.resolve_thread_ids.join(" ");
@@ -259,6 +268,7 @@ pub(crate) fn submission_text(submission: &Submission) -> String {
                 plan.folded_count,
                 if ids.is_empty() { "none" } else { &ids }
             );
+            text.push_str(&left_to_resolve_line(plan));
             for comment in &plan.inline {
                 let location = comment_location(comment);
                 text.push_str(&format!(
@@ -291,6 +301,7 @@ pub(crate) fn submission_json(submission: &Submission) -> Result<String, String>
         "inline": plan.inline.len(),
         "folded": plan.folded_count,
         "notices": plan.notices,
+        "left_to_resolve": plan.left_to_resolve,
     });
     let fields = value.as_object_mut().ok_or("cannot encode JSON")?;
     match review_url {
@@ -471,7 +482,7 @@ mod tests {
     #[test]
     fn locations_never_invent_a_line() {
         let located = |line, original_line, is_outdated| {
-            location(&ReviewThread {
+            thread_location(&ReviewThread {
                 line,
                 original_line,
                 is_outdated,
@@ -572,6 +583,7 @@ mod tests {
             ],
             folded_count: 1,
             resolve_thread_ids: vec!["PRRT_a".into(), "PRRT_b".into()],
+            left_to_resolve: Vec::new(),
             notices: Vec::new(),
         }
     }
@@ -648,6 +660,43 @@ mod tests {
              comment: f:2\n  P3: nit.\n\
              comment: g:4-6 (old file)\n  Why?\n\
              body: Summary.\n  \n  `f:40`\n  \n  note\n"
+        );
+    }
+
+    fn left_open() -> Plan {
+        Plan {
+            resolve_thread_ids: Vec::new(),
+            left_to_resolve: vec!["PRRT_a".into(), "PRRT_b".into()],
+            ..plan()
+        }
+    }
+
+    #[test]
+    fn threads_left_to_the_maintainer_are_labeled_in_text() {
+        let text = submission_text(&posted(left_open()));
+        assert!(
+            text.ends_with("resolved: 0\nleft_to_resolve: PRRT_a PRRT_b\n"),
+            "{text}"
+        );
+        let text = submission_text(&Submission::Planned(left_open()));
+        assert!(
+            text.contains("would_resolve: none\nleft_to_resolve: PRRT_a PRRT_b\n"),
+            "{text}"
+        );
+    }
+
+    #[test]
+    fn threads_left_to_the_maintainer_are_a_json_field() {
+        let ids = serde_json::json!(["PRRT_a", "PRRT_b"]);
+        let value = json(&posted(left_open()));
+        assert_eq!(value["left_to_resolve"], ids);
+        assert_eq!(value["resolved"], serde_json::json!([]));
+        let value = json(&Submission::Planned(left_open()));
+        assert_eq!(value["left_to_resolve"], ids);
+        assert_eq!(value["would_resolve"], serde_json::json!([]));
+        assert_eq!(
+            json(&posted(plan()))["left_to_resolve"],
+            serde_json::json!([])
         );
     }
 

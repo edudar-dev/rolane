@@ -36,7 +36,7 @@ pub(crate) fn command(access: &Access, repo: &Repo, args: &[OsString]) -> Comman
     command
         .args(args)
         .env(REPO_VAR, format!("{}/{}", repo.owner, repo.name));
-    if let Access::Installed(token) = access {
+    if let Access::Installed(token, _) = access {
         for variable in OTHER_TOKEN_VARS {
             command.env_remove(variable);
         }
@@ -437,7 +437,7 @@ mod tests {
     }
 
     fn installed() -> Access {
-        Access::Installed(Token::new(FAKE_TOKEN.into()))
+        Access::Installed(Token::new(FAKE_TOKEN.into()), None)
     }
 
     fn envs(command: &Command) -> Vec<(&OsStr, Option<&OsStr>)> {

@@ -3,8 +3,9 @@
 use super::guard::{
     UnresolvedPolicy, check_head, compose_review, effective_event, guard_approval, resolvable_ids,
 };
+use super::handover;
 use super::input::ReviewInput;
-use super::{PostError, PullRequestReviews, ReviewPost};
+use super::{PostError, PullRequestReviews, ReviewPost, ThreadResolution};
 use crate::cli::ReviewEvent;
 use crate::diff::{Comment, Diff};
 
@@ -40,6 +41,8 @@ pub(crate) struct Plan {
     pub(crate) folded_count: usize,
     /// Resolved only after the review is posted (D8).
     pub(crate) resolve_thread_ids: Vec<String>,
+    /// Verified threads that the review asks the maintainer to resolve instead (D8).
+    pub(crate) left_to_resolve: Vec<String>,
     pub(crate) notices: Vec<String>,
 }
 
@@ -86,11 +89,17 @@ pub(crate) fn prepare_plan(
     } else {
         Vec::new()
     };
-    let resolve_thread_ids = resolvable_ids(&threads, &input.resolve_thread_ids)?;
+    let verified = resolvable_ids(&threads, &input.resolve_thread_ids)?;
     // The guardrail judges the verdict that was asked for, not the downgraded one.
     if *requested_event == ReviewEvent::Approve {
-        guard_approval(&threads, actor, &resolve_thread_ids, *unresolved)?;
+        guard_approval(&threads, actor, &verified, *unresolved)?;
     }
+    let (resolve_thread_ids, left_to_resolve) = match api.thread_resolution() {
+        ThreadResolution::Resolves => (verified, Vec::new()),
+        ThreadResolution::LeftToMaintainer => (Vec::new(), verified),
+    };
+    let note =
+        (!left_to_resolve.is_empty()).then(|| handover::review_note(&threads, &left_to_resolve));
     let (event, notice) =
         effective_event(*requested_event, api.acting_as(), &pull.author_login, actor);
 
@@ -98,13 +107,18 @@ pub(crate) fn prepare_plan(
         .map_err(|error| format!("cannot use the pull request diff: {error}"))?;
     // A downgraded review can fail a rule the requested one would pass, so say why it
     // was downgraded: notices are otherwise printed only for a plan.
+    let comments = input.comments.clone();
     let review =
-        compose_review(&diff, event, &input.body, input.comments.clone()).map_err(|error| {
+        compose_review(&diff, event, &input.body, comments, note.as_deref()).map_err(|error| {
             match &notice {
                 Some(notice) => format!("{notice}; {error}"),
                 None => error,
             }
         })?;
+    let mut notices: Vec<String> = notice.into_iter().collect();
+    if !left_to_resolve.is_empty() {
+        notices.push(handover::notice(left_to_resolve.len()));
+    }
     Ok(Plan {
         pr: *pr,
         head_sha: pull.head_sha,
@@ -114,7 +128,8 @@ pub(crate) fn prepare_plan(
         inline: review.inline,
         folded_count: review.folded_count,
         resolve_thread_ids,
-        notices: notice.into_iter().collect(),
+        left_to_resolve,
+        notices,
     })
 }
 
@@ -179,8 +194,8 @@ mod tests {
     use super::*;
     use crate::diff::Side;
     use crate::forge::ReviewThread;
-    use crate::review::ActingAs;
     use crate::review::fake::{Call, FakePullRequest, HEAD};
+    use crate::review::{ActingAs, ThreadResolution};
 
     fn thread(id: &str, opened_by: &str) -> ReviewThread {
         ReviewThread {
@@ -374,6 +389,80 @@ mod tests {
         let mut api = FakePullRequest::new();
         api.diff = "not a diff".into();
         assert!(refused(&api, request(ReviewEvent::Comment)).contains("diff"));
+    }
+
+    fn read_only() -> FakePullRequest {
+        let mut api = with_own_thread();
+        api.resolution = ThreadResolution::LeftToMaintainer;
+        api
+    }
+
+    const NOTE: &str = "Verified as fixed. This app may not resolve review threads, so please \
+                        resolve:\n\n- `f:2` https://example.test/c";
+
+    #[test]
+    fn without_permission_the_threads_are_listed_in_the_review_and_left_open() {
+        for event in [
+            ReviewEvent::Approve,
+            ReviewEvent::RequestChanges,
+            ReviewEvent::Comment,
+        ] {
+            let api = read_only();
+            let request = resolving(&["PRRT_mine"], request(event));
+            let Ok(Submission::Posted { plan, .. }) = submit_review(&api, request) else {
+                panic!("expected a posted review");
+            };
+            assert_eq!(plan.left_to_resolve, ["PRRT_mine"], "{event:?}");
+            assert!(plan.resolve_thread_ids.is_empty(), "{event:?}");
+            assert_eq!(plan.notices.len(), 1, "{event:?}");
+            assert!(plan.notices[0].contains("Contents: Read and write"));
+            let post = Call::Post {
+                event,
+                commit_sha: HEAD.into(),
+                body: format!("Summary.\n\n{NOTE}"),
+                inline: 0,
+            };
+            assert_eq!(api.writes(), [post], "{event:?}");
+        }
+    }
+
+    #[test]
+    fn a_dry_run_without_permission_plans_the_same_review() {
+        let mut dry = resolving(&["PRRT_mine"], request(ReviewEvent::Approve));
+        dry.mode = Mode::DryRun;
+        let api = read_only();
+        let Ok(Submission::Planned(plan)) = submit_review(&api, dry) else {
+            panic!("expected a plan");
+        };
+        assert_eq!(plan.body, format!("Summary.\n\n{NOTE}"));
+        assert_eq!(plan.left_to_resolve, ["PRRT_mine"]);
+        assert!(api.writes().is_empty());
+    }
+
+    #[test]
+    fn the_note_follows_folded_comments_and_can_be_the_whole_body() {
+        let mut folded = resolving(&["PRRT_mine"], request(ReviewEvent::Comment));
+        folded.input.comments = vec![comment(40)];
+        let body = planned(&read_only(), folded).body;
+        let (folded_at, note_at) = (body.find("`f:40`"), body.find(NOTE));
+        assert!(folded_at.is_some() && folded_at < note_at, "{body}");
+
+        let mut empty = resolving(&["PRRT_mine"], request(ReviewEvent::Comment));
+        empty.input.body.clear();
+        assert_eq!(planned(&read_only(), empty).body, NOTE);
+    }
+
+    #[test]
+    fn without_verified_threads_a_review_says_nothing_about_resolving() {
+        let plan = planned(&read_only(), request(ReviewEvent::Comment));
+        assert_eq!(plan.body, "Summary.");
+        assert!(plan.left_to_resolve.is_empty() && plan.notices.is_empty());
+    }
+
+    #[test]
+    fn without_permission_approval_is_guarded_as_before() {
+        let error = refused(&read_only(), request(ReviewEvent::Approve));
+        assert!(error.contains("PRRT_mine"), "{error}");
     }
 
     const URL: &str = "https://example.test/pull/7#pullrequestreview-1";

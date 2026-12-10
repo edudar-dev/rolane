@@ -62,7 +62,21 @@ flowchart LR
 
 - `reviewer`: Pull requests R/W, Contents R, Issues R.
 - `implementer`: Pull requests R/W, Issues R/W, Contents R, Checks R.
-- Neither bot can push to `main` or merge.
+- With these defaults neither bot can push to `main` or merge.
+- GitHub lets an app resolve a review thread only with Contents write. The maintainer may
+  grant it to an app by hand, and the grant itself is the opt-in: there is no setting.
+  rolane reads the `permissions` of the installation lookup (D3). An answer without them,
+  or with a Contents level it does not know, is an error rather than a guess.
+- rolane still hands out no token that can write contents, whatever the role. Where the
+  installation can, every token for ordinary use (`gh`, `threads`, `reply`, `status`,
+  review reads and posting) is minted with the installation's permissions and Contents
+  lowered to read; a token that GitHub nevertheless reports as writing is refused.
+  Otherwise the mint request lists no permissions.
+- The one exception is thread resolution (D8): a token for that repository with Contents
+  write and Pull requests write only, minted when there is a thread to resolve and kept
+  inside the review backend.
+- Opting in does give the app that power: whoever has its private key can mint a fuller
+  token and push or merge, so protect the default branch.
 - The manifest is private (`public = false`), subscribes to no events and sets no
   webhook, because rolane polls through the API. Its name is `rolane-<role>`; GitHub
   asks for a unique name on its confirmation page, where it can be edited. The app is
@@ -136,10 +150,17 @@ flowchart LR
   lists only unresolved threads, filtering client-side on `isResolved`.
 - `reviewer` verifies fixes on re-review and passes `resolve_thread_ids` to
   `submit-review`; threads are resolved only after the review POST succeeds.
+- Without Contents write (D5, the default) the app does not try. The review body ends
+  with a note listing the verified threads (`path:line` and comment URL) for the
+  maintainer to resolve, the output names them as `left_to_resolve` with a notice saying
+  why, and the command succeeds. This holds for every event, and the note counts as body
+  text. The `gh` fallback (D11) resolves as the person, as before.
+- Open threads stop a merge on GitHub only where the branch rules require conversation
+  resolution.
 - `submit-review --event APPROVE` fails, listing any pre-existing unresolved threads
-  authored by the current role, unless they are in `resolve_thread_ids` or
-  `--allow-unresolved` is passed. New non-blocking P3 inline comments in the same
-  `APPROVE` review are allowed.
+  authored by the current role, unless they are in `resolve_thread_ids` (resolved by
+  rolane or left to the maintainer) or `--allow-unresolved` is passed. New non-blocking
+  P3 inline comments in the same `APPROVE` review are allowed.
 - A thread belongs to the author of its first comment, not of its latest one, so a reply
   by someone else does not hide it. GraphQL names an app's bot `<slug>` where REST says
   `<slug>[bot]`; logins are compared without the suffix and without case.

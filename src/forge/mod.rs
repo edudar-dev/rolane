@@ -6,6 +6,7 @@ mod gh_reviews;
 mod github;
 mod http;
 mod installed;
+mod mint;
 mod registration;
 mod review_wire;
 mod threads;
@@ -40,13 +41,15 @@ impl fmt::Debug for Token {
 /// How a role can act on a repository (D3).
 #[derive(Debug)]
 pub(crate) enum Access {
-    /// As the role, with a token limited to that repository.
-    Installed(Token),
+    /// As the role, with a token limited to that repository that cannot write contents.
+    /// The resolver is there only if the app may resolve review threads (D8).
+    Installed(Token, Option<ThreadResolver>),
     /// The role is not installed there, so normal authentication applies (D11).
     NotInstalled,
 }
 
 pub(crate) use gh_reviews::GhApi;
+pub(crate) use mint::ThreadResolver;
 pub(crate) use registration::{AppRegistry, app_registry};
 // Only fakes of `AppRegistry` build one.
 #[cfg(test)]
@@ -84,10 +87,12 @@ pub(crate) fn connect(
 /// The installed app's view of one repository's pull requests, with its own HTTP client.
 pub(crate) fn installed_reviews(
     token: Token,
+    resolver: Option<ThreadResolver>,
     repo: Repo,
     role: &Role,
 ) -> impl PullRequestReviews + use<> {
-    installed::InstalledReviews::new(http::UreqHttp::new(), token, repo, &role.slug)
+    let http = http::UreqHttp::new();
+    installed::InstalledReviews::new(http, token, resolver, repo, &role.slug)
 }
 
 /// The caller's own `gh` login as the reviewer, for a repository without the app (D11).

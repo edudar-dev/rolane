@@ -283,4 +283,4 @@ MIT. See [LICENSE](LICENSE).
 
 ## End-to-end check
 
-This sentence has a delibrate typo for the review check.
+This sentence had a deliberate typo for the review check.

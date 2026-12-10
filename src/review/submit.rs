@@ -91,11 +91,20 @@ pub(crate) fn prepare_plan(
     if *requested_event == ReviewEvent::Approve {
         guard_approval(&threads, actor, &resolve_thread_ids, *unresolved)?;
     }
-    let (event, notice) = effective_event(*requested_event, &pull.author_login, actor);
+    let (event, notice) =
+        effective_event(*requested_event, api.acting_as(), &pull.author_login, actor);
 
     let diff = Diff::parse(&api.diff(*pr)?)
         .map_err(|error| format!("cannot use the pull request diff: {error}"))?;
-    let review = compose_review(&diff, event, &input.body, input.comments.clone())?;
+    // A downgraded review can fail a rule the requested one would pass, so say why it
+    // was downgraded: notices are otherwise printed only for a plan.
+    let review =
+        compose_review(&diff, event, &input.body, input.comments.clone()).map_err(|error| {
+            match &notice {
+                Some(notice) => format!("{notice}; {error}"),
+                None => error,
+            }
+        })?;
     Ok(Plan {
         pr: *pr,
         head_sha: pull.head_sha,
@@ -170,6 +179,7 @@ mod tests {
     use super::*;
     use crate::diff::Side;
     use crate::forge::ReviewThread;
+    use crate::review::ActingAs;
     use crate::review::fake::{Call, FakePullRequest, HEAD};
 
     fn thread(id: &str, opened_by: &str) -> ReviewThread {
@@ -223,6 +233,48 @@ mod tests {
             thread("PRRT_theirs", "hubot"),
         ];
         api
+    }
+
+    #[test]
+    fn a_persons_login_never_gives_a_verdict() {
+        for requested in [ReviewEvent::Approve, ReviewEvent::RequestChanges] {
+            let mut api = FakePullRequest::new();
+            api.login = "hubot".into();
+            api.acting_as = ActingAs::Person;
+
+            submit_review(&api, request(requested)).expect("posted");
+
+            let Some(Call::Post { event, .. }) = api.writes().first().cloned() else {
+                panic!("no review was posted");
+            };
+            assert_eq!(event, ReviewEvent::Comment, "{requested:?}");
+        }
+    }
+
+    #[test]
+    fn the_notice_says_why_a_persons_verdict_became_a_comment() {
+        let mut api = FakePullRequest::new();
+        api.acting_as = ActingAs::Person;
+        let plan = planned(&api, request(ReviewEvent::Approve));
+        assert!(
+            plan.notices[0].contains("under your own login"),
+            "{:?}",
+            plan.notices
+        );
+    }
+
+    #[test]
+    fn an_empty_approval_that_was_downgraded_says_why_it_cannot_be_posted() {
+        let mut api = FakePullRequest::new();
+        api.acting_as = ActingAs::Person;
+        let mut approval = request(ReviewEvent::Approve);
+        approval.input.body.clear();
+
+        let error = submit_review(&api, approval).unwrap_err();
+
+        assert!(error.contains("APPROVE is posted as a COMMENT"), "{error}");
+        assert!(error.contains("needs a non-empty body"), "{error}");
+        assert_eq!(api.writes(), []);
     }
 
     fn planned(api: &FakePullRequest, request: Request) -> Plan {

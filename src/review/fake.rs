@@ -2,7 +2,7 @@
 
 use std::cell::RefCell;
 
-use super::{PostError, PullRequest, PullRequestReviews, ReviewPost};
+use super::{ActingAs, PostError, PullRequest, PullRequestReviews, ReviewPost};
 use crate::cli::ReviewEvent;
 use crate::forge::ReviewThread;
 
@@ -32,6 +32,7 @@ impl Call {
 
 pub(super) struct FakePullRequest {
     pub(super) login: String,
+    pub(super) acting_as: ActingAs,
     pub(super) pull_request: PullRequest,
     pub(super) diff: String,
     pub(super) threads: Vec<ReviewThread>,
@@ -45,6 +46,7 @@ impl FakePullRequest {
     pub(super) fn new() -> Self {
         Self {
             login: "myname-reviewer[bot]".into(),
+            acting_as: ActingAs::RoleBot,
             pull_request: PullRequest {
                 head_sha: HEAD.into(),
                 author_login: "octocat".into(),
@@ -73,6 +75,10 @@ impl FakePullRequest {
 impl PullRequestReviews for FakePullRequest {
     fn acting_login(&self) -> &str {
         &self.login
+    }
+
+    fn acting_as(&self) -> ActingAs {
+        self.acting_as
     }
 
     fn pull_request(&self, _pr: u64) -> Result<PullRequest, String> {

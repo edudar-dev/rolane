@@ -178,7 +178,7 @@ reads the review from standard input as one JSON object (UTF-8):
 
 - `body` is required and may be an empty string. A `REQUEST_CHANGES` or `COMMENT` review
   needs a non-empty body (counting comments folded into it, see below) or at least one
-  inline comment; an `APPROVE` may be empty.
+  inline comment; an `APPROVE` may be empty, unless it is posted as `COMMENT` (check 5).
 - `comments` is optional. Each has `path`, `line` (a positive integer) and `body`;
   `start_line` makes a range ending at `line`; `side` is `"LEFT"` (the old file) or
   `"RIGHT"` (the default). Lines are in the file version `side` names.
@@ -206,9 +206,10 @@ Checks, in order:
    in the diff, a range across hunks) cannot be inline, because GitHub answers `422`.
    They are appended to the review body with a `` `path:line` `` citation, and the
    counts say so.
-5. On a pull request this identity authored, GitHub refuses `APPROVE` and
-   `REQUEST_CHANGES`, so the review is posted as `COMMENT` with its inline comments. A
-   notice says so on stderr and in the output.
+5. `APPROVE` and `REQUEST_CHANGES` are posted as a `COMMENT` review, with its inline
+   comments, on a pull request this identity authored (GitHub refuses them) and whenever
+   the app is not installed, so no verdict is ever given in your name. A notice says so
+   on stderr and in the output.
 
 Output is labeled lines: `review_url:`, `event:` (with `(requested APPROVE)` after a
 downgrade), `notice:`, `inline:`, `folded:` and `resolved:` counts. With `--json` the
@@ -226,7 +227,8 @@ a lost call).
 The role acts through its app installation. If the app is not installed on the
 repository, a notice on stderr says so and the command runs as your own `gh` login: it
 calls `gh api` with fixed endpoints that rolane builds, with `GH_HOST` pinned to
-`github.com`, and the review is by you. `threads` and `reply` have no such fallback.
+`github.com`, and the review is by you, always as `COMMENT`. `threads` and `reply` have
+no such fallback.
 
 ## The gh pass-through
 

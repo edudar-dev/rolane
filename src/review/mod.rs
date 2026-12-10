@@ -53,11 +53,21 @@ impl PostError {
     }
 }
 
+/// Whose name a review goes out under.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ActingAs {
+    /// The role's own bot.
+    RoleBot,
+    /// The person behind the `gh` login, where the app is not installed (D11).
+    Person,
+}
+
 /// One pull request in one repository, as one identity. The backend owns the
 /// repository and the credential, so neither appears here and neither is returned.
 pub(crate) trait PullRequestReviews {
     /// The login this backend acts as: the app's bot, or the person behind `gh`.
     fn acting_login(&self) -> &str;
+    fn acting_as(&self) -> ActingAs;
     fn pull_request(&self, pr: u64) -> Result<PullRequest, String>;
     /// The pull request as a unified diff.
     fn diff(&self, pr: u64) -> Result<String, String>;

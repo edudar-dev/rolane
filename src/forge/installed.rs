@@ -1,6 +1,9 @@
 //! Reviewing a pull request as the installed app: the installation token over HTTP.
 
+use std::cell::OnceCell;
+
 use super::http::{Http, Method, Request, Response};
+use super::mint::ThreadResolver;
 use super::review_wire::{
     diff_text, posted_review, pull_path, pull_request, review_request, reviews_path,
 };
@@ -15,15 +18,26 @@ pub(super) struct InstalledReviews<H> {
     repo: Repo,
     /// `<slug>[bot]`, how GitHub's REST API names the app's bot.
     login: String,
+    resolver: Option<ThreadResolver>,
+    /// Minted for the first thread to resolve, and never leaves this backend.
+    resolver_token: OnceCell<Result<Token, String>>,
 }
 
 impl<H: Http> InstalledReviews<H> {
-    pub(super) fn new(http: H, token: Token, repo: Repo, slug: &str) -> Self {
+    pub(super) fn new(
+        http: H,
+        token: Token,
+        resolver: Option<ThreadResolver>,
+        repo: Repo,
+        slug: &str,
+    ) -> Self {
         Self {
             http,
             token,
             repo,
             login: format!("{slug}[bot]"),
+            resolver,
+            resolver_token: OnceCell::new(),
         }
     }
 
@@ -33,11 +47,31 @@ impl<H: Http> InstalledReviews<H> {
     }
 
     fn send(&self, method: Method, path: &str) -> Result<Response, String> {
+        self.send_as(&self.token, method, path)
+    }
+
+    fn send_as(&self, bearer: &Token, method: Method, path: &str) -> Result<Response, String> {
         self.http.send(&Request {
             method,
             path,
-            bearer: Some(&self.token),
+            bearer: Some(bearer),
         })
+    }
+
+    /// The only token here that can write contents (D8).
+    fn resolver_token(&self) -> Result<&Token, String> {
+        let resolver = self
+            .resolver
+            .as_ref()
+            .ok_or("the app has no Contents: write permission")?;
+        self.resolver_token
+            .get_or_init(|| {
+                resolver
+                    .token(&self.http)
+                    .map_err(|error| format!("cannot mint a token to resolve with: {error}"))
+            })
+            .as_ref()
+            .map_err(Clone::clone)
     }
 
     fn graphql(&self, body: String) -> Result<Response, String> {
@@ -83,7 +117,9 @@ impl<H: Http> PullRequestReviews for InstalledReviews<H> {
     }
 
     fn resolve_thread(&self, thread_id: &str) -> Result<(), String> {
-        self.graphql(resolve_request(thread_id))
+        let request = Method::Post(resolve_request(thread_id));
+        self.resolver_token()
+            .and_then(|token| self.send_as(token, request, "graphql"))
             .and_then(|response| thread_resolved(&response))
             .map_err(|error| format!("cannot resolve review thread {thread_id}: {error}"))
     }
@@ -96,6 +132,7 @@ mod tests {
 
     use super::*;
     use crate::cli::ReviewEvent;
+    use crate::forge::answers::{ContentsGrant, Installation};
 
     const FAKE_TOKEN: &str = "not-a-real-token";
 
@@ -132,7 +169,8 @@ mod tests {
             owner: "my-org".into(),
             name: "widget".into(),
         };
-        InstalledReviews::new(http, Token::new(FAKE_TOKEN.into()), repo, "myname-reviewer")
+        let token = Token::new(FAKE_TOKEN.into());
+        InstalledReviews::new(http, token, None, repo, "myname-reviewer")
     }
 
     fn sent(reviews: &InstalledReviews<FakeHttp>) -> Vec<String> {
@@ -223,13 +261,75 @@ mod tests {
         ));
     }
 
+    const FAKE_JWT: &str = "not-a-real-jwt";
+    const WRITE_TOKEN: &str = "not-a-real-write-token";
+    const MINTED: Reply = Ok((201, r#"{"token": "not-a-real-write-token"}"#));
+    const RESOLVED: Reply = Ok((
+        200,
+        r#"{"data": {"resolveReviewThread": {"thread": {"id": "T1", "isResolved": true}}}}"#,
+    ));
+
+    /// A backend for an app that was granted Contents: write.
+    fn resolving(replies: &[Reply]) -> InstalledReviews<FakeHttp> {
+        let mut reviews = reviews(replies);
+        let installation = Installation {
+            id: 42,
+            contents: ContentsGrant::Writable(Default::default()),
+        };
+        let jwt = Token::new(FAKE_JWT.into());
+        reviews.resolver = ThreadResolver::for_installation(jwt, &installation, "widget");
+        reviews
+    }
+
     #[test]
-    fn resolves_a_thread_through_graphql() {
-        let done =
-            r#"{"data": {"resolveReviewThread": {"thread": {"id": "T1", "isResolved": true}}}}"#;
-        let reviews = reviews(&[Ok((200, done))]);
+    fn resolves_threads_with_one_token_minted_for_that_alone() {
+        let reviews = resolving(&[MINTED, RESOLVED, RESOLVED]);
         reviews.resolve_thread("T1").unwrap();
-        assert!(sent(&reviews)[0].contains(r#""thread":"T1""#));
+        reviews.resolve_thread("T2").unwrap();
+        let sent = reviews.http.sent.borrow();
+        let mint = r#"POST app/installations/42/access_tokens {"permissions":{"contents":"write","pull_requests":"write"},"repositories":["widget"]}"#;
+        assert_eq!((sent[0].0.as_str(), sent[0].1.as_str()), (mint, FAKE_JWT));
+        assert!(sent[1].0.contains(r#""thread":"T1""#) && sent[2].0.contains(r#""thread":"T2""#));
+        assert_eq!([&sent[1].1, &sent[2].1], [WRITE_TOKEN, WRITE_TOKEN]);
+        assert_eq!(sent.len(), 3);
+    }
+
+    #[test]
+    fn reading_and_posting_never_use_the_write_token() {
+        let reviews = resolving(&[
+            Ok((200, "diff --git a/f b/f\n")),
+            Ok((200, r#"{"html_url": "https://example.test/r/1"}"#)),
+        ]);
+        reviews.diff(7).unwrap();
+        let post = ReviewPost {
+            event: ReviewEvent::Comment,
+            commit_sha: "abc123",
+            body: "x",
+            comments: &[],
+        };
+        reviews.post_review(7, &post).unwrap();
+        let sent = reviews.http.sent.borrow();
+        assert!(sent.iter().all(|(_, bearer)| bearer == FAKE_TOKEN));
+        assert_eq!(sent.len(), 2);
+    }
+
+    #[test]
+    fn a_failed_mint_is_not_retried_for_every_thread() {
+        let reviews = resolving(&[Ok((422, r#"{"message": "Unprocessable"}"#))]);
+        for thread in ["T1", "T2"] {
+            let error = reviews.resolve_thread(thread).unwrap_err();
+            assert!(error.contains(thread) && error.contains("422"), "{error}");
+            assert!(!error.contains(FAKE_JWT), "{error}");
+        }
+        assert_eq!(sent(&reviews).len(), 1);
+    }
+
+    #[test]
+    fn without_the_permission_nothing_is_sent_to_resolve() {
+        let reviews = reviews(&[]);
+        let error = reviews.resolve_thread("T1").unwrap_err();
+        assert!(error.contains("Contents: write"), "{error}");
+        assert!(sent(&reviews).is_empty());
     }
 
     #[test]
@@ -259,7 +359,7 @@ mod tests {
             ),
             (
                 "resolve",
-                reviews(&[Err("connection reset")])
+                resolving(&[MINTED, Err("connection reset")])
                     .resolve_thread("T1")
                     .unwrap_err(),
             ),
@@ -271,6 +371,7 @@ mod tests {
             );
             assert!(error.contains(what) || what == "threads", "{what}: {error}");
             assert!(!error.contains(FAKE_TOKEN), "{what}: {error}");
+            assert!(!error.contains(WRITE_TOKEN), "{what}: {error}");
         }
     }
 }

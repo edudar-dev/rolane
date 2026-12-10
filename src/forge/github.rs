@@ -5,7 +5,7 @@ use std::time::SystemTime;
 use super::answers::{confirm_app, installation};
 use super::app_jwt::AppKey;
 use super::http::{Http, Method, Request, Response};
-use super::mint::repository_token;
+use super::mint::{ThreadResolver, repository_token};
 use super::threads::{all_unresolved_threads, posted_reply, reply_request};
 use super::{Access, Forge, PostedReply, ReviewThread, ReviewThreads, Token};
 use crate::config::{Repo, Role};
@@ -86,9 +86,10 @@ impl<H: Http> Forge for Github<H> {
             return Ok(Access::NotInstalled);
         };
 
-        repository_token(&self.http, &jwt, &installation, name)
-            .map(Access::Installed)
-            .map_err(|error| format!("cannot mint a token for {owner}/{name}: {error}"))
+        let token = repository_token(&self.http, &jwt, &installation, name)
+            .map_err(|error| format!("cannot mint a token for {owner}/{name}: {error}"))?;
+        let resolver = ThreadResolver::for_installation(jwt, &installation, name);
+        Ok(Access::Installed(token, resolver))
     }
 }
 
@@ -202,7 +203,7 @@ mod tests {
     #[test]
     fn installed_repository_gets_a_token_limited_to_it() {
         let (outcome, sent) = access(&[FOUND, MINTED]);
-        let Ok(Access::Installed(token)) = outcome else {
+        let Ok(Access::Installed(token, None)) = outcome else {
             panic!("expected a token, got {outcome:?}");
         };
         assert_eq!(token.expose(), FAKE_TOKEN);
@@ -213,9 +214,23 @@ mod tests {
     #[test]
     fn writable_contents_still_give_a_token_that_only_reads_them() {
         let (outcome, sent) = access(&[FOUND_WRITABLE, MINTED]);
-        assert!(matches!(outcome, Ok(Access::Installed(_))), "{outcome:?}");
+        assert!(
+            matches!(outcome, Ok(Access::Installed(_, Some(_)))),
+            "{outcome:?}"
+        );
         let mint = r#"POST app/installations/42/access_tokens {"permissions":{"contents":"read","pull_requests":"write"},"repositories":["widget"]}"#;
         assert_eq!(sent, [LOOKUP, mint]);
+    }
+
+    #[test]
+    fn access_debug_shows_neither_the_token_nor_the_app_jwt() {
+        let (outcome, _) = access(&[FOUND_WRITABLE, MINTED]);
+        let shown = format!("{outcome:?}");
+        assert!(
+            !shown.contains(FAKE_TOKEN) && !shown.contains("eyJ"),
+            "{shown}"
+        );
+        assert!(shown.contains("ThreadResolver"), "{shown}");
     }
 
     #[test]

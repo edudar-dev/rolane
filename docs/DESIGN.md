@@ -72,6 +72,9 @@ flowchart LR
   review reads and posting) is minted with the installation's permissions and Contents
   lowered to read; a token that GitHub nevertheless reports as writing is refused.
   Otherwise the mint request lists no permissions.
+- The one exception is thread resolution (D8): a token for that repository with Contents
+  write and Pull requests write only, minted when there is a thread to resolve and kept
+  inside the review backend.
 - Opting in does give the app that power: whoever has its private key can mint a fuller
   token and push or merge, so protect the default branch.
 - The manifest is private (`public = false`), subscribes to no events and sets no

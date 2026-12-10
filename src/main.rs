@@ -128,8 +128,8 @@ fn submit_review(role_name: &str, args: &SubmitReviewArgs) -> Result<ExitCode, S
     };
     // Only a confirmed missing installation falls back; every error stops here (D11).
     let submission = match forge::connect(role_name, &role)?.access(&repo)? {
-        Access::Installed(token) => {
-            let api = forge::installed_reviews(token, repo, &role);
+        Access::Installed(token, resolver) => {
+            let api = forge::installed_reviews(token, resolver, repo, &role);
             review::submit_review(&api, request)?
         }
         Access::NotInstalled => {
@@ -165,7 +165,7 @@ fn act_as_installed_role(
     let repo = detect_repo(repo_flag).and_then(DetectedRepo::for_github)?;
     let forge = forge::connect(role_name, &role)?;
     match forge.access(&repo)? {
-        Access::Installed(token) => Ok((forge, token, repo)),
+        Access::Installed(token, _) => Ok((forge, token, repo)),
         Access::NotInstalled => Err(format!(
             "the app for role `{role_name}` is not installed on {}/{}; \
              this command never falls back to other credentials",

@@ -251,3 +251,55 @@ fn lookup_404_for_a_known_app_means_not_installed() {
     assert!(matches!(outcome, Ok(Access::NotInstalled)), "{outcome:?}");
     assert_eq!(sent, [LOOKUP, "GET app"]);
 }
+
+#[test]
+fn lookup_404_for_an_unconfirmed_app_is_an_error() {
+    for reply in [
+        Ok((404, r#"{"message": "Integration not found"}"#)),
+        Ok((401, "")),
+        Ok((200, r#"{"id": 1}"#)),
+        Err("connection reset"),
+    ] {
+        let (outcome, sent) = access(&[MISSING, reply]);
+        let error = outcome.expect_err("an error");
+        assert!(error.contains("`app_id`"), "{reply:?}: {error}");
+        assert!(error.contains("role `reviewer`"), "{reply:?}: {error}");
+        assert!(error.contains("my-org/widget"), "{reply:?}: {error}");
+        assert_eq!(sent, [LOOKUP, "GET app"], "{reply:?}");
+    }
+}
+
+#[test]
+fn failed_lookup_is_an_error_and_mints_nothing() {
+    for reply in [Ok((401, "")), Err("connection refused")] {
+        let (outcome, sent) = access(&[reply]);
+        let error = outcome.expect_err("an error");
+        assert!(error.contains("look up"), "{reply:?}: {error}");
+        assert!(error.contains("my-org/widget"), "{reply:?}: {error}");
+        assert_eq!(sent, [LOOKUP], "{reply:?}");
+    }
+}
+
+#[test]
+fn failed_minting_is_an_error_even_on_404() {
+    for reply in [Ok((404, "")), Err("connection reset")] {
+        let (outcome, _) = access(&[FOUND, reply]);
+        let error = outcome.expect_err("an error");
+        assert!(error.contains("mint"), "{reply:?}: {error}");
+        assert!(error.contains("my-org/widget"), "{reply:?}: {error}");
+    }
+}
+
+#[test]
+fn missing_or_invalid_key_is_an_error_naming_the_role() {
+    let keys = MemoryStore::default();
+    let new = |keys: &MemoryStore| {
+        Github::new("reviewer", &role(), keys, FakeHttp::default(), now)
+            .err()
+            .expect("an error")
+    };
+    assert!(new(&keys).contains("no private key for role `reviewer`"));
+    keys.set("reviewer", &Secret::new(b"not-a-real-key".to_vec()))
+        .unwrap();
+    assert!(new(&keys).contains("key for role `reviewer` is not an RSA"));
+}

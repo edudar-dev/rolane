@@ -17,6 +17,9 @@ mod browser_reap_tests;
 mod browser_tests;
 mod callback;
 #[cfg(test)]
+#[path = "init/create/factory_tests.rs"]
+mod callback_factory_tests;
+#[cfg(test)]
 #[path = "init/callback/tests.rs"]
 mod callback_tests;
 mod create;
@@ -34,6 +37,7 @@ mod temp_dir;
 
 pub(crate) use browser::SystemBrowser;
 pub(crate) use create::{Environment, init_role};
+pub(crate) use loopback::LoopbackFactory;
 
 /// Prefixes the app name, which GitHub requires to be unique. The maintainer can edit the
 /// name on the GitHub page that confirms the manifest.

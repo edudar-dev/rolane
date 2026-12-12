@@ -18,18 +18,31 @@ use super::Preset;
 use super::browser::Browser;
 use super::callback::new_state;
 use super::form::form_page;
-use super::loopback::CallbackServer;
 use super::role_config::{load_config, refuse_configured, refuse_stored, write_role};
 use crate::config::{Provider, Role};
 use crate::forge::AppRegistry;
 use crate::secrets::SecretStore;
 
+/// A bound callback endpoint used by the manifest flow.
+pub(crate) trait CallbackFlow {
+    fn page_url(&self) -> String;
+    fn redirect_url(&self) -> String;
+    fn wait_for_code(&self, page: &str, state: &str, timeout: Duration) -> Result<String, String>;
+}
+
+/// Binds a callback endpoint after the role and key have been checked.
+pub(crate) trait CallbackFactory {
+    type Server: CallbackFlow;
+    fn bind(&self) -> Result<Self::Server, String>;
+}
+
 /// Everything `init` touches outside this process.
-pub(crate) struct Environment<'a, Keys, Registry, Opener> {
+pub(crate) struct Environment<'a, Keys, Registry, Opener, Callback> {
     pub(crate) config_path: &'a Path,
     pub(crate) keys: &'a Keys,
     pub(crate) registry: &'a Registry,
     pub(crate) browser: &'a Opener,
+    pub(crate) callback: &'a Callback,
     /// How long to wait for the person to confirm the app on GitHub.
     pub(crate) wait: Duration,
 }
@@ -38,7 +51,12 @@ pub(crate) struct Environment<'a, Keys, Registry, Opener> {
 /// What the person needs to do and see goes to `notes`.
 pub(crate) fn init_role(
     role_name: &str,
-    environment: &Environment<impl SecretStore, impl AppRegistry, impl Browser>,
+    environment: &Environment<
+        impl SecretStore,
+        impl AppRegistry,
+        impl Browser,
+        impl CallbackFactory,
+    >,
     notes: &mut impl Write,
 ) -> Result<Role, String> {
     let Environment {
@@ -46,13 +64,14 @@ pub(crate) fn init_role(
         keys,
         registry,
         browser,
+        callback,
         wait,
     } = environment;
     let preset = Preset::for_role(role_name)?;
     refuse_configured(role_name, &load_config(config_path)?)?;
     refuse_stored(role_name, *keys)?;
 
-    let server = CallbackServer::bind()?;
+    let server = callback.bind()?;
     let state = new_state()?;
     let manifest = preset.manifest(role_name, &server.redirect_url());
     let page = form_page(&manifest, &state);
@@ -322,6 +341,7 @@ mod tests {
             keys: &keys,
             registry: &registry,
             browser: &browser,
+            callback: &super::super::loopback::LoopbackFactory,
             wait,
         };
         let outcome = init_role(role_name, &environment, &mut notes);

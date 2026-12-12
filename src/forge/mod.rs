@@ -5,6 +5,9 @@ mod app_jwt;
 mod gh_reviews;
 mod github;
 mod http;
+#[cfg(test)]
+#[path = "http/tests.rs"]
+mod http_tests;
 mod installed;
 mod mint;
 mod registration;

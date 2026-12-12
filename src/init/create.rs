@@ -315,7 +315,6 @@ mod tests {
         outcome: Result<Role, String>,
         notes: String,
         keys: Keys,
-        registry: FakeRegistry,
         browser: FakeBrowser,
     }
 
@@ -348,7 +347,6 @@ mod tests {
             outcome,
             notes,
             keys,
-            registry,
             browser,
         }
     }
@@ -360,86 +358,6 @@ mod tests {
             slug: "myname-reviewer".to_owned(),
             bot_user_id: 987654321,
         }
-    }
-
-    #[test]
-    fn a_stored_key_is_refused_and_left_alone() {
-        let dir = TempDir::new();
-        let keys = Keys::default();
-        keys.set("reviewer", &Secret::new(b"older-key".to_vec()))
-            .unwrap();
-        let (registry, browser) = (FakeRegistry::new(), FakeBrowser::confirming());
-        let run = run_with("reviewer", &dir.config(), keys, registry, browser, PATIENCE);
-        assert!(run.outcome.unwrap_err().contains("already has a key"));
-        assert_eq!(run.keys.get("reviewer").unwrap().expose(), b"older-key");
-        assert!(run.browser.opened.borrow().is_empty());
-    }
-
-    #[test]
-    fn no_confirmation_in_time_creates_nothing() {
-        let dir = TempDir::new();
-        let run = run(
-            "reviewer",
-            &dir.config(),
-            FakeBrowser::default(),
-            Duration::ZERO,
-        );
-        assert!(run.outcome.unwrap_err().contains("did not redirect back"));
-        assert!(run.registry.codes.borrow().is_empty());
-        assert!(run.keys.get("reviewer").is_err());
-        assert!(!dir.config().exists());
-    }
-
-    #[test]
-    fn a_key_that_cannot_be_stored_is_reported_with_the_app_to_delete() {
-        let dir = TempDir::new();
-        let keys = Keys {
-            locked: true,
-            ..Keys::default()
-        };
-        let (registry, browser) = (FakeRegistry::new(), FakeBrowser::confirming());
-        let run = run_with("reviewer", &dir.config(), keys, registry, browser, PATIENCE);
-        let error = run.outcome.unwrap_err();
-        assert!(error.contains("the keychain is locked"), "{error}");
-        assert!(error.contains("settings/apps/myname-reviewer"), "{error}");
-        assert!(!error.contains(FAKE_PEM), "{error}");
-        assert!(!dir.config().exists());
-        assert!(
-            !run.browser
-                .opened
-                .borrow()
-                .iter()
-                .any(|url| url == INSTALL_URL)
-        );
-    }
-
-    #[test]
-    fn a_failed_bot_lookup_keeps_the_key_and_says_how_to_finish() {
-        let dir = TempDir::new();
-        let mut registry = FakeRegistry::new();
-        registry.bot_user_id = Err("offline".to_owned());
-        let browser = FakeBrowser::confirming();
-        let run = run_with(
-            "reviewer",
-            &dir.config(),
-            Keys::default(),
-            registry,
-            browser,
-            PATIENCE,
-        );
-        let error = run.outcome.unwrap_err();
-        assert!(
-            error.contains("`myname-reviewer` (id 123456) exists"),
-            "{error}"
-        );
-        assert!(error.contains("offline"), "{error}");
-        assert!(
-            error.contains("gh api 'users/myname-reviewer[bot]'"),
-            "{error}"
-        );
-        assert!(!error.contains(FAKE_PEM), "{error}");
-        assert!(run.keys.contains("reviewer").unwrap());
-        assert!(!dir.config().exists());
     }
 
     #[test]

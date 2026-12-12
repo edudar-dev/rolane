@@ -20,6 +20,9 @@ mod output;
 mod review;
 mod secrets;
 mod status;
+#[cfg(test)]
+#[path = "status/tests.rs"]
+mod status_tests;
 
 use std::ffi::OsString;
 use std::process::ExitCode;

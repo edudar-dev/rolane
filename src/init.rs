@@ -10,6 +10,9 @@ use serde_json::json;
 
 mod browser;
 mod callback;
+#[cfg(test)]
+#[path = "init/callback/tests.rs"]
+mod callback_tests;
 mod create;
 mod form;
 #[cfg(test)]

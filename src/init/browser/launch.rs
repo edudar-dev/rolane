@@ -6,16 +6,13 @@ use std::process::{Command, Stdio};
 /// browser in the foreground and exit only when the browser does. Only a failure to start
 /// is reported, and the caller then prints the address; how the opener ends is not known.
 pub(in crate::init) fn start_detached(mut command: Command) -> Result<(), String> {
-    let mut child = command
+    let child = command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
         .map_err(|error| format!("cannot start the browser opener: {error}"))?;
-    // Reaps the child when it exits, so none is left as a zombie, without blocking us.
-    std::thread::spawn(move || {
-        let _ = child.wait();
-    });
+    super::reap::reap(child);
     Ok(())
 }
 

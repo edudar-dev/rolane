@@ -213,7 +213,8 @@ and any work needed for migration. The classifications will be refined as tests 
 - `ordinary_urls_are_plain`: replace private validation call with browser behaviour.
 - `urls_with_shell_syntax_or_other_schemes_are_not_plain`: replace private validation call with browser behaviour.
 - `an_unplain_url_is_refused_before_anything_starts`: module interface.
-- `a_slow_opener_does_not_block_the_caller`: missing injectable opener seam.
+- `a_slow_opener_does_not_block_the_caller`: replaced by `reaps_without_waiting_on_the_caller`,
+  which uses a controlled child instead of a timer and a sleeping process.
 - `an_opener_that_cannot_start_is_an_error`: missing injectable opener seam.
 
 ## `src/init/callback.rs`

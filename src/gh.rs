@@ -8,7 +8,7 @@ use std::process::{Command, ExitCode, Stdio};
 
 use crate::config::Repo;
 use crate::forge::{Access, GhApi};
-use process::api_command;
+use process::{api_command, exit_status, summary};
 
 /// The only program ever run; there is no generic exec (D7).
 const PROGRAM: &str = "gh";
@@ -390,20 +390,6 @@ impl GhApi for GhProcess {
         String::from_utf8(output.stdout)
             .map_err(|_| format!("`{PROGRAM} api` did not answer with UTF-8"))
     }
-}
-
-/// The start of what `gh` said, on one line, so an error stays short.
-fn summary(stderr: &str) -> String {
-    let line = stderr.trim().replace('\n', " ");
-    match line.char_indices().nth(MAX_STDERR_CHARS) {
-        Some((end, _)) => format!("{}...", &line[..end]),
-        None => line,
-    }
-}
-
-fn exit_status(code: Option<i32>) -> u8 {
-    code.and_then(|code| u8::try_from(code).ok())
-        .unwrap_or(FAILURE_STATUS)
 }
 
 #[cfg(test)]
@@ -866,7 +852,7 @@ mod tests {
     #[test]
     fn exit_status_passes_gh_codes_through() {
         assert_eq!(exit_status(Some(0)), 0);
-        assert_eq!(exit_status(Some(4)), 4);
+        assert_eq!(process::exit_status(Some(4)), 4);
         assert_eq!(exit_status(None), FAILURE_STATUS);
         assert_eq!(exit_status(Some(-1)), FAILURE_STATUS);
         assert_eq!(exit_status(Some(256)), FAILURE_STATUS);
@@ -900,7 +886,7 @@ mod tests {
     #[test]
     fn what_gh_said_is_shortened_to_one_line() {
         assert_eq!(
-            summary("gh: Not Found\n(HTTP 404)\n"),
+            process::summary("gh: Not Found\n(HTTP 404)\n"),
             "gh: Not Found (HTTP 404)"
         );
         let long = "é".repeat(MAX_STDERR_CHARS + 5);

@@ -219,3 +219,68 @@ fn submit_review_rejects_unknown_event() {
     .unwrap_err();
     assert_eq!(error.kind(), ErrorKind::InvalidValue);
 }
+
+#[test]
+fn threads_and_reply_accept_json() {
+    let (_, threads) = role_command(&["rolane", "as", "implementer", "threads", "7", "--json"]);
+    assert!(matches!(threads, RoleCommand::Threads(args) if args.pr == 7 && args.json));
+    let (_, reply) = role_command(&["rolane", "as", "implementer", "reply", "PRRT_x", "--json"]);
+    assert!(matches!(reply, RoleCommand::Reply(args) if args.thread_id == "PRRT_x" && args.json));
+}
+
+#[test]
+fn co_author_takes_no_arguments() {
+    let (role, command) = role_command(&["rolane", "as", "implementer", "co-author"]);
+    assert_eq!(role, "implementer");
+    assert!(matches!(command, RoleCommand::CoAuthor));
+}
+
+#[test]
+fn gh_passes_trailing_arguments_through_verbatim() {
+    let (_, command) = role_command(&[
+        "rolane",
+        "as",
+        "implementer",
+        "gh",
+        "pr",
+        "create",
+        "--title",
+        "x",
+        "--json",
+        "url",
+    ]);
+    let RoleCommand::Gh(args) = command else {
+        panic!("expected gh");
+    };
+    assert_eq!(
+        args.args,
+        os(&["pr", "create", "--title", "x", "--json", "url"])
+    );
+}
+
+#[test]
+fn gh_forwards_help_flags_to_the_provider_cli() {
+    for flag in ["--help", "-h"] {
+        let (_, command) = role_command(&["rolane", "as", "implementer", "gh", flag]);
+        let RoleCommand::Gh(args) = command else {
+            panic!("expected gh");
+        };
+        assert_eq!(args.args, os(&[flag]));
+    }
+}
+
+#[test]
+fn gh_shim_forwards_help_flag_to_the_provider_cli() {
+    let (role, command) = role_command(&["gh-implementer", "--help"]);
+    assert_eq!(role, "implementer");
+    let RoleCommand::Gh(args) = command else {
+        panic!("expected gh");
+    };
+    assert_eq!(args.args, os(&["--help"]));
+}
+
+#[test]
+fn role_help_still_lists_gh() {
+    let error = parse(&["rolane", "as", "reviewer", "--help"]).unwrap_err();
+    assert!(error.to_string().contains("gh "));
+}

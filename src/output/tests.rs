@@ -1,8 +1,11 @@
 use std::path::Path;
 
 use super::output::*;
+use crate::cli::ReviewEvent;
 use crate::config::Role;
+use crate::diff::{Comment, Side};
 use crate::forge::{PostedReply, ReviewThread};
+use crate::review::{Plan, Submission};
 
 fn healthy() -> RoleStatus {
     RoleStatus {
@@ -218,4 +221,165 @@ fn reply_output_names_thread_and_comment() {
     assert_eq!(value["thread_id"], "PRRT_example1");
     assert_eq!(value["comment_id"], "PRRC_example");
     assert_eq!(value["url"], "https://example.test/pull/1#discussion_r2");
+}
+
+fn plan() -> Plan {
+    Plan {
+        pr: 7,
+        head_sha: "0123456789abcdef0123456789abcdef01234567".into(),
+        requested_event: ReviewEvent::Approve,
+        event: ReviewEvent::Approve,
+        body: "Summary.\n\n`f:40`\n\nnote".into(),
+        inline: vec![
+            Comment {
+                path: "f".into(),
+                side: Side::Right,
+                start_line: None,
+                line: 2,
+                body: "P3: nit.".into(),
+            },
+            Comment {
+                path: "g".into(),
+                side: Side::Left,
+                start_line: Some(4),
+                line: 6,
+                body: "Why?".into(),
+            },
+        ],
+        folded_count: 1,
+        resolve_thread_ids: vec!["PRRT_a".into(), "PRRT_b".into()],
+        left_to_resolve: Vec::new(),
+        notices: Vec::new(),
+    }
+}
+
+fn posted(plan: Plan) -> Submission {
+    Submission::Posted {
+        plan,
+        review_url: "https://example.test/pull/7#pullrequestreview-1".into(),
+    }
+}
+
+fn json(submission: &Submission) -> serde_json::Value {
+    serde_json::from_str(&submission_json(submission).unwrap()).unwrap()
+}
+
+#[test]
+fn posted_review_text_gives_the_url_and_the_counts() {
+    assert_eq!(
+        submission_text(&posted(plan())),
+        "review_url: https://example.test/pull/7#pullrequestreview-1\nevent: APPROVE\n\
+         inline: 2\nfolded: 1\nresolved: 2\n"
+    );
+}
+
+#[test]
+fn a_downgrade_is_visible_in_text_and_json() {
+    let downgraded = Plan {
+        event: ReviewEvent::Comment,
+        notices: vec!["this is bot's own pull request".into()],
+        ..plan()
+    };
+    let text = submission_text(&posted(downgraded.clone()));
+    assert!(
+        text.contains("event: COMMENT (requested APPROVE)\n"),
+        "{text}"
+    );
+    assert!(
+        text.contains("notice: this is bot's own pull request\n"),
+        "{text}"
+    );
+    let value = json(&posted(downgraded));
+    assert_eq!(value["event"], "COMMENT");
+    assert_eq!(value["requested_event"], "APPROVE");
+    assert_eq!(value["downgraded"], true);
+    assert_eq!(value["notices"][0], "this is bot's own pull request");
+    assert_eq!(json(&posted(plan()))["downgraded"], false);
+}
+
+#[test]
+fn posted_review_json_carries_the_same_facts() {
+    let value = json(&posted(plan()));
+    assert_eq!(
+        value["review_url"],
+        "https://example.test/pull/7#pullrequestreview-1"
+    );
+    assert_eq!(
+        (&value["inline"], &value["folded"], &value["resolved"]),
+        (
+            &serde_json::json!(2),
+            &serde_json::json!(1),
+            &serde_json::json!(["PRRT_a", "PRRT_b"])
+        )
+    );
+    assert!(value.get("dry_run").is_none());
+}
+
+#[test]
+fn dry_run_text_shows_everything_that_would_be_posted() {
+    let text = submission_text(&Submission::Planned(plan()));
+    assert_eq!(
+        text,
+        "dry_run: true\npr: 7\nhead: 0123456789abcdef0123456789abcdef01234567\n\
+         event: APPROVE\ninline: 2\nfolded: 1\nwould_resolve: PRRT_a PRRT_b\n\
+         comment: f:2\n  P3: nit.\n\
+         comment: g:4-6 (old file)\n  Why?\n\
+         body: Summary.\n  \n  `f:40`\n  \n  note\n"
+    );
+}
+
+fn left_open() -> Plan {
+    Plan {
+        resolve_thread_ids: Vec::new(),
+        left_to_resolve: vec!["PRRT_a".into(), "PRRT_b".into()],
+        ..plan()
+    }
+}
+
+#[test]
+fn threads_left_to_the_maintainer_are_labeled_in_text() {
+    let text = submission_text(&posted(left_open()));
+    assert!(
+        text.ends_with("resolved: 0\nleft_to_resolve: PRRT_a PRRT_b\n"),
+        "{text}"
+    );
+    let text = submission_text(&Submission::Planned(left_open()));
+    assert!(
+        text.contains("would_resolve: none\nleft_to_resolve: PRRT_a PRRT_b\n"),
+        "{text}"
+    );
+}
+
+#[test]
+fn threads_left_to_the_maintainer_are_a_json_field() {
+    let ids = serde_json::json!(["PRRT_a", "PRRT_b"]);
+    let value = json(&posted(left_open()));
+    assert_eq!(value["left_to_resolve"], ids);
+    assert_eq!(value["resolved"], serde_json::json!([]));
+    let value = json(&Submission::Planned(left_open()));
+    assert_eq!(value["left_to_resolve"], ids);
+    assert_eq!(value["would_resolve"], serde_json::json!([]));
+    assert_eq!(
+        json(&posted(plan()))["left_to_resolve"],
+        serde_json::json!([])
+    );
+}
+
+#[test]
+fn dry_run_json_carries_the_review_content() {
+    let value = json(&Submission::Planned(plan()));
+    assert_eq!(value["dry_run"], true);
+    assert_eq!(value["body"], "Summary.\n\n`f:40`\n\nnote");
+    assert_eq!(
+        value["would_resolve"],
+        serde_json::json!(["PRRT_a", "PRRT_b"])
+    );
+    assert_eq!(
+        value["comments"][1],
+        serde_json::json!({
+            "path": "g", "side": "LEFT", "start_line": 4, "line": 6, "body": "Why?"
+        })
+    );
+    assert_eq!(value["comments"][0]["start_line"], serde_json::Value::Null);
+    assert!(value.get("review_url").is_none());
 }

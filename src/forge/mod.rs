@@ -18,6 +18,9 @@ mod http;
 #[path = "http/tests.rs"]
 mod http_tests;
 mod installed;
+#[cfg(test)]
+#[path = "installed/tests.rs"]
+mod installed_tests;
 mod mint;
 mod registration;
 #[cfg(test)]

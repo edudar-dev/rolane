@@ -28,6 +28,9 @@ mod review_wire;
 #[path = "review_wire/tests.rs"]
 mod review_wire_tests;
 mod threads;
+#[cfg(test)]
+#[path = "threads/tests.rs"]
+mod threads_tests;
 
 use std::fmt;
 use std::time::SystemTime;

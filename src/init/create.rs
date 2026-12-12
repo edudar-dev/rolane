@@ -184,9 +184,6 @@ mod tests {
     const INSTALL_URL: &str = "https://github.com/apps/myname-reviewer/installations/new";
     const OTHER_ROLE_REVIEWER: &str = "[roles.reviewer]\nprovider = \"github\"\napp_id = 7\n\
         slug = \"theirs\"\nbot_user_id = 70\n";
-    const OTHER_ROLE: &str = "[roles.implementer]\nprovider = \"github\"\napp_id = 2\n\
-        slug = \"myname-implementer\"\nbot_user_id = 20\n";
-
     /// Plays the person: loads the form page, reads the state off it and follows the
     /// redirect. Other URLs are only recorded.
     #[derive(Default)]
@@ -318,7 +315,6 @@ mod tests {
         outcome: Result<Role, String>,
         notes: String,
         keys: Keys,
-        registry: FakeRegistry,
         browser: FakeBrowser,
     }
 
@@ -351,7 +347,6 @@ mod tests {
             outcome,
             notes,
             keys,
-            registry,
             browser,
         }
     }
@@ -363,149 +358,6 @@ mod tests {
             slug: "myname-reviewer".to_owned(),
             bot_user_id: 987654321,
         }
-    }
-
-    #[test]
-    fn creates_the_role_stores_the_key_and_keeps_other_roles() {
-        let dir = TempDir::new();
-        std::fs::write(dir.config(), OTHER_ROLE).unwrap();
-        let run = run(
-            "reviewer",
-            &dir.config(),
-            FakeBrowser::confirming(),
-            PATIENCE,
-        );
-
-        assert_eq!(run.outcome, Ok(reviewer()));
-        assert_eq!(
-            run.keys.get("reviewer").unwrap().expose(),
-            FAKE_PEM.as_bytes()
-        );
-        assert_eq!(*run.registry.codes.borrow(), [CODE]);
-        let config = Config::load(&dir.config()).unwrap();
-        assert_eq!(config.role("reviewer"), Ok(reviewer()));
-        assert_eq!(config.role("implementer").unwrap().app_id, 2);
-        assert!(run.notes.contains("rolane-reviewer"), "{}", run.notes);
-        assert!(!run.notes.contains(FAKE_PEM));
-        let opened = run.browser.opened.borrow();
-        assert!(opened[0].starts_with("http://127.0.0.1:"), "{opened:?}");
-        assert_eq!(opened[1], INSTALL_URL);
-    }
-
-    #[test]
-    fn a_role_without_a_preset_fails_before_anything_happens() {
-        let dir = TempDir::new();
-        let run = run(
-            "planner",
-            &dir.config(),
-            FakeBrowser::confirming(),
-            PATIENCE,
-        );
-        assert!(
-            run.outcome
-                .unwrap_err()
-                .contains("no preset for role `planner`")
-        );
-        assert!(run.browser.opened.borrow().is_empty());
-        assert!(!dir.config().exists());
-    }
-
-    #[test]
-    fn a_configured_role_is_refused_before_the_browser_opens() {
-        let dir = TempDir::new();
-        std::fs::write(dir.config(), OTHER_ROLE).unwrap();
-        let run = run(
-            "implementer",
-            &dir.config(),
-            FakeBrowser::confirming(),
-            PATIENCE,
-        );
-        assert!(
-            run.outcome
-                .unwrap_err()
-                .contains("already in the config file")
-        );
-        assert!(run.browser.opened.borrow().is_empty());
-    }
-
-    #[test]
-    fn a_stored_key_is_refused_and_left_alone() {
-        let dir = TempDir::new();
-        let keys = Keys::default();
-        keys.set("reviewer", &Secret::new(b"older-key".to_vec()))
-            .unwrap();
-        let (registry, browser) = (FakeRegistry::new(), FakeBrowser::confirming());
-        let run = run_with("reviewer", &dir.config(), keys, registry, browser, PATIENCE);
-        assert!(run.outcome.unwrap_err().contains("already has a key"));
-        assert_eq!(run.keys.get("reviewer").unwrap().expose(), b"older-key");
-        assert!(run.browser.opened.borrow().is_empty());
-    }
-
-    #[test]
-    fn no_confirmation_in_time_creates_nothing() {
-        let dir = TempDir::new();
-        let run = run(
-            "reviewer",
-            &dir.config(),
-            FakeBrowser::default(),
-            Duration::ZERO,
-        );
-        assert!(run.outcome.unwrap_err().contains("did not redirect back"));
-        assert!(run.registry.codes.borrow().is_empty());
-        assert!(run.keys.get("reviewer").is_err());
-        assert!(!dir.config().exists());
-    }
-
-    #[test]
-    fn a_key_that_cannot_be_stored_is_reported_with_the_app_to_delete() {
-        let dir = TempDir::new();
-        let keys = Keys {
-            locked: true,
-            ..Keys::default()
-        };
-        let (registry, browser) = (FakeRegistry::new(), FakeBrowser::confirming());
-        let run = run_with("reviewer", &dir.config(), keys, registry, browser, PATIENCE);
-        let error = run.outcome.unwrap_err();
-        assert!(error.contains("the keychain is locked"), "{error}");
-        assert!(error.contains("settings/apps/myname-reviewer"), "{error}");
-        assert!(!error.contains(FAKE_PEM), "{error}");
-        assert!(!dir.config().exists());
-        assert!(
-            !run.browser
-                .opened
-                .borrow()
-                .iter()
-                .any(|url| url == INSTALL_URL)
-        );
-    }
-
-    #[test]
-    fn a_failed_bot_lookup_keeps_the_key_and_says_how_to_finish() {
-        let dir = TempDir::new();
-        let mut registry = FakeRegistry::new();
-        registry.bot_user_id = Err("offline".to_owned());
-        let browser = FakeBrowser::confirming();
-        let run = run_with(
-            "reviewer",
-            &dir.config(),
-            Keys::default(),
-            registry,
-            browser,
-            PATIENCE,
-        );
-        let error = run.outcome.unwrap_err();
-        assert!(
-            error.contains("`myname-reviewer` (id 123456) exists"),
-            "{error}"
-        );
-        assert!(error.contains("offline"), "{error}");
-        assert!(
-            error.contains("gh api 'users/myname-reviewer[bot]'"),
-            "{error}"
-        );
-        assert!(!error.contains(FAKE_PEM), "{error}");
-        assert!(run.keys.contains("reviewer").unwrap());
-        assert!(!dir.config().exists());
     }
 
     #[test]

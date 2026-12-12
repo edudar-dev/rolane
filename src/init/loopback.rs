@@ -6,8 +6,11 @@ mod protocol;
 #[cfg(test)]
 #[path = "loopback/protocol_tests.rs"]
 mod protocol_tests;
+mod wait;
+#[cfg(test)]
+#[path = "loopback/wait_tests.rs"]
+mod wait_tests;
 
-use std::io::ErrorKind;
 #[cfg(test)]
 use std::io::{Read, Write};
 #[cfg(test)]
@@ -89,38 +92,16 @@ impl CallbackServer {
         state: &str,
         timeout: Duration,
     ) -> Result<String, String> {
-        let deadline = Instant::now() + timeout;
-        loop {
-            match self.listener.accept() {
-                Ok((mut stream, _)) => {
-                    let context = protocol::RequestContext {
-                        page,
-                        state,
-                        port: self.port,
-                        flow_deadline: deadline,
-                        head_timeout: self.head_deadline,
-                    };
-                    match protocol::handle(&mut stream, &context, Instant::now) {
-                        protocol::Outcome::KeepWaiting => {}
-                        protocol::Outcome::Code(code) => return Ok(code),
-                        protocol::Outcome::Failed(message) => return Err(message),
-                    }
-                }
-                Err(error) if error.kind() == ErrorKind::WouldBlock => {
-                    if Instant::now() >= deadline {
-                        return Err(format!(
-                            "GitHub did not redirect back within {} seconds; \
-                             run `rolane init` again",
-                            timeout.as_secs()
-                        ));
-                    }
-                    std::thread::sleep(POLL_INTERVAL);
-                }
-                Err(error) => {
-                    return Err(format!("cannot accept GitHub's redirect: {error}"));
-                }
-            }
-        }
+        let flow = wait::Flow {
+            page,
+            state,
+            port: self.port,
+            head_timeout: self.head_deadline,
+            timeout,
+        };
+        wait::wait(&self.listener, &flow, Instant::now, || {
+            std::thread::sleep(POLL_INTERVAL)
+        })
     }
 }
 

@@ -1,6 +1,9 @@
 //! The forge behind a role: authentication and review thread calls.
 
 mod answers;
+#[cfg(test)]
+#[path = "answers/tests.rs"]
+mod answers_tests;
 mod app_jwt;
 #[cfg(test)]
 #[path = "app_jwt/tests.rs"]

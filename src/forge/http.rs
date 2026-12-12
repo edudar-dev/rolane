@@ -1,6 +1,8 @@
 //! The network edge: one HTTPS exchange with the GitHub API. It reports every status
 //! as received and leaves its meaning to the caller.
 
+pub(super) mod wire;
+
 use std::time::Duration;
 
 use ureq::http;
@@ -60,7 +62,7 @@ impl UreqHttp {
 
 impl Http for UreqHttp {
     fn send(&self, request: &Request) -> Result<Response, String> {
-        let (parts, body) = wire_request(request)?.into_parts();
+        let (parts, body) = wire::request(request)?.into_parts();
         let sent = match body {
             Some(body) => self.0.run(http::Request::from_parts(parts, body)),
             None => self.0.run(http::Request::from_parts(parts, ())),
@@ -72,41 +74,6 @@ impl Http for UreqHttp {
             body: response.body_mut().read_to_string().map_err(failed)?,
         })
     }
-}
-
-/// The request as it goes on the wire; a body is present only on a POST.
-fn wire_request(request: &Request) -> Result<http::Request<Option<String>>, String> {
-    // The error leaves the value out, so the token cannot show up in it.
-    let invalid = |error: &dyn std::fmt::Display| format!("cannot build the request: {error}");
-    let accept = match request.method {
-        Method::GetDiff => ACCEPT_DIFF,
-        Method::Get | Method::Post(_) => ACCEPT,
-    };
-    let builder = http::Request::builder()
-        .uri(format!("{API_ROOT}{}", request.path))
-        .header(http::header::ACCEPT, accept)
-        .header(http::header::USER_AGENT, USER_AGENT)
-        .header("X-GitHub-Api-Version", API_VERSION);
-    let builder = match request.bearer {
-        Some(bearer) => {
-            let mut authorization =
-                http::HeaderValue::from_str(&format!("Bearer {}", bearer.expose()))
-                    .map_err(|error| invalid(&error))?;
-            authorization.set_sensitive(true);
-            builder.header(http::header::AUTHORIZATION, authorization)
-        }
-        None => builder,
-    };
-    let (builder, body) = match &request.method {
-        Method::Get | Method::GetDiff => (builder.method(http::Method::GET), None),
-        Method::Post(body) => (
-            builder
-                .method(http::Method::POST)
-                .header(http::header::CONTENT_TYPE, "application/json"),
-            Some(body.clone()),
-        ),
-    };
-    builder.body(body).map_err(|error| invalid(&error))
 }
 
 #[cfg(test)]
@@ -122,7 +89,7 @@ mod tests {
             path,
             bearer: Some(&bearer),
         };
-        wire_request(&request).expect("builds")
+        wire::request(&request).expect("builds")
     }
 
     #[test]
@@ -143,7 +110,7 @@ mod tests {
 
     #[test]
     fn a_request_without_a_bearer_carries_no_authorization() {
-        let request = wire_request(&Request {
+        let request = wire::request(&Request {
             method: Method::Get,
             path: "users/my-app%5Bbot%5D",
             bearer: None,

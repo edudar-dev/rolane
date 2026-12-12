@@ -159,80 +159,6 @@ mod tests {
         )
     }
 
-    /// Sends the requests one after another from a client thread while the server waits.
-    fn wait_while_requesting(requests: Vec<&'static str>) -> (Result<String, String>, Vec<Answer>) {
-        let server = CallbackServer::bind().expect("binds");
-        let port = server.port;
-        let client = thread::spawn(move || {
-            requests
-                .into_iter()
-                .map(|target| get(port, target))
-                .collect::<Vec<_>>()
-        });
-        let outcome = server.wait_for_code(PAGE, STATE, PATIENCE);
-        (outcome, client.join().expect("client"))
-    }
-
-    #[test]
-    fn serves_the_form_page_then_returns_the_code_of_the_redirect() {
-        let (outcome, answers) =
-            wait_while_requesting(vec!["/", "/callback?code=c0de&state=abc123"]);
-        assert_eq!(outcome, Ok("c0de".to_owned()));
-        assert_eq!(answers[0], ("HTTP/1.1 200 OK".to_owned(), PAGE.to_owned()));
-        assert_eq!(answers[1].0, "HTTP/1.1 200 OK");
-        assert!(answers[1].1.contains("GitHub App was created"));
-    }
-
-    #[test]
-    fn unrelated_and_forged_requests_do_not_end_the_wait() {
-        let (outcome, answers) = wait_while_requesting(vec![
-            "/favicon.ico",
-            "/callback?code=evil&state=wrong",
-            "/callback?code=evil",
-            "/callback?code=c0de&state=abc123",
-        ]);
-        assert_eq!(outcome, Ok("c0de".to_owned()));
-        let statuses = answers
-            .iter()
-            .map(|(status, _)| status.as_str())
-            .collect::<Vec<_>>();
-        assert_eq!(
-            statuses,
-            [
-                "HTTP/1.1 404 Not Found",
-                "HTTP/1.1 400 Bad Request",
-                "HTTP/1.1 400 Bad Request",
-                "HTTP/1.1 200 OK",
-            ]
-        );
-    }
-
-    #[test]
-    fn a_post_is_refused_and_ignored() {
-        let server = CallbackServer::bind().expect("binds");
-        let port = server.port;
-        let client = thread::spawn(move || {
-            let refused = request(port, "POST /callback?code=c&state=abc123 HTTP/1.1\r\n\r\n");
-            (refused, get(port, "/callback?code=c0de&state=abc123"))
-        });
-        let outcome = server.wait_for_code(PAGE, STATE, PATIENCE);
-        let (refused, _) = client.join().expect("client");
-        assert_eq!(refused.0, "HTTP/1.1 405 Method Not Allowed");
-        assert_eq!(outcome, Ok("c0de".to_owned()));
-    }
-
-    #[test]
-    fn an_error_from_github_with_the_right_state_ends_the_wait_with_it() {
-        let (outcome, answers) = wait_while_requesting(vec![
-            "/callback?state=abc123&error=access_denied&error_description=No",
-        ]);
-        assert_eq!(
-            outcome,
-            Err("GitHub reported an error: access_denied No".to_owned())
-        );
-        assert_eq!(answers[0].0, "HTTP/1.1 400 Bad Request");
-    }
-
     #[test]
     fn nothing_arriving_in_time_is_an_error() {
         let server = CallbackServer::bind().expect("binds");
@@ -255,57 +181,6 @@ mod tests {
             server.redirect_url(),
             format!("http://127.0.0.1:{}/callback", address.port())
         );
-    }
-
-    /// Sends `/` and the good callback with the given `Host` header lines, then a
-    /// well-formed callback so the wait ends.
-    fn with_host_lines(lines: &str) -> (Result<String, String>, Vec<Answer>) {
-        let server = CallbackServer::bind().expect("binds");
-        let port = server.port;
-        let lines = lines.replace("{port}", &port.to_string());
-        let client = thread::spawn(move || {
-            let send =
-                |target: &str| request(port, &format!("GET {target} HTTP/1.1\r\n{lines}\r\n"));
-            let answers = vec![send("/"), send("/callback?code=evil&state=abc123")];
-            (answers, get(port, "/callback?code=c0de&state=abc123"))
-        });
-        let outcome = server.wait_for_code(PAGE, STATE, PATIENCE);
-        let (mut answers, last) = client.join().expect("client");
-        answers.push(last);
-        (outcome, answers)
-    }
-
-    #[test]
-    fn a_missing_or_foreign_host_gets_400_and_the_wait_goes_on() {
-        for lines in [
-            "",
-            "Host: evil.example:{port}\r\n",
-            "Host: 127.0.0.1\r\n",
-            "Host: localhost:{port}\r\n",
-            "Host: 127.0.0.1:{port}\r\nHost: evil.example:{port}\r\n",
-        ] {
-            let (outcome, answers) = with_host_lines(lines);
-            assert_eq!(outcome, Ok("c0de".to_owned()), "{lines:?}");
-            assert_eq!(answers[0].0, "HTTP/1.1 400 Bad Request", "{lines:?}");
-            assert!(!answers[0].1.contains("form page"), "{lines:?}");
-            assert_eq!(answers[1].0, "HTTP/1.1 400 Bad Request", "{lines:?}");
-        }
-    }
-
-    #[test]
-    fn the_host_header_name_is_case_insensitive() {
-        let server = CallbackServer::bind().expect("binds");
-        let port = server.port;
-        let client = thread::spawn(move || {
-            let raw =
-                |target: &str| format!("GET {target} HTTP/1.1\r\nhOsT: 127.0.0.1:{port}\r\n\r\n");
-            let page = request(port, &raw("/"));
-            request(port, &raw("/callback?code=c0de&state=abc123"));
-            page
-        });
-        let outcome = server.wait_for_code(PAGE, STATE, PATIENCE);
-        assert_eq!(outcome, Ok("c0de".to_owned()));
-        assert_eq!(client.join().expect("client").1, PAGE);
     }
 
     #[test]

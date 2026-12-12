@@ -213,6 +213,16 @@ flowchart LR
 - The full command surface parses from the start; each handler prints "not implemented
   yet (planned for v0.1)" and exits non-zero until it is built.
 
+## D13. Test layout
+
+- Test the behaviour available through a module's interface. Prefer integration tests in
+  `tests/` when the CLI exposes the behaviour without real credentials or network access.
+- Otherwise place tests in separate files alongside the module and declare them from the
+  parent module. A sibling test module can use the production module's visible interface,
+  but cannot depend on its private items.
+- Keep test doubles and fixtures outside production source files. Add a narrow seam when
+  needed to exercise a behaviour without a real keyring, network or process.
+
 ## Backlog (v0.2 and later)
 
 - Additional role presets: `planner`, `writer`, `releaser`.

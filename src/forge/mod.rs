@@ -17,6 +17,9 @@ mod http_tests;
 mod installed;
 mod mint;
 mod registration;
+#[cfg(test)]
+#[path = "registration/tests.rs"]
+mod registration_tests;
 mod review_wire;
 #[cfg(test)]
 #[path = "review_wire/tests.rs"]

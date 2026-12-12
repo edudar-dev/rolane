@@ -7,7 +7,8 @@ uses sibling tests and, for externally visible CLI help, integration tests.
 The socket-based initialization fixture is replaced by an in-memory callback. Callback
 request and deadline tests use scripted connections and a controlled clock; endpoint tests
 check the bind address and generated URLs. A real-repository CLI dry run verifies the forge
-path. The loopback endpoint itself still needs a live product check.
+path. A temporary smoke harness also exercises the current callback server with real
+loopback HTTP requests; the harness is not committed.
 
 ## `src/cli.rs`
 

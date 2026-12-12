@@ -5,6 +5,9 @@ mod cli;
 #[path = "cli/tests.rs"]
 mod cli_tests;
 mod config;
+#[cfg(test)]
+#[path = "config/tests.rs"]
+mod config_tests;
 mod diff;
 mod forge;
 #[cfg(test)]

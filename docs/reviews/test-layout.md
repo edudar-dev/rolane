@@ -43,7 +43,8 @@ and any work needed for migration. The classifications will be refined as tests 
 - `incomplete_role_error_names_the_missing_field`: module interface.
 - `co_author_trailer_is_exact`: module interface.
 - `parses_https_and_ssh_origin_urls_on_github`: missing injectable origin seam.
-- `records_the_other_known_providers`: missing injectable origin seam.
+- `records_the_other_known_providers`: use the injectable origin seam and assert the named
+  provider error; the private repository field for non-GitHub hosts is not observable.
 - `github_commands_refuse_other_providers_by_name`: missing injectable origin seam.
 - `unknown_hosts_and_ssh_aliases_ask_for_repo`: missing injectable origin seam.
 - `rejects_other_urls_without_echoing_them`: missing injectable origin seam.

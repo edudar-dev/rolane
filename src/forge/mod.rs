@@ -9,6 +9,9 @@ mod app_jwt;
 #[path = "app_jwt/tests.rs"]
 mod app_jwt_tests;
 mod gh_reviews;
+#[cfg(test)]
+#[path = "gh_reviews/tests.rs"]
+mod gh_reviews_tests;
 mod github;
 mod http;
 #[cfg(test)]

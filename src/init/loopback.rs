@@ -3,6 +3,9 @@
 //! until the redirect with the right state arrives or the time runs out.
 
 mod protocol;
+#[cfg(test)]
+#[path = "loopback/protocol_tests.rs"]
+mod protocol_tests;
 
 use std::io::ErrorKind;
 #[cfg(test)]

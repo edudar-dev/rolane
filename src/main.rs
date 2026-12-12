@@ -26,6 +26,9 @@ mod input;
 #[path = "input/tests.rs"]
 mod input_tests;
 mod output;
+#[cfg(test)]
+#[path = "output/tests.rs"]
+mod output_tests;
 mod review;
 mod secrets;
 #[cfg(test)]

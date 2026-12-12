@@ -19,6 +19,9 @@ mod input_tests;
 mod output;
 mod review;
 mod secrets;
+#[cfg(test)]
+#[path = "secrets/tests.rs"]
+mod secrets_tests;
 mod status;
 #[cfg(test)]
 #[path = "status/tests.rs"]

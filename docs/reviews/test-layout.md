@@ -1,7 +1,14 @@
 # Test layout audit
 
-Audit of inline unit tests for issue #21. Each entry identifies the current test interface
-and any work needed for migration. The classifications will be refined as tests move.
+Audit of the original inline unit tests for issue #21. Each entry records whether the
+original test used the module interface, a private item, or a missing seam. The migration
+uses sibling tests and, for externally visible CLI help, integration tests.
+
+The socket-based initialization fixture is replaced by an in-memory callback. Callback
+request and deadline tests use scripted connections and a controlled clock; endpoint tests
+check the bind address and generated URLs. A real-repository CLI dry run verifies the forge
+path. A temporary smoke harness also exercises the current callback server with real
+loopback HTTP requests; the harness is not committed.
 
 ## `src/cli.rs`
 
@@ -35,7 +42,8 @@ and any work needed for migration. The classifications will be refined as tests 
 ## `src/config.rs`
 
 - `loads_a_role`: module interface.
-- `save_then_load_keeps_new_and_existing_roles`: module interface.
+- `save_then_load_keeps_new_and_existing_roles`: replace the private role table assertion
+  with role names and the persisted unknown field.
 - `missing_file_error_names_the_path`: module interface.
 - `parse_error_names_the_path_and_line`: module interface.
 - `unknown_role_error_lists_configured_roles`: module interface.
@@ -54,9 +62,12 @@ and any work needed for migration. The classifications will be refined as tests 
 
 ## `src/diff.rs`
 
-- `parses_the_lines_each_file_kind_shows`: replace private parsed representation assertion with comment placement behaviour.
-- `files_without_hunks_show_no_lines`: replace private parsed representation assertion with comment placement behaviour.
-- `rejects_malformed_input_with_the_line_number`: replace private error field assertion with displayed error.
+- `parses_the_lines_each_file_kind_shows`: replace private parsed representation assertion
+  with comment placement behaviour.
+- `files_without_hunks_show_no_lines`: replace private parsed representation assertion with
+  comment placement behaviour.
+- `rejects_malformed_input_with_the_line_number`: replace private error field assertion with
+  displayed error.
 - `comments_are_inline_only_when_one_hunk_shows_the_whole_range`: module interface.
 - `one_line_range_is_sent_as_a_single_line_comment`: module interface.
 - `folded_comments_are_appended_to_the_body_with_citations`: module interface.
@@ -81,7 +92,8 @@ and any work needed for migration. The classifications will be refined as tests 
 
 ## `src/forge/app_jwt.rs`
 
-- `jwt_is_rs256_with_a_backdated_iat_and_a_short_exp`: replace private claims type with test-owned deserialization.
+- `jwt_is_rs256_with_a_backdated_iat_and_a_short_exp`: replace private claims type with
+  test-owned deserialization.
 - `a_key_that_is_not_rsa_pem_is_rejected_without_echoing_it`: module interface.
 - `a_clock_before_1970_is_an_error`: module interface.
 
@@ -100,45 +112,76 @@ and any work needed for migration. The classifications will be refined as tests 
 
 ## `src/forge/github.rs`
 
-- `installed_repository_gets_a_token_limited_to_it`: module interface with test double recording shared outside the private field.
-- `writable_contents_still_give_a_token_that_only_reads_them`: module interface with test double recording shared outside the private field.
-- `access_debug_shows_neither_the_token_nor_the_app_jwt`: module interface with test double recording shared outside the private field.
-- `every_call_looks_up_the_installation_as_the_app`: module interface with test double recording shared outside the private field.
-- `lookup_404_for_a_known_app_means_not_installed`: module interface with test double recording shared outside the private field.
-- `lookup_404_for_an_unconfirmed_app_is_an_error`: module interface with test double recording shared outside the private field.
-- `failed_lookup_is_an_error_and_mints_nothing`: module interface with test double recording shared outside the private field.
-- `failed_minting_is_an_error_even_on_404`: module interface with test double recording shared outside the private field.
-- `missing_or_invalid_key_is_an_error_naming_the_role`: module interface with test double recording shared outside the private field.
-- `threads_are_collected_across_pages_as_the_given_token`: module interface with test double recording shared outside the private field.
-- `repeated_cursor_stops_instead_of_looping`: module interface with test double recording shared outside the private field.
-- `failed_listing_names_the_pull_request_and_never_the_token`: module interface with test double recording shared outside the private field.
-- `reply_posts_the_body_to_the_thread`: module interface with test double recording shared outside the private field.
-- `failed_reply_is_an_error`: module interface with test double recording shared outside the private field.
+- `installed_repository_gets_a_token_limited_to_it`: module interface with test double
+  recording shared outside the private field.
+- `writable_contents_still_give_a_token_that_only_reads_them`: module interface with test
+  double recording shared outside the private field.
+- `access_debug_shows_neither_the_token_nor_the_app_jwt`: module interface with test double
+  recording shared outside the private field.
+- `every_call_looks_up_the_installation_as_the_app`: module interface with test double
+  recording shared outside the private field.
+- `lookup_404_for_a_known_app_means_not_installed`: module interface with test double
+  recording shared outside the private field.
+- `lookup_404_for_an_unconfirmed_app_is_an_error`: module interface with test double recording
+  shared outside the private field.
+- `failed_lookup_is_an_error_and_mints_nothing`: module interface with test double recording
+  shared outside the private field.
+- `failed_minting_is_an_error_even_on_404`: module interface with test double recording shared
+  outside the private field.
+- `missing_or_invalid_key_is_an_error_naming_the_role`: module interface with test double
+  recording shared outside the private field.
+- `threads_are_collected_across_pages_as_the_given_token`: module interface with test double
+  recording shared outside the private field.
+- `repeated_cursor_stops_instead_of_looping`: module interface with test double recording
+  shared outside the private field.
+- `failed_listing_names_the_pull_request_and_never_the_token`: module interface with test
+  double recording shared outside the private field.
+- `reply_posts_the_body_to_the_thread`: module interface with test double recording shared
+  outside the private field.
+- `failed_reply_is_an_error`: module interface with test double recording shared outside the
+  private field.
 
 ## `src/forge/http.rs`
 
-- `request_carries_the_headers_github_requires`: missing seam to observe requests and client policy.
-- `a_request_without_a_bearer_carries_no_authorization`: missing seam to observe requests and client policy.
-- `diff_request_asks_for_the_diff_media_type`: missing seam to observe requests and client policy.
+- `request_carries_the_headers_github_requires`: missing seam to observe requests and client
+  policy.
+- `a_request_without_a_bearer_carries_no_authorization`: missing seam to observe requests and
+  client policy.
+- `diff_request_asks_for_the_diff_media_type`: missing seam to observe requests and client
+  policy.
 - `post_carries_its_json_body`: missing seam to observe requests and client policy.
 - `a_path_cannot_change_the_host`: missing seam to observe requests and client policy.
-- `authorization_is_hidden_from_debug_output`: missing seam to observe requests and client policy.
-- `client_follows_no_redirect_and_leaves_statuses_to_the_caller`: missing seam to observe requests and client policy.
+- `authorization_is_hidden_from_debug_output`: missing seam to observe requests and client
+  policy.
+- `client_follows_no_redirect_and_leaves_statuses_to_the_caller`: missing seam to observe
+  requests and client policy.
 
 ## `src/forge/installed.rs`
 
-- `acts_as_the_apps_bot`: module interface with test double recording shared outside the private field.
-- `reads_head_and_author_of_the_pull_request`: module interface with test double recording shared outside the private field.
-- `reads_the_diff_with_the_diff_media_type`: module interface with test double recording shared outside the private field.
-- `lists_threads_through_graphql_with_the_installation_token`: module interface with test double recording shared outside the private field.
-- `posts_the_review_and_returns_its_url`: module interface with test double recording shared outside the private field.
-- `a_refused_post_is_known_and_a_lost_answer_is_not`: module interface with test double recording shared outside the private field.
-- `resolves_threads_with_one_token_minted_for_that_alone`: module interface with test double recording shared outside the private field.
-- `reading_and_posting_never_use_the_write_token`: module interface with test double recording shared outside the private field.
-- `a_failed_mint_is_not_retried_for_every_thread`: module interface with test double recording shared outside the private field.
-- `resolves_threads_only_when_the_app_was_granted_it`: module interface with test double recording shared outside the private field.
-- `without_the_permission_nothing_is_sent_to_resolve`: module interface with test double recording shared outside the private field.
-- `failures_name_what_failed_and_never_the_token`: module interface with test double recording shared outside the private field.
+- `acts_as_the_apps_bot`: module interface with test double recording shared outside the
+  private field.
+- `reads_head_and_author_of_the_pull_request`: module interface with test double recording
+  shared outside the private field.
+- `reads_the_diff_with_the_diff_media_type`: module interface with test double recording
+  shared outside the private field.
+- `lists_threads_through_graphql_with_the_installation_token`: module interface with test
+  double recording shared outside the private field.
+- `posts_the_review_and_returns_its_url`: module interface with test double recording shared
+  outside the private field.
+- `a_refused_post_is_known_and_a_lost_answer_is_not`: module interface with test double
+  recording shared outside the private field.
+- `resolves_threads_with_one_token_minted_for_that_alone`: module interface with test double
+  recording shared outside the private field.
+- `reading_and_posting_never_use_the_write_token`: module interface with test double recording
+  shared outside the private field.
+- `a_failed_mint_is_not_retried_for_every_thread`: module interface with test double recording
+  shared outside the private field.
+- `resolves_threads_only_when_the_app_was_granted_it`: module interface with test double
+  recording shared outside the private field.
+- `without_the_permission_nothing_is_sent_to_resolve`: module interface with test double
+  recording shared outside the private field.
+- `failures_name_what_failed_and_never_the_token`: module interface with test double recording
+  shared outside the private field.
 
 ## `src/forge/mod.rs`
 
@@ -146,12 +189,18 @@ and any work needed for migration. The classifications will be refined as tests 
 
 ## `src/forge/registration.rs`
 
-- `conversion_posts_the_code_and_keeps_only_id_slug_and_key`: module interface with test double recording shared outside the private field.
-- `the_converted_app_prints_without_its_key`: module interface with test double recording shared outside the private field.
-- `a_refused_or_unreadable_conversion_is_an_error_without_the_body`: module interface with test double recording shared outside the private field.
-- `a_code_that_could_change_the_path_is_refused_before_any_request`: module interface with test double recording shared outside the private field.
-- `the_bot_user_id_comes_from_the_escaped_bot_login`: module interface with test double recording shared outside the private field.
-- `a_missing_bot_account_or_transport_failure_is_an_error`: module interface with test double recording shared outside the private field.
+- `conversion_posts_the_code_and_keeps_only_id_slug_and_key`: module interface with test
+  double recording shared outside the private field.
+- `the_converted_app_prints_without_its_key`: module interface with test double recording
+  shared outside the private field.
+- `a_refused_or_unreadable_conversion_is_an_error_without_the_body`: module interface with
+  test double recording shared outside the private field.
+- `a_code_that_could_change_the_path_is_refused_before_any_request`: module interface with
+  test double recording shared outside the private field.
+- `the_bot_user_id_comes_from_the_escaped_bot_login`: module interface with test double
+  recording shared outside the private field.
+- `a_missing_bot_account_or_transport_failure_is_an_error`: module interface with test double
+  recording shared outside the private field.
 
 ## `src/forge/review_wire.rs`
 
@@ -190,10 +239,14 @@ and any work needed for migration. The classifications will be refined as tests 
 - `both_accesses_pin_the_repository_over_an_inherited_one`: module interface.
 - `repository_flags_are_refused_before_a_double_dash`: module interface.
 - `listed_commands_are_allowed`: replace private argument check with check_args.
-- `unlisted_commands_are_refused_with_the_allowed_list`: replace private argument check with check_args.
-- `api_may_not_leave_github_or_replace_the_authorization`: replace private argument check with check_args.
-- `clustered_short_flags_cannot_hide_the_repository_or_header_flags`: replace private argument check with check_args.
-- `other_short_flags_and_values_after_a_double_dash_are_allowed`: replace private argument check with check_args.
+- `unlisted_commands_are_refused_with_the_allowed_list`: replace the private check with
+  `check_args`; the `-R` case is covered by the repository flag test.
+- `api_may_not_leave_github_or_replace_the_authorization`: replace private argument check with
+  check_args.
+- `clustered_short_flags_cannot_hide_the_repository_or_header_flags`: replace private argument
+  check with check_args.
+- `other_short_flags_and_values_after_a_double_dash_are_allowed`: replace private argument
+  check with check_args.
 - `only_the_pinned_repository_may_be_named_by_url`: module interface.
 - `header_names_are_found_in_every_form`: replace private argument check with check_args.
 - `repo_view_names_no_repository_or_only_the_pinned_one`: module interface.
@@ -202,7 +255,8 @@ and any work needed for migration. The classifications will be refined as tests 
   drop the private-list membership assertion because it repeats that test input.
 - `urls_without_slashes_and_comma_lists_are_checked_in_every_position`: module interface.
 - `quoted_list_parts_are_checked_like_bare_ones`: module interface.
-- `subcommands_that_name_a_destination_repository_are_refused`: replace private argument check with check_args.
+- `subcommands_that_name_a_destination_repository_are_refused`: replace private argument check
+  with check_args.
 - `other_arguments_are_allowed`: module interface.
 - `fallback_notice_names_role_and_repository`: module interface.
 - `exit_status_passes_gh_codes_through`: missing process execution seam.
@@ -213,7 +267,8 @@ and any work needed for migration. The classifications will be refined as tests 
 
 - `the_opener_gets_the_url_as_one_argument`: missing injectable opener seam.
 - `ordinary_urls_are_plain`: replace private validation call with browser behaviour.
-- `urls_with_shell_syntax_or_other_schemes_are_not_plain`: replace private validation call with browser behaviour.
+- `urls_with_shell_syntax_or_other_schemes_are_not_plain`: replace private validation call
+  with browser behaviour.
 - `an_unplain_url_is_refused_before_anything_starts`: module interface.
 - `a_slow_opener_does_not_block_the_caller`: replaced by `reaps_without_waiting_on_the_caller`,
   which uses a controlled child instead of a timer and a sleeping process.
@@ -221,7 +276,8 @@ and any work needed for migration. The classifications will be refined as tests 
 
 ## `src/init/callback.rs`
 
-- `states_are_long_hex_and_differ_between_runs`: replace private length constant with the documented state contract.
+- `states_are_long_hex_and_differ_between_runs`: replace private length constant with the
+  documented state contract.
 - `callback_with_the_right_state_yields_the_code`: module interface.
 - `callback_ignores_extra_params_and_their_order`: module interface.
 - `callback_with_another_state_is_rejected`: module interface.
@@ -230,9 +286,12 @@ and any work needed for migration. The classifications will be refined as tests 
 - `github_error_with_another_state_cannot_fail_the_flow`: module interface.
 - `other_paths_are_unrelated`: module interface.
 - `percent_escapes_in_the_state_are_decoded_before_comparing`: module interface.
-- `percent_decoding_keeps_invalid_escapes`: replace private decoder call through callback classification.
+- `percent_decoding_keeps_invalid_escapes`: replace private decoder call through callback
+  classification.
 
 ## `src/init/create.rs`
+
+These tests used the module interface but required a callback factory seam to avoid sockets.
 
 - `creates_the_role_stores_the_key_and_keeps_other_roles`: module interface.
 - `a_role_without_a_preset_fails_before_anything_happens`: module interface.
@@ -248,23 +307,36 @@ and any work needed for migration. The classifications will be refined as tests 
 
 ## `src/init/form.rs`
 
-- `escaping_covers_the_characters_that_break_out_of_an_attribute`: replace private escape call through the form page.
+- `escaping_covers_the_characters_that_break_out_of_an_attribute`: replace private escape call
+  through the form page.
 - `the_manifest_cannot_close_its_attribute_or_add_markup`: module interface.
 - `the_form_posts_to_github_with_the_state_and_a_manifest_field`: module interface.
 - `a_state_with_markup_cannot_escape_the_action_attribute`: module interface.
 
 ## `src/init/loopback.rs`
 
-- `serves_the_form_page_then_returns_the_code_of_the_redirect`: replace private listener or port access with the server interface.
-- `unrelated_and_forged_requests_do_not_end_the_wait`: replace private listener or port access with the server interface.
-- `a_post_is_refused_and_ignored`: replace private listener or port access with the server interface.
-- `an_error_from_github_with_the_right_state_ends_the_wait_with_it`: replace private listener or port access with the server interface.
-- `nothing_arriving_in_time_is_an_error`: replace private listener or port access with the server interface.
-- `listens_on_the_loopback_interface_only`: replace private listener or port access with the server interface.
-- `a_missing_or_foreign_host_gets_400_and_the_wait_goes_on`: replace private listener or port access with the server interface.
-- `the_host_header_name_is_case_insensitive`: replace private listener or port access with the server interface.
-- `a_client_that_drips_its_request_is_cut_off_at_the_head_deadline`: missing deterministic deadline seam; replace private field and wall-clock assertions.
-- `a_slow_client_cannot_hold_the_wait_past_the_flow_deadline`: missing deterministic deadline seam; replace private port and wall-clock assertions.
+- `serves_the_form_page_then_returns_the_code_of_the_redirect`: replaced by
+  `serves_the_form_to_the_bound_host` and `accepted_callback_returns_its_code` through
+  the request boundary.
+- `unrelated_and_forged_requests_do_not_end_the_wait`: replaced by
+  `unrelated_and_forged_requests_are_rejected_without_ending_the_flow`.
+- `a_post_is_refused_and_ignored`: replaced by `post_is_refused_without_ending_the_flow`.
+- `an_error_from_github_with_the_right_state_ends_the_wait_with_it`: replaced by
+  `github_error_for_the_expected_state_ends_the_flow`.
+- `nothing_arriving_in_time_is_an_error`: replaced by
+  `no_callback_before_the_deadline_is_an_error` with a controlled clock.
+- `listens_on_the_loopback_interface_only`: replaced by
+  `binds_only_to_an_ephemeral_loopback_address` and
+  `addresses_name_the_bound_port_and_callback_path`. These check the requested address and
+  URL construction; the actual OS bind is a product check.
+- `a_missing_or_foreign_host_gets_400_and_the_wait_goes_on`: replaced by
+  `missing_foreign_or_duplicate_host_does_not_reveal_the_form`.
+- `the_host_header_name_is_case_insensitive`: replaced by
+  `host_header_name_is_case_insensitive`.
+- `a_client_that_drips_its_request_is_cut_off_at_the_head_deadline`: replaced by
+  `slow_head_is_cut_off_and_the_next_callback_can_succeed` with a scripted client.
+- `a_slow_client_cannot_hold_the_wait_past_the_flow_deadline`: replaced by
+  `slow_client_cannot_outlast_the_flow_deadline` with a controlled clock.
 
 ## `src/init/role_config.rs`
 
@@ -346,7 +418,8 @@ and any work needed for migration. The classifications will be refined as tests 
 - `the_plan_attaches_the_review_to_the_full_head_sha`: module interface.
 - `a_moved_head_fails_before_anything_else_is_read`: module interface.
 - `approval_is_refused_while_own_threads_stay_open`: module interface.
-- `approval_passes_when_the_review_resolves_the_threads_and_adds_new_comments`: module interface.
+- `approval_passes_when_the_review_resolves_the_threads_and_adds_new_comments`: module
+  interface.
 - `only_approval_is_guarded`: module interface.
 - `resolving_a_thread_that_is_not_open_is_an_error`: module interface.
 - `own_pull_requests_get_a_comment_review_with_their_inline_comments`: module interface.
@@ -369,10 +442,13 @@ and any work needed for migration. The classifications will be refined as tests 
 - `memory_store_keeps_one_key_per_role`: module interface.
 - `memory_store_reports_whether_a_key_is_stored`: module interface.
 - `secret_debug_is_redacted`: module interface.
-- `missing_entry_error_names_service_and_account`: missing seam for keyring error classification.
-- `errors_carrying_secret_bytes_are_described_without_them`: missing seam for keyring error classification.
+- `missing_entry_error_names_service_and_account`: missing seam for keyring error
+  classification.
+- `errors_carrying_secret_bytes_are_described_without_them`: missing seam for keyring error
+  classification.
 - `other_keyring_errors_keep_their_cause`: missing seam for keyring error classification.
-- `unavailable_store_error_reports_why_it_failed_to_open`: missing seam for keyring error classification.
+- `unavailable_store_error_reports_why_it_failed_to_open`: missing seam for keyring error
+  classification.
 
 ## `src/status.rs`
 

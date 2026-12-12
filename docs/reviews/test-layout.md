@@ -252,16 +252,16 @@ and any work needed for migration. The classifications will be refined as tests 
 
 ## `src/init/loopback.rs`
 
-- `serves_the_form_page_then_returns_the_code_of_the_redirect`: module interface.
-- `unrelated_and_forged_requests_do_not_end_the_wait`: module interface.
-- `a_post_is_refused_and_ignored`: module interface.
-- `an_error_from_github_with_the_right_state_ends_the_wait_with_it`: module interface.
-- `nothing_arriving_in_time_is_an_error`: module interface.
-- `listens_on_the_loopback_interface_only`: module interface.
-- `a_missing_or_foreign_host_gets_400_and_the_wait_goes_on`: module interface.
-- `the_host_header_name_is_case_insensitive`: module interface.
-- `a_client_that_drips_its_request_is_cut_off_at_the_head_deadline`: replace private deadline constant with configured interface behaviour.
-- `a_slow_client_cannot_hold_the_wait_past_the_flow_deadline`: module interface.
+- `serves_the_form_page_then_returns_the_code_of_the_redirect`: replace private listener or port access with the server interface.
+- `unrelated_and_forged_requests_do_not_end_the_wait`: replace private listener or port access with the server interface.
+- `a_post_is_refused_and_ignored`: replace private listener or port access with the server interface.
+- `an_error_from_github_with_the_right_state_ends_the_wait_with_it`: replace private listener or port access with the server interface.
+- `nothing_arriving_in_time_is_an_error`: replace private listener or port access with the server interface.
+- `listens_on_the_loopback_interface_only`: replace private listener or port access with the server interface.
+- `a_missing_or_foreign_host_gets_400_and_the_wait_goes_on`: replace private listener or port access with the server interface.
+- `the_host_header_name_is_case_insensitive`: replace private listener or port access with the server interface.
+- `a_client_that_drips_its_request_is_cut_off_at_the_head_deadline`: missing deterministic deadline seam; replace private field and wall-clock assertions.
+- `a_slow_client_cannot_hold_the_wait_past_the_flow_deadline`: missing deterministic deadline seam; replace private port and wall-clock assertions.
 
 ## `src/init/role_config.rs`
 

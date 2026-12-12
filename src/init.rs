@@ -18,6 +18,9 @@ mod form_tests;
 mod loopback;
 mod role_config;
 #[cfg(test)]
+#[path = "init/role_config/tests.rs"]
+mod role_config_tests;
+#[cfg(test)]
 mod temp_dir;
 
 pub(crate) use browser::SystemBrowser;

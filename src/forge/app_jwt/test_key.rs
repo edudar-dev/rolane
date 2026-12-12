@@ -2,7 +2,7 @@ use aws_lc_rs::encoding::{AsDer, Pkcs8V1Der};
 use aws_lc_rs::rsa::{KeyPair, KeySize};
 use aws_lc_rs::signature::KeyPair as _;
 
-use super::Secret;
+use crate::secrets::Secret;
 
 pub(in super::super) struct TestKey {
     pub(in super::super) pem: Secret,

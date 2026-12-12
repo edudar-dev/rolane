@@ -7,6 +7,9 @@ mod forge;
 mod gh;
 mod init;
 mod input;
+#[cfg(test)]
+#[path = "input/tests.rs"]
+mod input_tests;
 mod output;
 mod review;
 mod secrets;

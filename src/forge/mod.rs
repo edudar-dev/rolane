@@ -2,6 +2,9 @@
 
 mod answers;
 mod app_jwt;
+#[cfg(test)]
+#[path = "app_jwt/tests.rs"]
+mod app_jwt_tests;
 mod gh_reviews;
 mod github;
 mod http;

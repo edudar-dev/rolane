@@ -323,3 +323,66 @@ fn a_failed_bot_lookup_keeps_the_key_and_says_how_to_finish() {
     assert!(run.keys.contains("reviewer").unwrap());
     assert!(!dir.config().exists());
 }
+
+const OTHER_ROLE_REVIEWER: &str = "[roles.reviewer]\nprovider = \"github\"\napp_id = 7\n\
+    slug = \"theirs\"\nbot_user_id = 70\n";
+
+#[test]
+fn a_failed_config_write_keeps_the_key_and_prints_the_role_to_add() {
+    let dir = TempDir::new();
+    let path = dir.config();
+    let mut registry = FakeRegistry::new();
+    let blocker = path.clone();
+    registry.meanwhile = Some(Box::new(move || std::fs::create_dir(&blocker).unwrap()));
+    let browser = FakeBrowser::confirming();
+    let run = run_with(
+        "reviewer",
+        &path,
+        Keys::default(),
+        registry,
+        browser,
+        PATIENCE,
+    );
+    let error = run.outcome.unwrap_err();
+    assert!(
+        error.contains("private key is stored in the OS keyring"),
+        "{error}"
+    );
+    assert!(error.contains("[roles.reviewer]"), "{error}");
+    assert!(error.contains("bot_user_id = 987654321"), "{error}");
+    assert!(!error.contains(FAKE_PEM), "{error}");
+    assert!(run.keys.contains("reviewer").unwrap());
+}
+
+#[test]
+fn a_role_added_while_waiting_is_not_overwritten() {
+    let dir = TempDir::new();
+    let path = dir.config();
+    let mut registry = FakeRegistry::new();
+    let writer = path.clone();
+    registry.meanwhile = Some(Box::new(move || {
+        std::fs::write(&writer, OTHER_ROLE_REVIEWER).unwrap()
+    }));
+    let browser = FakeBrowser::confirming();
+    let run = run_with(
+        "reviewer",
+        &path,
+        Keys::default(),
+        registry,
+        browser,
+        PATIENCE,
+    );
+    assert!(
+        run.outcome
+            .unwrap_err()
+            .contains("already in the config file")
+    );
+    assert_eq!(
+        Config::load(&path)
+            .unwrap()
+            .role("reviewer")
+            .unwrap()
+            .app_id,
+        7
+    );
+}

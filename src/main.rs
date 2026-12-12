@@ -1,6 +1,9 @@
 //! `rolane` entry point: parses the command line and dispatches to handlers.
 
 mod cli;
+#[cfg(test)]
+#[path = "cli/tests.rs"]
+mod cli_tests;
 mod config;
 mod diff;
 mod forge;

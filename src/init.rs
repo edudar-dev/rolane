@@ -12,6 +12,9 @@ mod browser;
 mod callback;
 mod create;
 mod form;
+#[cfg(test)]
+#[path = "init/form/tests.rs"]
+mod form_tests;
 mod loopback;
 mod role_config;
 #[cfg(test)]

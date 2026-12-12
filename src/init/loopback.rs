@@ -2,6 +2,10 @@
 //! GitHub's redirect. It is bound to the loopback interface only and answers requests
 //! until the redirect with the right state arrives or the time runs out.
 
+mod endpoint;
+#[cfg(test)]
+#[path = "loopback/endpoint_tests.rs"]
+mod endpoint_tests;
 mod protocol;
 #[cfg(test)]
 #[path = "loopback/protocol_tests.rs"]
@@ -11,10 +15,8 @@ mod wait;
 #[path = "loopback/wait_tests.rs"]
 mod wait_tests;
 
-use std::net::{Ipv4Addr, SocketAddr, TcpListener};
+use std::net::TcpListener;
 use std::time::{Duration, Instant};
-
-use super::callback::CALLBACK_PATH;
 
 /// How often a quiet listener looks at the clock.
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
@@ -53,7 +55,7 @@ impl super::create::CallbackFlow for CallbackServer {
 impl CallbackServer {
     /// Binds an ephemeral port on 127.0.0.1.
     pub(crate) fn bind() -> Result<Self, String> {
-        let address = SocketAddr::from((Ipv4Addr::LOCALHOST, 0));
+        let address = endpoint::bind_address();
         let failed = |error: std::io::Error| {
             format!("cannot open a local port for GitHub's redirect: {error}")
         };
@@ -69,16 +71,12 @@ impl CallbackServer {
 
     /// Where the browser starts: the page that posts the manifest.
     pub(crate) fn page_url(&self) -> String {
-        format!("http://{}:{}/", Ipv4Addr::LOCALHOST, self.port)
+        endpoint::Endpoint(self.port).page_url()
     }
 
     /// Where GitHub sends the browser once the app exists.
     pub(crate) fn redirect_url(&self) -> String {
-        format!(
-            "http://{}:{}{CALLBACK_PATH}",
-            Ipv4Addr::LOCALHOST,
-            self.port
-        )
+        endpoint::Endpoint(self.port).redirect_url()
     }
 
     /// Serves `page` at `/` and waits for the redirect carrying `state`; returns its code.
@@ -98,25 +96,5 @@ impl CallbackServer {
         wait::wait(&self.listener, &flow, Instant::now, || {
             std::thread::sleep(POLL_INTERVAL)
         })
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn listens_on_the_loopback_interface_only() {
-        let server = CallbackServer::bind().expect("binds");
-        let address = server.listener.local_addr().expect("address");
-        assert_eq!(address.ip(), Ipv4Addr::LOCALHOST);
-        assert_eq!(
-            server.page_url(),
-            format!("http://127.0.0.1:{}/", address.port())
-        );
-        assert_eq!(
-            server.redirect_url(),
-            format!("http://127.0.0.1:{}/callback", address.port())
-        );
     }
 }

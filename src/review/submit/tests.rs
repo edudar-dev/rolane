@@ -1,7 +1,7 @@
 use super::fake::{Call, FakePullRequest, HEAD};
 use super::input::ReviewInput;
 use super::submit::{Mode, Plan, Request, Submission, prepare_plan, submit_review};
-use super::{PostError, ThreadResolution, UnresolvedPolicy};
+use super::{ActingAs, PostError, ThreadResolution, UnresolvedPolicy};
 use crate::cli::ReviewEvent;
 use crate::diff::{Comment, Side};
 use crate::forge::ReviewThread;
@@ -225,4 +225,137 @@ fn a_failed_resolution_reports_the_posted_review_and_still_tries_the_rest() {
         Call::Resolve("PRRT_other".into()),
     ];
     assert_eq!(api.writes()[1..], resolved);
+}
+
+#[test]
+fn a_persons_login_never_gives_a_verdict() {
+    for requested in [ReviewEvent::Approve, ReviewEvent::RequestChanges] {
+        let mut api = FakePullRequest::new();
+        api.login = "hubot".into();
+        api.acting_as = ActingAs::Person;
+
+        submit_review(&api, request(requested)).expect("posted");
+
+        let Some(Call::Post { event, .. }) = api.writes().first().cloned() else {
+            panic!("no review was posted");
+        };
+        assert_eq!(event, ReviewEvent::Comment, "{requested:?}");
+    }
+}
+
+#[test]
+fn the_notice_says_why_a_persons_verdict_became_a_comment() {
+    let mut api = FakePullRequest::new();
+    api.acting_as = ActingAs::Person;
+    let plan = planned(&api, request(ReviewEvent::Approve));
+    assert!(
+        plan.notices[0].contains("under your own login"),
+        "{:?}",
+        plan.notices
+    );
+}
+
+#[test]
+fn an_empty_approval_that_was_downgraded_says_why_it_cannot_be_posted() {
+    let mut api = FakePullRequest::new();
+    api.acting_as = ActingAs::Person;
+    let mut approval = request(ReviewEvent::Approve);
+    approval.input.body.clear();
+
+    let error = submit_review(&api, approval).unwrap_err();
+
+    assert!(error.contains("APPROVE is posted as a COMMENT"), "{error}");
+    assert!(error.contains("needs a non-empty body"), "{error}");
+    assert_eq!(api.writes(), []);
+}
+
+#[test]
+fn the_plan_attaches_the_review_to_the_full_head_sha() {
+    let api = FakePullRequest::new();
+    let mut request = request(ReviewEvent::Comment);
+    request.head = HEAD[..9].into();
+    request.input.comments = vec![comment(2)];
+    let plan = planned(&api, request);
+    assert_eq!(plan.head_sha, HEAD);
+    assert_eq!(
+        (plan.event, plan.inline.len(), plan.folded_count),
+        (ReviewEvent::Comment, 1, 0)
+    );
+}
+
+#[test]
+fn a_moved_head_fails_before_anything_else_is_read() {
+    let api = FakePullRequest::new();
+    let mut request = request(ReviewEvent::Comment);
+    request.head = "fedcba9876543210".into();
+    assert!(refused(&api, request).contains("moved"));
+    assert_eq!(api.calls(), [Call::PullRequest]);
+}
+
+#[test]
+fn approval_is_refused_while_own_threads_stay_open() {
+    let error = refused(&with_own_thread(), request(ReviewEvent::Approve));
+    assert!(
+        error.contains("PRRT_mine") && !error.contains("PRRT_theirs"),
+        "{error}"
+    );
+}
+
+#[test]
+fn approval_passes_when_the_review_resolves_the_threads_and_adds_new_comments() {
+    let mut request = resolving(&["PRRT_mine"], request(ReviewEvent::Approve));
+    request.input.comments = vec![comment(3)];
+    let plan = planned(&with_own_thread(), request);
+    assert_eq!((plan.event, plan.inline.len()), (ReviewEvent::Approve, 1));
+    assert_eq!(plan.resolve_thread_ids, ["PRRT_mine"]);
+}
+
+#[test]
+fn only_approval_is_guarded() {
+    for event in [ReviewEvent::RequestChanges, ReviewEvent::Comment] {
+        let api = with_own_thread();
+        assert_eq!(planned(&api, request(event)).event, event);
+        assert!(!api.calls().contains(&Call::Threads));
+    }
+}
+
+#[test]
+fn resolving_a_thread_that_is_not_open_is_an_error() {
+    let request = resolving(&["PRRT_gone"], request(ReviewEvent::Comment));
+    assert!(refused(&with_own_thread(), request).contains("PRRT_gone"));
+}
+
+#[test]
+fn own_pull_requests_get_a_comment_review_with_their_inline_comments() {
+    let mut api = FakePullRequest::new();
+    api.pull_request.author_login = "myname-reviewer[bot]".into();
+    let mut request = request(ReviewEvent::RequestChanges);
+    request.input.comments = vec![comment(2)];
+    let plan = planned(&api, request);
+    assert_eq!(plan.requested_event, ReviewEvent::RequestChanges);
+    assert_eq!((plan.event, plan.inline.len()), (ReviewEvent::Comment, 1));
+    assert_eq!(plan.notices.len(), 1);
+}
+
+#[test]
+fn the_guardrail_judges_the_requested_event_before_any_downgrade() {
+    let mut api = with_own_thread();
+    api.pull_request.author_login = "myname-reviewer".into();
+    assert!(refused(&api, request(ReviewEvent::Approve)).contains("PRRT_mine"));
+}
+
+#[test]
+fn comments_outside_the_diff_are_folded_into_the_body() {
+    let mut request = request(ReviewEvent::RequestChanges);
+    request.input.comments = vec![comment(2), comment(40)];
+    let plan = planned(&FakePullRequest::new(), request);
+    assert_eq!((plan.inline.len(), plan.folded_count), (1, 1));
+    assert!(plan.body.starts_with("Summary.") && plan.body.contains("`f:40`"));
+}
+
+#[test]
+fn an_unreadable_diff_is_an_error() {
+    let mut api = FakePullRequest::new();
+    api.diff = "not a diff".into();
+    assert!(refused(&api, request(ReviewEvent::Comment)).contains("diff"));
 }

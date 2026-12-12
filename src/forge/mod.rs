@@ -15,6 +15,9 @@ mod installed;
 mod mint;
 mod registration;
 mod review_wire;
+#[cfg(test)]
+#[path = "review_wire/tests.rs"]
+mod review_wire_tests;
 mod threads;
 
 use std::fmt;

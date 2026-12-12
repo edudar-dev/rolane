@@ -5,6 +5,9 @@
 #[cfg(test)]
 mod fake;
 mod guard;
+#[cfg(test)]
+#[path = "guard/tests.rs"]
+mod guard_tests;
 mod handover;
 #[cfg(test)]
 #[path = "handover/tests.rs"]

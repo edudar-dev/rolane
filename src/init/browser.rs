@@ -1,6 +1,7 @@
 //! Opening a URL in the user's browser.
 
 pub(super) mod launch;
+pub(super) mod reap;
 
 use launch::{is_plain_url, opener, start_detached};
 

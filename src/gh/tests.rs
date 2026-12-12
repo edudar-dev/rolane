@@ -299,3 +299,125 @@ fn repo_view_names_no_repository_or_only_the_pinned_one() {
         );
     }
 }
+
+#[test]
+fn urls_inside_flag_values_are_checked() {
+    for refused in [
+        "--branch-repo=https://evil.test/o/r",
+        "--x=http://github.localhost/o/r",
+        "-bhttps://evil.test/x",
+        "--blocked-by=https://github.com/my-org/widget/issues/1,https://github.com/o/r/issues/2",
+        "--blocked-by=1,https://github.com/o/r/issues/2",
+        "--blocked-by=Https://github.com/my-org/widget/issues/1,o/r#2",
+        "--parent=HTTPS:/o/r/issues/1",
+    ] {
+        let given = args(&["issue", "develop", "1", refused]);
+        assert!(check_against_repo(&widget(), &given).is_err(), "{refused}");
+    }
+    let pinned = args(&[
+        "issue",
+        "edit",
+        "--parent=https://github.com/my-org/widget/issues/1",
+    ]);
+    assert_eq!(check_against_repo(&widget(), &pinned), Ok(()));
+}
+
+#[test]
+fn flags_that_name_a_repository_are_refused_in_every_form() {
+    for flag in ["--branch-repo"] {
+        for given in [
+            args(&["issue", "develop", "1", flag, "other/repo"]),
+            args(&["issue", "develop", "1", &format!("{flag}=other/repo")]),
+        ] {
+            assert!(check_against_repo(&widget(), &given).is_err(), "{given:?}");
+        }
+    }
+}
+
+#[test]
+fn urls_without_slashes_and_comma_lists_are_checked_in_every_position() {
+    let pinned = "https://github.com/my-org/widget/issues/1";
+    for refused in [
+        "https:/o/r/pull/1",
+        "HTTP:/o/r/pull/1",
+        "http:o/r",
+        "https://github.com/o/r/issues/2,https://github.com/my-org/widget/issues/1",
+        &format!("{pinned},https://github.com/o/r/issues/2"),
+        &format!("{pinned},o/r#2"),
+        &format!("2,{pinned},https:/o/r/issues/3"),
+    ] {
+        for given in [
+            args(&["pr", "merge", refused]),
+            args(&["issue", "edit", "--add-blocked-by", refused]),
+            args(&["issue", "edit", &format!("--add-blocked-by={refused}")]),
+            args(&["issue", "edit", "--", refused]),
+        ] {
+            assert!(check_against_repo(&widget(), &given).is_err(), "{given:?}");
+        }
+    }
+    let list = args(&["issue", "edit", "--add-blocked-by", &format!("{pinned},3")]);
+    assert_eq!(check_against_repo(&widget(), &list), Ok(()));
+}
+
+#[test]
+fn quoted_list_parts_are_checked_like_bare_ones() {
+    let pinned = "https://github.com/my-org/widget/issues/1";
+    for refused in [
+        "\"https://github.com/o/r/issues/2\"",
+        "1,\"https://github.com/o/r/issues/2\"",
+        "\"\"HTTPS:/o/r/issues/2\"\"",
+    ] {
+        for given in [
+            args(&["issue", "edit", "--add-blocked-by", refused]),
+            args(&["issue", "edit", &format!("--add-blocked-by={refused}")]),
+        ] {
+            assert!(check_against_repo(&widget(), &given).is_err(), "{given:?}");
+        }
+    }
+    for allowed in [
+        &format!("\"{pinned}\""),
+        &format!("1,\"{pinned}\",\"2\""),
+        "He said \"hi\"",
+        "see \"https://example.test/x\" for details",
+        "Thanks, https://example.test/x",
+        "Thanks,\nhttps://example.test/x",
+        " 1 , http:o/r",
+    ] {
+        for given in [
+            args(&["issue", "comment", "1", "--body", allowed]),
+            args(&["issue", "comment", "1", &format!("--body={allowed}")]),
+        ] {
+            assert_eq!(check_against_repo(&widget(), &given), Ok(()), "{allowed}");
+        }
+    }
+}
+
+#[test]
+fn subcommands_that_name_a_destination_repository_are_refused() {
+    for refused in [
+        &["issue", "transfer", "1", "github.localhost/o/r"][..],
+        &["issue", "transfer", "1", "o/r"],
+        &["issue", "transfer", "1", "git@github.localhost:o/r"],
+        &["issue", "transfer", "1", "my-org/widget"],
+        &["issue", "--web", "transfer", "1", "o/r"],
+    ] {
+        let error = check_args(&args(refused)).unwrap_err();
+        assert!(error.contains("issue transfer"), "{refused:?}: {error}");
+    }
+    let other = args(&["issue", "comment", "1", "--body", "transfer"]);
+    assert!(check_args(&other).is_err(), "conservative on the word");
+    assert_eq!(check_args(&args(&["issue", "close", "1"])), Ok(()));
+}
+
+#[test]
+fn other_arguments_are_allowed() {
+    for allowed in [
+        &["pr", "list", "--state", "open"][..],
+        &["repo", "view", "a/b"],
+        &["pr", "list", "--", "-R", "a/b"],
+        &["api", "repos/a/b", "--jq", ".repository"],
+        &["-r", "--reporter"],
+    ] {
+        assert_eq!(refuse_repo_flag(&args(allowed)), Ok(()), "{allowed:?}");
+    }
+}

@@ -198,7 +198,8 @@ and any work needed for migration. The classifications will be refined as tests 
 - `header_names_are_found_in_every_form`: replace private argument check with check_args.
 - `repo_view_names_no_repository_or_only_the_pinned_one`: module interface.
 - `urls_inside_flag_values_are_checked`: module interface.
-- `flags_that_name_a_repository_are_refused_in_every_form`: replace private flag list with explicit contract.
+- `flags_that_name_a_repository_are_refused_in_every_form`: test the documented flag directly;
+  drop the private-list membership assertion because it repeats that test input.
 - `urls_without_slashes_and_comma_lists_are_checked_in_every_position`: module interface.
 - `quoted_list_parts_are_checked_like_bare_ones`: module interface.
 - `subcommands_that_name_a_destination_repository_are_refused`: replace private argument check with check_args.

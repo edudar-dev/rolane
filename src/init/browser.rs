@@ -1,6 +1,8 @@
 //! Opening a URL in the user's browser.
 
-use std::process::{Command, Stdio};
+pub(super) mod launch;
+
+use launch::{is_plain_url, opener, start_detached};
 
 /// Opens URLs for the person running `init`.
 pub(crate) trait Browser {
@@ -19,65 +21,16 @@ impl Browser for SystemBrowser {
     }
 }
 
-/// Starts the opener and returns without waiting for it: on Linux `xdg-open` can run the
-/// browser in the foreground and exit only when the browser does. Only a failure to start
-/// is reported, and the caller then prints the address; how the opener ends is not known.
-fn start_detached(mut command: Command) -> Result<(), String> {
-    let mut child = command
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|error| format!("cannot start the browser opener: {error}"))?;
-    // Reaps the child when it exits, so none is left as a zombie, without blocking us.
-    std::thread::spawn(move || {
-        let _ = child.wait();
-    });
-    Ok(())
-}
-
-/// Only characters that `cmd` and URLs agree are harmless, because on Windows the URL
-/// passes through `cmd`, which treats `&`, `|`, `^` and `%` as syntax.
-fn is_plain_url(url: &str) -> bool {
-    ["http://", "https://"]
-        .iter()
-        .any(|scheme| url.starts_with(scheme))
-        && url
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || ":/.-_?=".contains(c))
-}
-
-#[cfg(target_os = "macos")]
-fn opener(url: &str) -> Command {
-    let mut command = Command::new("open");
-    command.arg(url);
-    command
-}
-
-#[cfg(windows)]
-fn opener(url: &str) -> Command {
-    // The empty string is `start`'s window title; without it a quoted URL would be one.
-    let mut command = Command::new("cmd");
-    command.args(["/C", "start", "", url]);
-    command
-}
-
-#[cfg(not(any(target_os = "macos", windows)))]
-fn opener(url: &str) -> Command {
-    let mut command = Command::new("xdg-open");
-    command.arg(url);
-    command
-}
-
 #[cfg(test)]
 mod tests {
     use std::ffi::OsStr;
+    use std::process::Command;
 
     use super::*;
 
     #[test]
     fn the_opener_gets_the_url_as_one_argument() {
-        let command = opener("https://github.com/apps/my-app/installations/new");
+        let command = launch::opener("https://github.com/apps/my-app/installations/new");
         let args = command.get_args().collect::<Vec<_>>();
         assert_eq!(
             args.last().copied(),

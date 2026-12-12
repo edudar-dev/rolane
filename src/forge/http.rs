@@ -1,9 +1,8 @@
 //! The network edge: one HTTPS exchange with the GitHub API. It reports every status
 //! as received and leaves its meaning to the caller.
 
+pub(super) mod policy;
 pub(super) mod wire;
-
-use std::time::Duration;
 
 use ureq::http;
 
@@ -15,8 +14,6 @@ const ACCEPT: &str = "application/vnd.github+json";
 const ACCEPT_DIFF: &str = "application/vnd.github.diff";
 const API_VERSION: &str = "2022-11-28";
 const USER_AGENT: &str = concat!("rolane/", env!("CARGO_PKG_VERSION"));
-/// The whole exchange, from name lookup to the last body byte.
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
 pub(super) enum Method {
     Get,
@@ -50,12 +47,7 @@ impl UreqHttp {
     pub(super) fn new() -> Self {
         // No redirects, so the `Authorization` header only ever goes where it was
         // sent; a 3xx comes back as an ordinary status.
-        let config = ureq::Agent::config_builder()
-            .https_only(true)
-            .max_redirects(0)
-            .http_status_as_error(false)
-            .timeout_global(Some(REQUEST_TIMEOUT))
-            .build();
+        let config = policy::config();
         Self(config.new_agent())
     }
 }
@@ -150,11 +142,11 @@ mod tests {
 
     #[test]
     fn client_follows_no_redirect_and_leaves_statuses_to_the_caller() {
-        let client = UreqHttp::new();
-        let config = client.0.config();
+        const EXCHANGE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
+        let config = policy::config();
         assert_eq!(config.max_redirects(), 0);
         assert!(!config.http_status_as_error());
         assert!(config.https_only());
-        assert_eq!(config.timeouts().global, Some(REQUEST_TIMEOUT));
+        assert_eq!(config.timeouts().global, Some(EXCHANGE_TIMEOUT));
     }
 }

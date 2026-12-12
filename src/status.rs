@@ -6,7 +6,7 @@ use crate::output::{Check, RoleStatus, StatusReport};
 
 /// Checks every configured role. `connect` is the keyring and key step; a failure in one
 /// role never stops the others.
-pub(crate) fn check_roles<F: Forge>(
+pub fn check_roles<F: Forge>(
     config: &Config,
     repo: Result<&Repo, &str>,
     connect: impl Fn(&str, &Role) -> Result<F, String>,

@@ -20,7 +20,7 @@ fn mint(
 }
 
 /// The token a role acts with on `repository`.
-pub(super) fn repository_token(
+pub fn repository_token(
     http: &impl Http,
     jwt: &Token,
     installation: &Installation,
@@ -38,7 +38,7 @@ pub(super) fn repository_token(
 /// What it takes to mint the token that resolves review threads, the app JWT included.
 /// Only code in `forge` can use it, so that token is never handed out.
 #[derive(Debug)]
-pub(crate) struct ThreadResolver {
+pub struct ThreadResolver {
     jwt: Token,
     installation: u64,
     repository: String,
@@ -46,7 +46,7 @@ pub(crate) struct ThreadResolver {
 
 impl ThreadResolver {
     /// `None` unless the maintainer opted in by granting the app Contents: write.
-    pub(super) fn for_installation(
+    pub fn for_installation(
         jwt: Token,
         installation: &Installation,
         repository: &str,
@@ -62,7 +62,7 @@ impl ThreadResolver {
     }
 
     /// A token for this repository with only what resolving a thread needs.
-    pub(super) fn token(&self, http: &impl Http) -> Result<Token, String> {
+    pub fn token(&self, http: &impl Http) -> Result<Token, String> {
         let request = serde_json::json!({
             "repositories": [self.repository],
             "permissions": { "contents": "write", "pull_requests": "write" },

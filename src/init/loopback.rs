@@ -2,18 +2,9 @@
 //! GitHub's redirect. It is bound to the loopback interface only and answers requests
 //! until the redirect with the right state arrives or the time runs out.
 
-mod endpoint;
-#[cfg(test)]
-#[path = "loopback/endpoint_tests.rs"]
-mod endpoint_tests;
-mod protocol;
-#[cfg(test)]
-#[path = "loopback/protocol_tests.rs"]
-mod protocol_tests;
-mod wait;
-#[cfg(test)]
-#[path = "loopback/wait_tests.rs"]
-mod wait_tests;
+pub mod endpoint;
+pub mod protocol;
+pub mod wait;
 
 use std::net::TcpListener;
 use std::time::{Duration, Instant};
@@ -23,14 +14,14 @@ const POLL_INTERVAL: Duration = Duration::from_millis(50);
 /// The whole request head must arrive within this time, however it is paced, so a client
 /// that sends a byte at a time cannot hold up the single-threaded server.
 const CLIENT_HEAD_DEADLINE: Duration = Duration::from_secs(5);
-pub(crate) struct CallbackServer {
+pub struct CallbackServer {
     listener: TcpListener,
     port: u16,
     head_deadline: Duration,
 }
 
 /// Binds the real loopback callback server.
-pub(crate) struct LoopbackFactory;
+pub struct LoopbackFactory;
 
 impl super::create::CallbackFactory for LoopbackFactory {
     type Server = CallbackServer;
@@ -54,7 +45,7 @@ impl super::create::CallbackFlow for CallbackServer {
 
 impl CallbackServer {
     /// Binds an ephemeral port on 127.0.0.1.
-    pub(crate) fn bind() -> Result<Self, String> {
+    pub fn bind() -> Result<Self, String> {
         let address = endpoint::bind_address();
         let failed = |error: std::io::Error| {
             format!("cannot open a local port for GitHub's redirect: {error}")
@@ -70,17 +61,17 @@ impl CallbackServer {
     }
 
     /// Where the browser starts: the page that posts the manifest.
-    pub(crate) fn page_url(&self) -> String {
+    pub fn page_url(&self) -> String {
         endpoint::Endpoint(self.port).page_url()
     }
 
     /// Where GitHub sends the browser once the app exists.
-    pub(crate) fn redirect_url(&self) -> String {
+    pub fn redirect_url(&self) -> String {
         endpoint::Endpoint(self.port).redirect_url()
     }
 
     /// Serves `page` at `/` and waits for the redirect carrying `state`; returns its code.
-    pub(crate) fn wait_for_code(
+    pub fn wait_for_code(
         &self,
         page: &str,
         state: &str,

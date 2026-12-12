@@ -8,57 +8,34 @@ use std::time::Duration;
 
 use serde_json::json;
 
-mod browser;
-#[cfg(test)]
-#[path = "init/browser/reap_tests.rs"]
-mod browser_reap_tests;
-#[cfg(test)]
-#[path = "init/browser/tests.rs"]
-mod browser_tests;
-mod callback;
-#[cfg(test)]
-#[path = "init/create/factory_tests.rs"]
-mod callback_factory_tests;
-#[cfg(test)]
-#[path = "init/callback/tests.rs"]
-mod callback_tests;
-mod create;
-#[cfg(test)]
-#[path = "init/create/tests.rs"]
-mod create_tests;
-mod form;
-#[cfg(test)]
-#[path = "init/form/tests.rs"]
-mod form_tests;
-mod loopback;
-mod role_config;
-#[cfg(test)]
-#[path = "init/role_config/tests.rs"]
-mod role_config_tests;
-#[cfg(test)]
-mod temp_dir;
+pub mod browser;
+pub mod callback;
+pub mod create;
+pub mod form;
+pub mod loopback;
+pub mod role_config;
 
-pub(crate) use browser::SystemBrowser;
-pub(crate) use create::{Environment, init_role};
-pub(crate) use loopback::LoopbackFactory;
+pub use browser::SystemBrowser;
+pub use create::{Environment, init_role};
+pub use loopback::LoopbackFactory;
 
 /// Prefixes the app name, which GitHub requires to be unique. The maintainer can edit the
 /// name on the GitHub page that confirms the manifest.
 const APP_NAME_PREFIX: &str = "rolane-";
 /// How long `init` waits for the person to confirm the app on GitHub.
-pub(crate) const CONFIRMATION_TIMEOUT: Duration = Duration::from_secs(10 * 60);
+pub const CONFIRMATION_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 /// The app's required homepage.
 const HOMEPAGE_URL: &str = "https://github.com/edudar-dev/rolane";
 
 /// The role presets that exist in v0.1 (D2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Preset {
+pub enum Preset {
     Reviewer,
     Implementer,
 }
 
 impl Preset {
-    pub(crate) fn for_role(role: &str) -> Result<Self, String> {
+    pub fn for_role(role: &str) -> Result<Self, String> {
         match role {
             "reviewer" => Ok(Self::Reviewer),
             "implementer" => Ok(Self::Implementer),
@@ -95,7 +72,7 @@ impl Preset {
 
     /// The app manifest as JSON. D5 lists no events and rolane polls, so there is no
     /// webhook and no `default_events`.
-    pub(crate) fn manifest(self, role: &str, redirect_url: &str) -> String {
+    pub fn manifest(self, role: &str, redirect_url: &str) -> String {
         let permissions = self
             .permissions()
             .iter()

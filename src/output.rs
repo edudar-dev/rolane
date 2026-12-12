@@ -12,7 +12,7 @@ use crate::review::{Plan, Submission, event_name};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
-pub(crate) enum Outcome {
+pub enum Outcome {
     Ok,
     Error,
     Skipped,
@@ -20,21 +20,21 @@ pub(crate) enum Outcome {
 
 /// One checked fact, as a status word plus what to tell the reader.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(crate) struct Check {
+pub struct Check {
     status: Outcome,
     detail: String,
 }
 
 impl Check {
-    pub(crate) fn ok(detail: impl Into<String>) -> Self {
+    pub fn ok(detail: impl Into<String>) -> Self {
         Self::new(Outcome::Ok, detail)
     }
 
-    pub(crate) fn error(detail: impl Into<String>) -> Self {
+    pub fn error(detail: impl Into<String>) -> Self {
         Self::new(Outcome::Error, detail)
     }
 
-    pub(crate) fn skipped(detail: impl Into<String>) -> Self {
+    pub fn skipped(detail: impl Into<String>) -> Self {
         Self::new(Outcome::Skipped, detail)
     }
 
@@ -61,12 +61,12 @@ impl fmt::Display for Check {
 
 /// What `status` found for one role. None of these ever holds a key or a token.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(crate) struct RoleStatus {
-    pub(crate) role: String,
-    pub(crate) config: Check,
-    pub(crate) keyring: Check,
-    pub(crate) installation: Check,
-    pub(crate) token: Check,
+pub struct RoleStatus {
+    pub role: String,
+    pub config: Check,
+    pub keyring: Check,
+    pub installation: Check,
+    pub token: Check,
 }
 
 impl RoleStatus {
@@ -78,18 +78,18 @@ impl RoleStatus {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub(crate) struct StatusReport {
-    pub(crate) repository: Check,
-    pub(crate) roles: Vec<RoleStatus>,
+pub struct StatusReport {
+    pub repository: Check,
+    pub roles: Vec<RoleStatus>,
 }
 
 impl StatusReport {
-    pub(crate) fn has_errors(&self) -> bool {
+    pub fn has_errors(&self) -> bool {
         self.roles.iter().any(RoleStatus::has_error)
     }
 }
 
-pub(crate) fn status_text(report: &StatusReport) -> String {
+pub fn status_text(report: &StatusReport) -> String {
     let mut text = format!("repository: {}\n", report.repository);
     for status in &report.roles {
         let RoleStatus {
@@ -107,13 +107,13 @@ pub(crate) fn status_text(report: &StatusReport) -> String {
     text
 }
 
-pub(crate) fn status_json(report: &StatusReport) -> Result<String, String> {
+pub fn status_json(report: &StatusReport) -> Result<String, String> {
     serde_json::to_string(report).map_err(|error| format!("cannot encode JSON: {error}"))
 }
 
 /// Where a thread sits. An outdated thread has no current line, so it says so instead of
 /// naming a line the file no longer has.
-pub(crate) fn thread_location(thread: &ReviewThread) -> String {
+pub fn thread_location(thread: &ReviewThread) -> String {
     let path = &thread.path;
     let outdated = thread.is_outdated;
     match (thread.line, thread.original_line) {
@@ -129,7 +129,7 @@ pub(crate) fn thread_location(thread: &ReviewThread) -> String {
 
 /// One block per thread, `thread_id:` first. A multi-line comment continues on indented
 /// lines, so a block never contains a line that starts with another label.
-pub(crate) fn threads_text(threads: &[ReviewThread]) -> String {
+pub fn threads_text(threads: &[ReviewThread]) -> String {
     if threads.is_empty() {
         return "unresolved_threads: 0\n".to_owned();
     }
@@ -146,7 +146,7 @@ pub(crate) fn threads_text(threads: &[ReviewThread]) -> String {
     blocks.collect::<Vec<_>>().join("\n")
 }
 
-pub(crate) fn threads_json(threads: &[ReviewThread]) -> Result<String, String> {
+pub fn threads_json(threads: &[ReviewThread]) -> Result<String, String> {
     #[derive(Serialize)]
     struct Thread<'a> {
         thread_id: &'a str,
@@ -174,13 +174,13 @@ pub(crate) fn threads_json(threads: &[ReviewThread]) -> Result<String, String> {
     to_json(&serde_json::json!({ "threads": threads }))
 }
 
-pub(crate) fn reply_text(thread_id: &str, reply: &PostedReply) -> String {
+pub fn reply_text(thread_id: &str, reply: &PostedReply) -> String {
     let PostedReply { comment_id, url } = reply;
     format!("thread_id: {thread_id}\ncomment_id: {comment_id}\nurl: {url}\n")
 }
 
 /// What `init` did, for the person who ran it. The key is not part of it (D6).
-pub(crate) fn init_text(role_name: &str, role: &Role, config_path: &Path) -> String {
+pub fn init_text(role_name: &str, role: &Role, config_path: &Path) -> String {
     let Role {
         app_id,
         slug,
@@ -194,7 +194,7 @@ pub(crate) fn init_text(role_name: &str, role: &Role, config_path: &Path) -> Str
     )
 }
 
-pub(crate) fn reply_json(thread_id: &str, reply: &PostedReply) -> Result<String, String> {
+pub fn reply_json(thread_id: &str, reply: &PostedReply) -> Result<String, String> {
     let PostedReply { comment_id, url } = reply;
     to_json(&serde_json::json!({ "thread_id": thread_id, "comment_id": comment_id, "url": url }))
 }
@@ -245,7 +245,7 @@ fn left_to_resolve_line(plan: &Plan) -> String {
 
 /// What was posted, or with a dry run what would be. A multi-line body continues on
 /// indented lines, so no line inside it starts with a label.
-pub(crate) fn submission_text(submission: &Submission) -> String {
+pub fn submission_text(submission: &Submission) -> String {
     match submission {
         Submission::Posted { plan, review_url } => format!(
             "review_url: {review_url}\n{}{}inline: {}\nfolded: {}\nresolved: {}\n{}",
@@ -287,7 +287,7 @@ pub(crate) fn submission_text(submission: &Submission) -> String {
     }
 }
 
-pub(crate) fn submission_json(submission: &Submission) -> Result<String, String> {
+pub fn submission_json(submission: &Submission) -> Result<String, String> {
     let (plan, review_url) = match submission {
         Submission::Posted { plan, review_url } => (plan, Some(review_url)),
         Submission::Planned(plan) => (plan, None),

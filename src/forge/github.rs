@@ -11,7 +11,7 @@ use super::{Access, Forge, PostedReply, ReviewThread, ReviewThreads, Token};
 use crate::config::{Repo, Role};
 use crate::secrets::SecretStore;
 
-pub(super) struct Github<H> {
+pub struct Github<H> {
     role_name: String,
     app_id: u64,
     app_key: AppKey,
@@ -21,7 +21,7 @@ pub(super) struct Github<H> {
 
 impl<H: Http> Github<H> {
     /// The role's app, with its private key read from `keys`.
-    pub(super) fn new(
+    pub fn new(
         role_name: &str,
         role: &Role,
         keys: &impl SecretStore,

@@ -1,6 +1,6 @@
 //! Private key storage (D6): keys live only in the OS keyring.
 
-pub(crate) mod keyring_error;
+pub mod keyring_error;
 
 use std::fmt;
 
@@ -10,14 +10,14 @@ use keyring_error::describe;
 const SERVICE: &str = "rolane";
 
 /// Private key bytes. `Debug` is redacted so a key cannot reach logs or messages.
-pub(crate) struct Secret(Vec<u8>);
+pub struct Secret(Vec<u8>);
 
 impl Secret {
-    pub(crate) fn new(bytes: Vec<u8>) -> Self {
+    pub fn new(bytes: Vec<u8>) -> Self {
         Self(bytes)
     }
 
-    pub(crate) fn expose(&self) -> &[u8] {
+    pub fn expose(&self) -> &[u8] {
         &self.0
     }
 }
@@ -29,7 +29,7 @@ impl fmt::Debug for Secret {
 }
 
 /// Stores one private key per role.
-pub(crate) trait SecretStore {
+pub trait SecretStore {
     /// A role without a stored key is an error, never an empty key.
     fn get(&self, role: &str) -> Result<Secret, String>;
     /// Whether a key is stored, so `init` can refuse to replace one. Any failure other
@@ -40,7 +40,7 @@ pub(crate) trait SecretStore {
 
 /// The OS keyring (D6). Uses the byte-valued calls because a PEM stored as a UTF-16
 /// password would exceed the Windows credential size limit.
-pub(crate) struct KeyringStore;
+pub struct KeyringStore;
 
 impl SecretStore for KeyringStore {
     fn get(&self, role: &str) -> Result<Secret, String> {
@@ -71,8 +71,3 @@ fn missing_key(role: &str) -> String {
          (service `{SERVICE}`, account `{role}`)"
     )
 }
-
-#[cfg(test)]
-mod memory;
-#[cfg(test)]
-pub(crate) use memory::MemoryStore;

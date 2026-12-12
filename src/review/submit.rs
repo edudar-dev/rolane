@@ -11,43 +11,43 @@ use crate::diff::{Comment, Diff};
 
 /// Whether anything is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Mode {
+pub enum Mode {
     Post,
     /// Reads only, and reports what `Post` would do.
     DryRun,
 }
 
-pub(crate) struct Request {
-    pub(crate) pr: u64,
+pub struct Request {
+    pub pr: u64,
     /// The commit the review was written against, as the caller gave it.
-    pub(crate) head: String,
-    pub(crate) event: ReviewEvent,
-    pub(crate) unresolved: UnresolvedPolicy,
-    pub(crate) mode: Mode,
-    pub(crate) input: ReviewInput,
+    pub head: String,
+    pub event: ReviewEvent,
+    pub unresolved: UnresolvedPolicy,
+    pub mode: Mode,
+    pub input: ReviewInput,
 }
 
 /// Everything that would be posted, after the guardrails and the folding.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Plan {
-    pub(crate) pr: u64,
+pub struct Plan {
+    pub pr: u64,
     /// The full head SHA the review is attached to.
-    pub(crate) head_sha: String,
-    pub(crate) requested_event: ReviewEvent,
+    pub head_sha: String,
+    pub requested_event: ReviewEvent,
     /// What is posted; differs from the requested one after a downgrade (D11).
-    pub(crate) event: ReviewEvent,
-    pub(crate) body: String,
-    pub(crate) inline: Vec<Comment>,
-    pub(crate) folded_count: usize,
+    pub event: ReviewEvent,
+    pub body: String,
+    pub inline: Vec<Comment>,
+    pub folded_count: usize,
     /// Resolved only after the review is posted (D8).
-    pub(crate) resolve_thread_ids: Vec<String>,
+    pub resolve_thread_ids: Vec<String>,
     /// Verified threads that the review asks the maintainer to resolve instead (D8).
-    pub(crate) left_to_resolve: Vec<String>,
-    pub(crate) notices: Vec<String>,
+    pub left_to_resolve: Vec<String>,
+    pub notices: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum Submission {
+pub enum Submission {
     Planned(Plan),
     /// The review is posted and every thread in the plan is resolved.
     Posted {
@@ -57,7 +57,7 @@ pub(crate) enum Submission {
 }
 
 impl Submission {
-    pub(crate) fn plan(&self) -> &Plan {
+    pub fn plan(&self) -> &Plan {
         match self {
             Self::Planned(plan) | Self::Posted { plan, .. } => plan,
         }
@@ -66,10 +66,7 @@ impl Submission {
 
 /// Checks the request against the pull request as it is now and works out exactly what
 /// to post. Reads only.
-pub(crate) fn prepare_plan(
-    api: &impl PullRequestReviews,
-    request: &Request,
-) -> Result<Plan, String> {
+pub fn prepare_plan(api: &impl PullRequestReviews, request: &Request) -> Result<Plan, String> {
     let Request {
         pr,
         head,
@@ -135,7 +132,7 @@ pub(crate) fn prepare_plan(
 
 /// Posts the review and only afterwards resolves threads (D8). `Mode::DryRun` stops
 /// before the first write.
-pub(crate) fn submit_review(
+pub fn submit_review(
     api: &impl PullRequestReviews,
     request: Request,
 ) -> Result<Submission, String> {

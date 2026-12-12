@@ -10,30 +10,30 @@ use crate::secrets::Secret;
 /// An app that GitHub created from a manifest. Only its key is a secret; the webhook and
 /// client secrets of the answer are discarded unread, as nothing uses them.
 #[derive(Debug)]
-pub(crate) struct NewApp {
-    pub(crate) app_id: u64,
-    pub(crate) slug: String,
-    pub(crate) key: Secret,
+pub struct NewApp {
+    pub app_id: u64,
+    pub slug: String,
+    pub key: Secret,
 }
 
 /// GitHub's unauthenticated calls for registering an app.
-pub(crate) trait AppRegistry {
+pub trait AppRegistry {
     /// Exchanges the temporary code of the manifest redirect for the app and its key.
     fn convert_manifest(&self, code: &str) -> Result<NewApp, String>;
     /// The numeric ID of the app's bot account, which forms its co-author address (D4).
     fn bot_user_id(&self, slug: &str) -> Result<u64, String>;
 }
 
-pub(crate) fn app_registry() -> impl AppRegistry {
+pub fn app_registry() -> impl AppRegistry {
     Registration::new(super::http::UreqHttp::new())
 }
 
-pub(super) struct Registration<H> {
+pub struct Registration<H> {
     http: H,
 }
 
 impl<H: Http> Registration<H> {
-    pub(super) fn new(http: H) -> Self {
+    pub fn new(http: H) -> Self {
         Self { http }
     }
 

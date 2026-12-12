@@ -1,17 +1,17 @@
 //! Opening a URL in the user's browser.
 
-pub(super) mod launch;
-pub(super) mod reap;
+pub mod launch;
+pub mod reap;
 
 use launch::{is_plain_url, opener, start_detached};
 
 /// Opens URLs for the person running `init`.
-pub(crate) trait Browser {
+pub trait Browser {
     fn open(&self, url: &str) -> Result<(), String>;
 }
 
 /// The platform's own opener: `open`, `xdg-open` or `cmd /C start`.
-pub(crate) struct SystemBrowser;
+pub struct SystemBrowser;
 
 impl Browser for SystemBrowser {
     fn open(&self, url: &str) -> Result<(), String> {

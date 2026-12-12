@@ -13,22 +13,22 @@ const CREATED_PAGE: &str = "<!doctype html><meta charset=\"utf-8\"><title>rolane
     <p>The GitHub App was created. You can close this tab and return to the terminal.</p>";
 
 /// The operations needed to read a single HTTP connection.
-pub(super) trait Connection: Read + Write {
+pub trait Connection: Read + Write {
     fn set_blocking(&mut self) -> std::io::Result<()>;
     fn set_read_timeout(&mut self, timeout: Duration) -> std::io::Result<()>;
 }
 
 /// The request context for one accepted connection.
-pub(super) struct RequestContext<'a> {
-    pub(super) page: &'a str,
-    pub(super) state: &'a str,
-    pub(super) port: u16,
-    pub(super) flow_deadline: Instant,
-    pub(super) head_timeout: Duration,
+pub struct RequestContext<'a> {
+    pub page: &'a str,
+    pub state: &'a str,
+    pub port: u16,
+    pub flow_deadline: Instant,
+    pub head_timeout: Duration,
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum Outcome {
+pub enum Outcome {
     KeepWaiting,
     Code(String),
     Failed(String),
@@ -44,7 +44,7 @@ impl Connection for std::net::TcpStream {
 }
 
 /// Handle one request and return the flow outcome.
-pub(super) fn handle(
+pub fn handle(
     stream: &mut impl Connection,
     context: &RequestContext<'_>,
     now: impl Fn() -> Instant,

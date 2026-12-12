@@ -215,13 +215,17 @@ flowchart LR
 
 ## D13. Test layout
 
-- Test the behaviour available through a module's interface. Prefer integration tests in
-  `tests/` when the CLI exposes the behaviour without real credentials or network access.
-- Otherwise place tests in separate files alongside the module and declare them from the
-  parent module. A sibling test module can use the production module's visible interface,
-  but cannot depend on its private items.
-- Keep test doubles and fixtures outside production source files. Add a narrow seam when
-  needed to exercise a behaviour without a real keyring, network or process.
+- Production code lives exclusively in `src/` with no `#[cfg(test)]` blocks, `#[path]`
+  test declarations, or test-support files. `src/lib.rs` exposes the crate's module
+  interfaces for tests (`publish = false`), and `src/main.rs` is a thin binary entry
+  point.
+- All tests and test doubles live under `tests/`:
+  - `tests/cli.rs` covers black-box CLI subprocess behaviour via `CARGO_BIN_EXE_rolane`.
+  - `tests/suite/main.rs` is a single integration test harness hosting module test suites
+    and shared test doubles under `tests/suite/support/`, so Cargo compiles one test
+    binary instead of one per module.
+- Test the behaviour available through each module's public interface. Add a narrow seam
+  when needed to exercise a behaviour without a real keyring, network or process.
 
 ## Backlog (v0.2 and later)
 

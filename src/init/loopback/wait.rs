@@ -5,18 +5,18 @@ use std::io;
 use std::time::{Duration, Instant};
 
 /// Accepts the next callback connection.
-pub(super) trait Incoming {
+pub trait Incoming {
     type Client: Connection;
     fn accept(&self) -> io::Result<Self::Client>;
 }
 
 /// The current callback flow and its timeout.
-pub(super) struct Flow<'a> {
-    pub(super) page: &'a str,
-    pub(super) state: &'a str,
-    pub(super) port: u16,
-    pub(super) head_timeout: Duration,
-    pub(super) timeout: Duration,
+pub struct Flow<'a> {
+    pub page: &'a str,
+    pub state: &'a str,
+    pub port: u16,
+    pub head_timeout: Duration,
+    pub timeout: Duration,
 }
 
 impl Incoming for std::net::TcpListener {
@@ -27,7 +27,7 @@ impl Incoming for std::net::TcpListener {
 }
 
 /// Wait until a verified callback arrives or the flow expires.
-pub(super) fn wait(
+pub fn wait(
     incoming: &impl Incoming,
     flow: &Flow<'_>,
     now: impl Fn() -> Instant,

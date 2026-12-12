@@ -16,7 +16,7 @@ use crate::review::{
 };
 
 /// The one program the backend runs: `gh api`, which this trait leaves to the edge.
-pub(crate) trait GhApi {
+pub trait GhApi {
     /// Runs `gh api <args>` with `stdin` as its input, if any, and returns standard
     /// output. A failing `gh` is an error carrying what it said.
     fn api(&self, args: &[&str], stdin: Option<&str>) -> Result<String, String>;
@@ -26,7 +26,7 @@ pub(crate) trait GhApi {
 const BODY_FROM_STDIN: [&str; 2] = ["--input", "-"];
 const DIFF_ACCEPT: [&str; 2] = ["-H", "Accept: application/vnd.github.diff"];
 
-pub(super) struct GhReviews<G> {
+pub struct GhReviews<G> {
     gh: G,
     repo: Repo,
     login: String,
@@ -40,7 +40,7 @@ fn success(body: String) -> Response {
 
 impl<G: GhApi> GhReviews<G> {
     /// Asks `gh` who is logged in, since that is who the review will be by.
-    pub(super) fn new(gh: G, repo: Repo) -> Result<Self, String> {
+    pub fn new(gh: G, repo: Repo) -> Result<Self, String> {
         #[derive(Deserialize)]
         struct User {
             login: String,

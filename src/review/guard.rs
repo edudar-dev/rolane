@@ -7,7 +7,7 @@ use crate::forge::ReviewThread;
 
 /// Whether `APPROVE` may leave this role's own threads unresolved (D8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum UnresolvedPolicy {
+pub enum UnresolvedPolicy {
     Block,
     Allow,
 }
@@ -17,7 +17,7 @@ const MIN_ABBREVIATION: usize = 7;
 
 /// GitHub logins ignore case, and the GraphQL API names an app's bot `slug` where REST
 /// says `slug[bot]`, so both spellings are one identity.
-pub(crate) fn same_login(left: &str, right: &str) -> bool {
+pub fn same_login(left: &str, right: &str) -> bool {
     let bare = |login: &str| {
         let login = login.trim();
         login
@@ -35,7 +35,7 @@ fn short(sha: &str) -> &str {
 
 /// Fails unless `given` is the pull request's head: the full SHA, or an abbreviation of
 /// at least [`MIN_ABBREVIATION`] hex digits.
-pub(crate) fn check_head(given: &str, actual: &str) -> Result<(), String> {
+pub fn check_head(given: &str, actual: &str) -> Result<(), String> {
     let given = given.trim().to_ascii_lowercase();
     if given.len() < MIN_ABBREVIATION || !given.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return Err(format!(
@@ -63,7 +63,7 @@ fn location(thread: &ReviewThread) -> String {
 /// `APPROVE` fails while the acting role has threads of its own that this review
 /// neither resolves nor is allowed to leave open (D8). Other authors' threads and new
 /// comments in the review itself are not the guardrail's business.
-pub(crate) fn guard_approval(
+pub fn guard_approval(
     threads: &[ReviewThread],
     actor: &str,
     resolving: &[String],
@@ -95,10 +95,7 @@ pub(crate) fn guard_approval(
 
 /// The distinct IDs to resolve, in the order given. An ID that is not an unresolved
 /// thread of this pull request is an error rather than something to skip quietly.
-pub(crate) fn resolvable_ids(
-    threads: &[ReviewThread],
-    ids: &[String],
-) -> Result<Vec<String>, String> {
+pub fn resolvable_ids(threads: &[ReviewThread], ids: &[String]) -> Result<Vec<String>, String> {
     let mut distinct: Vec<String> = Vec::new();
     let mut unknown: Vec<&str> = Vec::new();
     for id in ids {
@@ -120,7 +117,7 @@ pub(crate) fn resolvable_ids(
 /// The verdict that is posted, with a notice when it is not the one asked for (D11). A
 /// person's login never gives one: an agent must not approve or block in their name.
 /// GitHub also refuses a verdict on one's own pull request.
-pub(crate) fn effective_event(
+pub fn effective_event(
     requested: ReviewEvent,
     acting_as: ActingAs,
     pr_author: &str,
@@ -146,7 +143,7 @@ pub(crate) fn effective_event(
 /// Splits the comments into inline and folded (D9), ends the body with rolane's own
 /// `note` if there is one, and checks that GitHub will take the result: only `APPROVE`
 /// may be empty.
-pub(crate) fn compose_review(
+pub fn compose_review(
     diff: &Diff,
     event: ReviewEvent,
     body: &str,

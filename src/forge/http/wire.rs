@@ -4,9 +4,7 @@ use super::{ACCEPT, ACCEPT_DIFF, API_ROOT, API_VERSION, Method, Request, USER_AG
 use ureq::http;
 
 /// The request as it goes on the wire; a body is present only on a POST.
-pub(in crate::forge) fn request(
-    request: &Request,
-) -> Result<http::Request<Option<String>>, String> {
+pub fn request(request: &Request) -> Result<http::Request<Option<String>>, String> {
     // The error leaves the value out, so the token cannot show up in it.
     let invalid = |error: &dyn std::fmt::Display| format!("cannot build the request: {error}");
     let accept = match request.method {

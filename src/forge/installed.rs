@@ -14,7 +14,7 @@ use crate::review::{
     ActingAs, PostError, PullRequest, PullRequestReviews, ReviewPost, ThreadResolution,
 };
 
-pub(super) struct InstalledReviews<H> {
+pub struct InstalledReviews<H> {
     http: H,
     token: Token,
     repo: Repo,
@@ -26,7 +26,7 @@ pub(super) struct InstalledReviews<H> {
 }
 
 impl<H: Http> InstalledReviews<H> {
-    pub(super) fn new(
+    pub fn new(
         http: H,
         token: Token,
         resolver: Option<ThreadResolver>,

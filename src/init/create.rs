@@ -24,32 +24,32 @@ use crate::forge::AppRegistry;
 use crate::secrets::SecretStore;
 
 /// A bound callback endpoint used by the manifest flow.
-pub(crate) trait CallbackFlow {
+pub trait CallbackFlow {
     fn page_url(&self) -> String;
     fn redirect_url(&self) -> String;
     fn wait_for_code(&self, page: &str, state: &str, timeout: Duration) -> Result<String, String>;
 }
 
 /// Binds a callback endpoint after the role and key have been checked.
-pub(crate) trait CallbackFactory {
+pub trait CallbackFactory {
     type Server: CallbackFlow;
     fn bind(&self) -> Result<Self::Server, String>;
 }
 
 /// Everything `init` touches outside this process.
-pub(crate) struct Environment<'a, Keys, Registry, Opener, Callback> {
-    pub(crate) config_path: &'a Path,
-    pub(crate) keys: &'a Keys,
-    pub(crate) registry: &'a Registry,
-    pub(crate) browser: &'a Opener,
-    pub(crate) callback: &'a Callback,
+pub struct Environment<'a, Keys, Registry, Opener, Callback> {
+    pub config_path: &'a Path,
+    pub keys: &'a Keys,
+    pub registry: &'a Registry,
+    pub browser: &'a Opener,
+    pub callback: &'a Callback,
     /// How long to wait for the person to confirm the app on GitHub.
-    pub(crate) wait: Duration,
+    pub wait: Duration,
 }
 
 /// Creates the GitHub App for `role_name`, stores its key and writes the role.
 /// What the person needs to do and see goes to `notes`.
-pub(crate) fn init_role(
+pub fn init_role(
     role_name: &str,
     environment: &Environment<
         impl SecretStore,

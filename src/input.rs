@@ -4,7 +4,7 @@ use std::io::Read;
 
 /// The whole input as UTF-8 text without trailing whitespace. Empty input is an error:
 /// nothing useful is posted from it.
-pub(crate) fn read_body(mut reader: impl Read) -> Result<String, String> {
+pub fn read_body(mut reader: impl Read) -> Result<String, String> {
     let mut bytes = Vec::new();
     reader
         .read_to_end(&mut bytes)

@@ -16,7 +16,7 @@ const READ: &str = "read";
 
 /// What the installation's contents permission asks of the tokens minted from it (D5).
 #[derive(Debug, PartialEq, Eq)]
-pub(super) enum ContentsGrant {
+pub enum ContentsGrant {
     /// Contents read or nothing, so no token of the installation can write them.
     ReadOnly,
     /// The maintainer granted writing. Holds the installation's permissions with
@@ -25,9 +25,9 @@ pub(super) enum ContentsGrant {
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct Installation {
-    pub(super) id: u64,
-    pub(super) contents: ContentsGrant,
+pub struct Installation {
+    pub id: u64,
+    pub contents: ContentsGrant,
 }
 
 /// Whether a permission set can write contents. A level rolane does not know is an
@@ -50,7 +50,7 @@ fn contents_grant(mut permissions: Permissions) -> Result<ContentsGrant, String>
 
 /// The installation, or `None` on a `404`. Only this lookup gives a `404` a meaning, and
 /// it means "not installed" only once [`confirm_app`] has accepted the app (D3).
-pub(super) fn installation(response: &Response) -> Result<Option<Installation>, String> {
+pub fn installation(response: &Response) -> Result<Option<Installation>, String> {
     #[derive(Deserialize)]
     struct Found {
         id: u64,
@@ -70,7 +70,7 @@ pub(super) fn installation(response: &Response) -> Result<Option<Installation>, 
 }
 
 /// Succeeds only when `GET /app` describes the configured app.
-pub(super) fn confirm_app(response: &Response, app_id: u64) -> Result<(), String> {
+pub fn confirm_app(response: &Response, app_id: u64) -> Result<(), String> {
     #[derive(Deserialize)]
     struct App {
         id: u64,
@@ -85,7 +85,7 @@ pub(super) fn confirm_app(response: &Response, app_id: u64) -> Result<(), String
     Ok(())
 }
 
-pub(super) fn installation_token(response: &Response) -> Result<Token, String> {
+pub fn installation_token(response: &Response) -> Result<Token, String> {
     #[derive(Deserialize)]
     struct Minted {
         token: String,
@@ -103,7 +103,7 @@ pub(super) fn installation_token(response: &Response) -> Result<Token, String> {
 
 /// A token for ordinary use, refused when GitHub says it can write contents: the
 /// permission may be granted between the installation lookup and the mint.
-pub(super) fn ordinary_token(response: &Response) -> Result<Token, String> {
+pub fn ordinary_token(response: &Response) -> Result<Token, String> {
     #[derive(Deserialize)]
     struct Granted {
         permissions: Option<Permissions>,
@@ -119,14 +119,14 @@ pub(super) fn ordinary_token(response: &Response) -> Result<Token, String> {
     Ok(token)
 }
 
-pub(super) fn body<T: DeserializeOwned>(response: &Response) -> Result<T, String> {
+pub fn body<T: DeserializeOwned>(response: &Response) -> Result<T, String> {
     // The parser's reason is dropped because it can quote the body, token included.
     serde_json::from_str(&response.body)
         .map_err(|_| format!("unreadable body in GitHub's {} response", response.status))
 }
 
 /// Why GitHub did not do what was asked.
-pub(super) fn refusal(response: &Response) -> String {
+pub fn refusal(response: &Response) -> String {
     #[derive(Deserialize)]
     struct Refusal {
         message: String,

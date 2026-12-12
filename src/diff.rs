@@ -29,7 +29,7 @@ const EXTENDED_HEADERS: [&str; 11] = [
 
 /// Which version of a file a line number refers to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Side {
+pub enum Side {
     /// The old file: deleted and context lines.
     Left,
     /// The new file: added and context lines.
@@ -45,12 +45,12 @@ struct Hunk {
 
 /// Hunks per file, keyed by the new path (the old path for deleted files).
 #[derive(Debug, Default)]
-pub(crate) struct Diff {
+pub struct Diff {
     hunks_by_path: HashMap<String, Vec<Hunk>>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct DiffError {
+pub struct DiffError {
     line: usize,
     reason: &'static str,
 }
@@ -65,7 +65,7 @@ impl std::error::Error for DiffError {}
 
 impl Diff {
     /// Parses `git diff` output with the default `a/` and `b/` prefixes.
-    pub(crate) fn parse(text: &str) -> Result<Self, DiffError> {
+    pub fn parse(text: &str) -> Result<Self, DiffError> {
         let mut diff = Self::default();
         let mut lines = Lines {
             rest: text.lines().peekable(),
@@ -251,26 +251,26 @@ fn unquote(quoted: &str) -> Option<String> {
 
 /// A review comment anchored at `line`, or at `start_line..=line`, both on `side`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Comment {
-    pub(crate) path: String,
-    pub(crate) side: Side,
-    pub(crate) start_line: Option<u32>,
-    pub(crate) line: u32,
-    pub(crate) body: String,
+pub struct Comment {
+    pub path: String,
+    pub side: Side,
+    pub start_line: Option<u32>,
+    pub line: u32,
+    pub body: String,
 }
 
 /// A review ready to post: nothing in `inline` is outside the diff.
 #[derive(Debug)]
-pub(crate) struct SplitReview {
-    pub(crate) inline: Vec<Comment>,
-    pub(crate) folded_count: usize,
+pub struct SplitReview {
+    pub inline: Vec<Comment>,
+    pub folded_count: usize,
     /// The review body with the folded comments appended.
-    pub(crate) body: String,
+    pub body: String,
 }
 
 /// Keeps comments the diff can anchor and folds the rest into `body`.
 /// A reversed range is folded rather than guessed at.
-pub(crate) fn split_review(diff: &Diff, body: &str, comments: Vec<Comment>) -> SplitReview {
+pub fn split_review(diff: &Diff, body: &str, comments: Vec<Comment>) -> SplitReview {
     let mut inline = Vec::new();
     let mut folded = Vec::new();
     for mut comment in comments {

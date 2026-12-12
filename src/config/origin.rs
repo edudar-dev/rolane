@@ -3,7 +3,7 @@
 use super::{DetectedRepo, RemoteProvider, Repo};
 
 /// The repository named by `--repo`, otherwise the one the `origin` URL points at.
-pub(crate) fn resolve_repo(
+pub fn resolve_repo(
     repo_flag: Option<&str>,
     origin_url: impl FnOnce() -> Result<String, String>,
 ) -> Result<DetectedRepo, String> {

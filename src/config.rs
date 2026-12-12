@@ -1,6 +1,6 @@
 //! Role configuration (D2) and repository detection.
 
-pub(crate) mod origin;
+pub mod origin;
 
 use origin::resolve_repo;
 
@@ -16,21 +16,21 @@ const GITHUB_PROVIDER: &str = "github";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(crate) enum Provider {
+pub enum Provider {
     Github,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub(crate) struct Role {
-    pub(crate) provider: Provider,
-    pub(crate) app_id: u64,
-    pub(crate) slug: String,
-    pub(crate) bot_user_id: u64,
+pub struct Role {
+    pub provider: Provider,
+    pub app_id: u64,
+    pub slug: String,
+    pub bot_user_id: u64,
 }
 
 impl Role {
     /// The commit trailer that credits this role's bot (D4).
-    pub(crate) fn co_author_trailer(&self) -> String {
+    pub fn co_author_trailer(&self) -> String {
         let Self {
             slug, bot_user_id, ..
         } = self;
@@ -41,13 +41,13 @@ impl Role {
 /// The config file. Roles stay raw tables until looked up, so one that this version
 /// cannot read neither blocks the others nor gets lost on save.
 #[derive(Debug, Default, Serialize, Deserialize)]
-pub(crate) struct Config {
+pub struct Config {
     #[serde(default)]
     roles: BTreeMap<String, toml::Table>,
 }
 
 impl Config {
-    pub(crate) fn load(path: &Path) -> Result<Self, String> {
+    pub fn load(path: &Path) -> Result<Self, String> {
         let text = std::fs::read_to_string(path).map_err(|error| match error.kind() {
             ErrorKind::NotFound => format!(
                 "no config file at {}; add a [roles.<name>] section there",
@@ -58,7 +58,7 @@ impl Config {
         toml::from_str(&text).map_err(|error| format!("invalid {}: {error}", path.display()))
     }
 
-    pub(crate) fn save(&self, path: &Path) -> Result<(), String> {
+    pub fn save(&self, path: &Path) -> Result<(), String> {
         let text =
             toml::to_string(self).map_err(|error| format!("cannot encode config: {error}"))?;
         let write = || {
@@ -71,11 +71,11 @@ impl Config {
     }
 
     /// Every configured role name, sorted, including roles this version cannot read.
-    pub(crate) fn role_names(&self) -> impl Iterator<Item = &str> {
+    pub fn role_names(&self) -> impl Iterator<Item = &str> {
         self.roles.keys().map(String::as_str)
     }
 
-    pub(crate) fn role(&self, name: &str) -> Result<Role, String> {
+    pub fn role(&self, name: &str) -> Result<Role, String> {
         let table = self.roles.get(name).ok_or_else(|| {
             let configured = self.roles.keys().map(String::as_str).collect::<Vec<_>>();
             let listed = if configured.is_empty() {
@@ -100,7 +100,7 @@ impl Config {
         })
     }
 
-    pub(crate) fn set_role(&mut self, name: &str, role: &Role) -> Result<(), String> {
+    pub fn set_role(&mut self, name: &str, role: &Role) -> Result<(), String> {
         let table = toml::Table::try_from(role)
             .map_err(|error| format!("cannot encode role `{name}`: {error}"))?;
         self.roles.insert(name.to_owned(), table);
@@ -109,7 +109,7 @@ impl Config {
 }
 
 /// `~/.config/rolane/config.toml` on every platform.
-pub(crate) fn default_path() -> Result<PathBuf, String> {
+pub fn default_path() -> Result<PathBuf, String> {
     // A relative home would read a config out of the current directory.
     let home = std::env::home_dir()
         .filter(|home| home.is_absolute())
@@ -119,14 +119,14 @@ pub(crate) fn default_path() -> Result<PathBuf, String> {
 
 /// A forge repository.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Repo {
-    pub(crate) owner: String,
-    pub(crate) name: String,
+pub struct Repo {
+    pub owner: String,
+    pub name: String,
 }
 
 /// The hosted forge an `origin` URL points at.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum RemoteProvider {
+pub enum RemoteProvider {
     Github,
     Gitlab,
     Bitbucket,
@@ -157,7 +157,7 @@ impl RemoteProvider {
 
 /// A repository and, when it came from `origin`, the provider that hosts it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct DetectedRepo {
+pub struct DetectedRepo {
     repo: Repo,
     /// `None` for `--repo`, which names no host and so means the role's provider.
     remote_provider: Option<RemoteProvider>,
@@ -165,7 +165,7 @@ pub(crate) struct DetectedRepo {
 
 impl DetectedRepo {
     /// The repository, for a command that acts through a GitHub App.
-    pub(crate) fn for_github(self) -> Result<Repo, String> {
+    pub fn for_github(self) -> Result<Repo, String> {
         match self.remote_provider {
             None | Some(RemoteProvider::Github) => Ok(self.repo),
             Some(other) => Err(format!(
@@ -178,7 +178,7 @@ impl DetectedRepo {
 }
 
 /// The repository for a command: `--repo`, or the `origin` of the current directory.
-pub(crate) fn detect_repo(repo_flag: Option<&str>) -> Result<DetectedRepo, String> {
+pub fn detect_repo(repo_flag: Option<&str>) -> Result<DetectedRepo, String> {
     resolve_repo(repo_flag, git_origin_url)
 }
 

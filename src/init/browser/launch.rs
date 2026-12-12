@@ -5,7 +5,7 @@ use std::process::{Command, Stdio};
 /// Starts the opener and returns without waiting for it: on Linux `xdg-open` can run the
 /// browser in the foreground and exit only when the browser does. Only a failure to start
 /// is reported, and the caller then prints the address; how the opener ends is not known.
-pub(in crate::init) fn start_detached(mut command: Command) -> Result<(), String> {
+pub fn start_detached(mut command: Command) -> Result<(), String> {
     let child = command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -18,7 +18,7 @@ pub(in crate::init) fn start_detached(mut command: Command) -> Result<(), String
 
 /// Only characters that `cmd` and URLs agree are harmless, because on Windows the URL
 /// passes through `cmd`, which treats `&`, `|`, `^` and `%` as syntax.
-pub(in crate::init) fn is_plain_url(url: &str) -> bool {
+pub fn is_plain_url(url: &str) -> bool {
     ["http://", "https://"]
         .iter()
         .any(|scheme| url.starts_with(scheme))
@@ -28,14 +28,14 @@ pub(in crate::init) fn is_plain_url(url: &str) -> bool {
 }
 
 #[cfg(target_os = "macos")]
-pub(in crate::init) fn opener(url: &str) -> Command {
+pub fn opener(url: &str) -> Command {
     let mut command = Command::new("open");
     command.arg(url);
     command
 }
 
 #[cfg(windows)]
-pub(in crate::init) fn opener(url: &str) -> Command {
+pub fn opener(url: &str) -> Command {
     // The empty string is `start`'s window title; without it a quoted URL would be one.
     let mut command = Command::new("cmd");
     command.args(["/C", "start", "", url]);

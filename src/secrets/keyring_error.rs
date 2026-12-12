@@ -3,11 +3,7 @@
 use super::missing_key;
 
 /// Describe a keyring error without exposing secret bytes.
-pub(crate) fn describe(
-    role: &str,
-    error: &keyring::Error,
-    store_status: &keyring::Result<()>,
-) -> String {
+pub fn describe(role: &str, error: &keyring::Error, store_status: &keyring::Result<()>) -> String {
     // keyring reports only that there is no store; why is in its status. The cause is
     // described like any other error, so secret bytes stay unformatted.
     if let keyring::Error::NoDefaultStore = error

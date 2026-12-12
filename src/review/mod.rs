@@ -2,28 +2,14 @@
 //! backends implement, so the same rules apply whether rolane acts as the installed app
 //! or, in an uninstalled repository, as the caller's own `gh` login (D11).
 
-#[cfg(test)]
-mod fake;
-mod guard;
-#[cfg(test)]
-#[path = "guard/tests.rs"]
-mod guard_tests;
-mod handover;
-#[cfg(test)]
-#[path = "handover/tests.rs"]
-mod handover_tests;
-mod input;
-#[cfg(test)]
-#[path = "input/tests.rs"]
-mod input_tests;
-mod submit;
-#[cfg(test)]
-#[path = "submit/tests.rs"]
-mod submit_tests;
+pub mod guard;
+pub mod handover;
+pub mod input;
+pub mod submit;
 
-pub(crate) use guard::UnresolvedPolicy;
-pub(crate) use input::parse_input;
-pub(crate) use submit::{Mode, Plan, Request, Submission, submit_review};
+pub use guard::UnresolvedPolicy;
+pub use input::parse_input;
+pub use submit::{Mode, Plan, Request, Submission, submit_review};
 
 use crate::cli::ReviewEvent;
 use crate::diff::Comment;
@@ -31,24 +17,24 @@ use crate::forge::ReviewThread;
 
 /// What a review needs to know about the pull request it is written against.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct PullRequest {
-    pub(crate) head_sha: String,
-    pub(crate) author_login: String,
+pub struct PullRequest {
+    pub head_sha: String,
+    pub author_login: String,
 }
 
 /// A review as GitHub receives it. Nothing in `comments` is outside the diff.
 #[derive(Debug)]
-pub(crate) struct ReviewPost<'a> {
-    pub(crate) event: ReviewEvent,
-    pub(crate) commit_sha: &'a str,
-    pub(crate) body: &'a str,
-    pub(crate) comments: &'a [Comment],
+pub struct ReviewPost<'a> {
+    pub event: ReviewEvent,
+    pub commit_sha: &'a str,
+    pub body: &'a str,
+    pub comments: &'a [Comment],
 }
 
 /// Why a review is not known to be posted. A caller must not retry on `Unknown` without
 /// looking at the pull request first, or it may post the review twice.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum PostError {
+pub enum PostError {
     /// GitHub answered with a client error: nothing was posted.
     Refused(String),
     /// No clear answer (a timeout, a server error, an unreadable reply, a failing `gh`),
@@ -58,7 +44,7 @@ pub(crate) enum PostError {
 
 impl PostError {
     /// The same error with `context` in front of its message.
-    pub(crate) fn prefixed(self, context: &str) -> Self {
+    pub fn prefixed(self, context: &str) -> Self {
         match self {
             Self::Refused(message) => Self::Refused(format!("{context}: {message}")),
             Self::Unknown(message) => Self::Unknown(format!("{context}: {message}")),
@@ -68,7 +54,7 @@ impl PostError {
 
 /// Whose name a review goes out under.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ActingAs {
+pub enum ActingAs {
     /// The role's own bot.
     RoleBot,
     /// The person behind the `gh` login, where the app is not installed (D11).
@@ -77,7 +63,7 @@ pub(crate) enum ActingAs {
 
 /// What a backend does with the threads a review lists as verified (D8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ThreadResolution {
+pub enum ThreadResolution {
     /// The backend resolves them after the review is posted.
     Resolves,
     /// It may not, so the review asks the maintainer to.
@@ -86,7 +72,7 @@ pub(crate) enum ThreadResolution {
 
 /// One pull request in one repository, as one identity. The backend owns the
 /// repository and the credential, so neither appears here and neither is returned.
-pub(crate) trait PullRequestReviews {
+pub trait PullRequestReviews {
     /// The login this backend acts as: the app's bot, or the person behind `gh`.
     fn acting_login(&self) -> &str;
     fn acting_as(&self) -> ActingAs;
@@ -102,7 +88,7 @@ pub(crate) trait PullRequestReviews {
 }
 
 /// The name GitHub's REST API knows an event by.
-pub(crate) fn event_name(event: ReviewEvent) -> &'static str {
+pub fn event_name(event: ReviewEvent) -> &'static str {
     match event {
         ReviewEvent::Approve => "APPROVE",
         ReviewEvent::RequestChanges => "REQUEST_CHANGES",

@@ -61,12 +61,14 @@ them. Where rules conflict, the earlier one wins.
 7. **Errors are explicit.** Propagate with context; no `unwrap`/`expect`/`panic!` for
    conditions that can happen at runtime (tests excepted). Never turn an error into a
    default silently. Auth, keyring and network failures must fail loudly (D11).
-8. **Small, honest interfaces.** Keep items private by default (`pub(crate)` at most).
+8. **Small, honest interfaces.** Keep implementation helpers private; expose only the
+   module interfaces needed by callers and tests in `src/lib.rs` (`publish = false`).
    No boolean parameter that switches a function between two behaviours.
 9. **Tests are code too.** One behaviour per test, named for it; fast, independent,
    repeatable; no wall-clock sleeps, no network, nothing written outside temp dirs that
-   the test removes. Follow D13: keep tests and test support in separate files and test
-   through the production module's visible interface.
+   the test removes. Follow D13: keep all tests and test doubles under `tests/`
+   (`tests/cli.rs` for black-box CLI tests, `tests/suite/main.rs` for module suites) with
+   zero `#[cfg(test)]` or `#[path]` test modules in `src/`.
 10. **Every comment has a reason to exist.** Say why, not what. No commented-out code and
     no `TODO` without where it's tracked.
 11. **Meaningful numbers have names.**

@@ -6,7 +6,7 @@ use std::time::Duration;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Configure transport rules for GitHub requests.
-pub(in crate::forge) fn config() -> ureq::config::Config {
+pub fn config() -> ureq::config::Config {
     ureq::Agent::config_builder()
         .https_only(true)
         .max_redirects(0)

@@ -28,39 +28,39 @@ const RESOLVE_MUTATION: &str = "mutation($thread: ID!) { \
 
 /// An open review thread: its latest comment, and who opened it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ReviewThread {
+pub struct ReviewThread {
     /// The GraphQL node ID, which `reply` takes.
-    pub(crate) thread_id: String,
-    pub(crate) path: String,
+    pub thread_id: String,
+    pub path: String,
     /// `None` when the thread no longer maps onto the current diff, or covers a file.
-    pub(crate) line: Option<u64>,
-    pub(crate) original_line: Option<u64>,
-    pub(crate) is_outdated: bool,
+    pub line: Option<u64>,
+    pub original_line: Option<u64>,
+    pub is_outdated: bool,
     /// The author of the latest comment; `None` when the account is gone.
-    pub(crate) author: Option<String>,
+    pub author: Option<String>,
     /// The author of the first comment, who owns the thread (D8); `None` when the
     /// account is gone.
-    pub(crate) opened_by: Option<String>,
-    pub(crate) comment_url: String,
-    pub(crate) comment_body: String,
+    pub opened_by: Option<String>,
+    pub comment_url: String,
+    pub comment_body: String,
 }
 
 /// The comment a reply created.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct PostedReply {
-    pub(crate) comment_id: String,
-    pub(crate) url: String,
+pub struct PostedReply {
+    pub comment_id: String,
+    pub url: String,
 }
 
 /// One page of unresolved threads.
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct ThreadsPage {
-    pub(super) threads: Vec<ReviewThread>,
+pub struct ThreadsPage {
+    pub threads: Vec<ReviewThread>,
     /// The cursor of the next page, if there is one.
-    pub(super) next_cursor: Option<String>,
+    pub next_cursor: Option<String>,
 }
 
-pub(super) fn threads_request(repo: &Repo, pr: u64, cursor: Option<&str>) -> String {
+pub fn threads_request(repo: &Repo, pr: u64, cursor: Option<&str>) -> String {
     let Repo { owner, name } = repo;
     json!({
         "query": THREADS_QUERY,
@@ -72,18 +72,18 @@ pub(super) fn threads_request(repo: &Repo, pr: u64, cursor: Option<&str>) -> Str
     .to_string()
 }
 
-pub(super) fn reply_request(thread_id: &str, body: &str) -> String {
+pub fn reply_request(thread_id: &str, body: &str) -> String {
     json!({ "query": REPLY_MUTATION, "variables": { "thread": thread_id, "body": body } })
         .to_string()
 }
 
-pub(super) fn resolve_request(thread_id: &str) -> String {
+pub fn resolve_request(thread_id: &str) -> String {
     json!({ "query": RESOLVE_MUTATION, "variables": { "thread": thread_id } }).to_string()
 }
 
 /// Every unresolved thread of the pull request, fetching pages with `send`, which takes
 /// a request body and returns the response.
-pub(super) fn all_unresolved_threads(
+pub fn all_unresolved_threads(
     repo: &Repo,
     pr: u64,
     mut send: impl FnMut(String) -> Result<Response, String>,
@@ -111,7 +111,7 @@ pub(super) fn all_unresolved_threads(
 
 /// The unresolved threads of a page. Any GraphQL error fails the whole page, even when
 /// the answer also carries data.
-pub(super) fn threads_page(response: &Response) -> Result<ThreadsPage, String> {
+pub fn threads_page(response: &Response) -> Result<ThreadsPage, String> {
     #[derive(Deserialize)]
     struct Data {
         repository: Option<Repository>,
@@ -219,7 +219,7 @@ pub(super) fn threads_page(response: &Response) -> Result<ThreadsPage, String> {
     })
 }
 
-pub(super) fn posted_reply(response: &Response) -> Result<PostedReply, String> {
+pub fn posted_reply(response: &Response) -> Result<PostedReply, String> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct Data {
@@ -247,7 +247,7 @@ pub(super) fn posted_reply(response: &Response) -> Result<PostedReply, String> {
 }
 
 /// Succeeds only when GitHub confirms the thread is now resolved.
-pub(super) fn thread_resolved(response: &Response) -> Result<(), String> {
+pub fn thread_resolved(response: &Response) -> Result<(), String> {
     #[derive(Deserialize)]
     #[serde(rename_all = "camelCase")]
     struct Data {
@@ -275,7 +275,7 @@ pub(super) fn thread_resolved(response: &Response) -> Result<(), String> {
 
 /// The `data` of a GraphQL answer. GitHub answers `200` with an `errors` list for a
 /// failed query, and may still send partial data, which is never used.
-pub(super) fn graphql_data<T: DeserializeOwned>(response: &Response) -> Result<T, String> {
+pub fn graphql_data<T: DeserializeOwned>(response: &Response) -> Result<T, String> {
     #[derive(Deserialize)]
     struct Envelope<T> {
         data: Option<T>,

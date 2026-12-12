@@ -6,17 +6,17 @@ use crate::diff::{Comment, Side};
 
 /// A parsed review: what the caller wants said and which threads they verified fixed.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) struct ReviewInput {
-    pub(crate) body: String,
-    pub(crate) comments: Vec<Comment>,
-    pub(crate) resolve_thread_ids: Vec<String>,
+pub struct ReviewInput {
+    pub body: String,
+    pub comments: Vec<Comment>,
+    pub resolve_thread_ids: Vec<String>,
 }
 
 type Fields = serde_json::Map<String, Value>;
 
 /// Parses the JSON object documented in the README. Every problem is an error naming
 /// the field: a typo must not quietly drop a comment or a thread to resolve.
-pub(crate) fn parse_input(text: &str) -> Result<ReviewInput, String> {
+pub fn parse_input(text: &str) -> Result<ReviewInput, String> {
     let value: Value = serde_json::from_str(text)
         .map_err(|error| format!("the review is not valid JSON: {error}"))?;
     let Value::Object(mut fields) = value else {

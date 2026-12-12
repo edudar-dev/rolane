@@ -2,12 +2,12 @@
 //! run, and how a request is judged against it.
 
 /// Where the loopback server expects GitHub's redirect.
-pub(crate) const CALLBACK_PATH: &str = "/callback";
+pub const CALLBACK_PATH: &str = "/callback";
 /// Bytes of randomness in the state token, before hex encoding.
 const STATE_BYTES: usize = 32;
 
 /// A random token that ties GitHub's redirect to this run of `init`.
-pub(crate) fn new_state() -> Result<String, String> {
+pub fn new_state() -> Result<String, String> {
     let mut bytes = [0_u8; STATE_BYTES];
     aws_lc_rs::rand::fill(&mut bytes)
         .map_err(|_| "cannot get random bytes from the system".to_owned())?;
@@ -16,7 +16,7 @@ pub(crate) fn new_state() -> Result<String, String> {
 
 /// What one request to the loopback server means.
 #[derive(Debug, PartialEq, Eq)]
-pub(crate) enum CallbackRequest {
+pub enum CallbackRequest {
     /// Some other path; answered and ignored.
     Unrelated,
     /// The callback path without a valid state or code; answered and ignored, so a stray
@@ -29,7 +29,7 @@ pub(crate) enum CallbackRequest {
 }
 
 /// Judges the request target (`/callback?code=...&state=...`) against the state sent.
-pub(crate) fn classify_callback(target: &str, expected_state: &str) -> CallbackRequest {
+pub fn classify_callback(target: &str, expected_state: &str) -> CallbackRequest {
     let (path, query) = target.split_once('?').unwrap_or((target, ""));
     if path != CALLBACK_PATH {
         return CallbackRequest::Unrelated;

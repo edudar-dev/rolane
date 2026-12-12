@@ -10,7 +10,7 @@ use super::{
 
 /// The `gh api` command: normal authentication, but the host pinned so an inherited
 /// `GH_HOST` cannot send the call to another server, and no forced terminal output.
-pub(crate) fn api_command(repo: &Repo, args: &[&str]) -> Command {
+pub fn api_command(repo: &Repo, args: &[&str]) -> Command {
     let mut all = vec![OsString::from("api")];
     all.extend(args.iter().map(OsString::from));
     let mut command = command(&Access::NotInstalled, repo, &all);
@@ -21,7 +21,7 @@ pub(crate) fn api_command(repo: &Repo, args: &[&str]) -> Command {
     command
 }
 /// The start of what `gh` said, on one line, so an error stays short.
-pub(crate) fn summary(stderr: &str) -> String {
+pub fn summary(stderr: &str) -> String {
     let line = stderr.trim().replace('\n', " ");
     match line.char_indices().nth(MAX_STDERR_CHARS) {
         Some((end, _)) => format!("{}...", &line[..end]),
@@ -29,7 +29,7 @@ pub(crate) fn summary(stderr: &str) -> String {
     }
 }
 
-pub(crate) fn exit_status(code: Option<i32>) -> u8 {
+pub fn exit_status(code: Option<i32>) -> u8 {
     code.and_then(|code| u8::try_from(code).ok())
         .unwrap_or(FAILURE_STATUS)
 }

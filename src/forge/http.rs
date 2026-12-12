@@ -1,8 +1,8 @@
 //! The network edge: one HTTPS exchange with the GitHub API. It reports every status
 //! as received and leaves its meaning to the caller.
 
-pub(super) mod policy;
-pub(super) mod wire;
+pub mod policy;
+pub mod wire;
 
 use ureq::http;
 
@@ -15,7 +15,7 @@ const ACCEPT_DIFF: &str = "application/vnd.github.diff";
 const API_VERSION: &str = "2022-11-28";
 const USER_AGENT: &str = concat!("rolane/", env!("CARGO_PKG_VERSION"));
 
-pub(super) enum Method {
+pub enum Method {
     Get,
     /// A `GET` that asks for the unified diff of a pull request.
     GetDiff,
@@ -23,32 +23,38 @@ pub(super) enum Method {
     Post(String),
 }
 
-pub(super) struct Request<'a> {
-    pub(super) method: Method,
+pub struct Request<'a> {
+    pub method: Method,
     /// Relative to the API root, without a leading slash.
-    pub(super) path: &'a str,
+    pub path: &'a str,
     /// `None` for the few calls that GitHub answers without authentication.
-    pub(super) bearer: Option<&'a Token>,
+    pub bearer: Option<&'a Token>,
 }
 
-pub(super) struct Response {
-    pub(super) status: u16,
-    pub(super) body: String,
+pub struct Response {
+    pub status: u16,
+    pub body: String,
 }
 
-pub(super) trait Http {
+pub trait Http {
     /// An error means that no response arrived; any status is a response.
     fn send(&self, request: &Request) -> Result<Response, String>;
 }
 
-pub(super) struct UreqHttp(ureq::Agent);
+pub struct UreqHttp(ureq::Agent);
 
 impl UreqHttp {
-    pub(super) fn new() -> Self {
+    pub fn new() -> Self {
         // No redirects, so the `Authorization` header only ever goes where it was
         // sent; a 3xx comes back as an ordinary status.
         let config = policy::config();
         Self(config.new_agent())
+    }
+}
+
+impl Default for UreqHttp {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

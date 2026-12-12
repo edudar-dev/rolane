@@ -1,6 +1,6 @@
 //! The `gh` pass-through (D7): the provider CLI, authenticated as a role.
 
-pub(crate) mod process;
+pub mod process;
 
 use std::ffi::OsString;
 use std::io::{ErrorKind, Write};
@@ -34,7 +34,7 @@ const MAX_STDERR_CHARS: usize = 300;
 /// The `gh` command for `access`, aimed at `repo`, the repository that was checked,
 /// whatever `GH_REPO` was inherited. The token goes only into the child's environment,
 /// and the host is pinned so it cannot be sent to another one.
-pub(crate) fn command(access: &Access, repo: &Repo, args: &[OsString]) -> Command {
+pub fn command(access: &Access, repo: &Repo, args: &[OsString]) -> Command {
     let mut command = Command::new(PROGRAM);
     command
         .args(args)
@@ -55,7 +55,7 @@ pub(crate) fn command(access: &Access, repo: &Repo, args: &[OsString]) -> Comman
 /// everything as positional. `gh` reads a cluster such as `-sR` as `-R`, so any
 /// single-dash argument with an `R` in it is refused, and so is a value that merely looks
 /// like one, such as a title of `-Release`: the check is deliberately conservative.
-pub(crate) fn refuse_repo_flag(args: &[OsString]) -> Result<(), String> {
+pub fn refuse_repo_flag(args: &[OsString]) -> Result<(), String> {
     let is_repo_flag = |arg: &OsString| {
         let bytes = arg.as_encoded_bytes();
         let is_cluster = bytes.starts_with(b"-") && !bytes.starts_with(b"--");
@@ -85,7 +85,7 @@ const REPO_VIEW_VALUE_FLAGS: [&str; 7] =
 /// Checks that need the repository `origin` resolved to, because `gh` would otherwise take
 /// a repository or host from the arguments instead of `GH_REPO`. They run before any
 /// keyring or network access.
-pub(crate) fn check_against_repo(repo: &Repo, args: &[OsString]) -> Result<(), String> {
+pub fn check_against_repo(repo: &Repo, args: &[OsString]) -> Result<(), String> {
     refuse_foreign_urls(repo, args)?;
     refuse_repository_flags(args)?;
     refuse_other_repo_view(repo, args)
@@ -122,7 +122,7 @@ fn trim_list_part(part: &str) -> &str {
 /// comma-separated part of the value starts with one. The value of a `-` argument is the
 /// text after its first `=`, or after a single-letter flag (`-bURL`). Scans past `--` like
 /// the `api` check.
-pub(crate) fn refuse_foreign_urls(repo: &Repo, args: &[OsString]) -> Result<(), String> {
+pub fn refuse_foreign_urls(repo: &Repo, args: &[OsString]) -> Result<(), String> {
     let is_url = |part: &str| {
         let lower = part.to_ascii_lowercase();
         starts_with_scheme(part) || lower.starts_with("http:") || lower.starts_with("https:")
@@ -215,7 +215,7 @@ fn refuse_other_repo_view(repo: &Repo, args: &[OsString]) -> Result<(), String> 
 }
 
 /// Runs the checks on `gh`'s arguments that need no network or keyring access.
-pub(crate) fn check_args(args: &[OsString]) -> Result<(), String> {
+pub fn check_args(args: &[OsString]) -> Result<(), String> {
     refuse_repo_flag(args)?;
     refuse_unlisted_command(args)
 }
@@ -335,7 +335,7 @@ fn refuse_api_escapes(args: &[&str]) -> Result<(), String> {
 }
 
 /// Said before running `gh` with the caller's own authentication (D11).
-pub(crate) fn fallback_notice(role_name: &str, repo: &Repo) -> String {
+pub fn fallback_notice(role_name: &str, repo: &Repo) -> String {
     let Repo { owner, name } = repo;
     format!(
         "the app for role `{role_name}` is not installed on {owner}/{name}; \
@@ -344,7 +344,7 @@ pub(crate) fn fallback_notice(role_name: &str, repo: &Repo) -> String {
 }
 
 /// Runs `gh` with the terminal attached and returns its exit status.
-pub(crate) fn run(mut command: Command) -> Result<ExitCode, String> {
+pub fn run(mut command: Command) -> Result<ExitCode, String> {
     let status = command.status().map_err(spawn_error)?;
     Ok(ExitCode::from(exit_status(status.code())))
 }
@@ -360,8 +360,8 @@ fn spawn_error(error: std::io::Error) -> String {
 
 /// `gh api` with arguments rolane built, as the caller's own login (D11), on `repo`'s
 /// host. The role's token is never involved.
-pub(crate) struct GhProcess {
-    pub(crate) repo: Repo,
+pub struct GhProcess {
+    pub repo: Repo,
 }
 
 impl GhApi for GhProcess {

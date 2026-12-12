@@ -4,7 +4,7 @@
 const NEW_APP_URL: &str = "https://github.com/settings/apps/new";
 
 /// A page whose form posts `manifest` to GitHub on load, with `state` in the query.
-pub(super) fn form_page(manifest: &str, state: &str) -> String {
+pub fn form_page(manifest: &str, state: &str) -> String {
     let action = html_escape(&format!("{NEW_APP_URL}?state={state}"));
     let manifest = html_escape(manifest);
     format!(

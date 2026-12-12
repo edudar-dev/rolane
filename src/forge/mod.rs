@@ -13,6 +13,9 @@ mod gh_reviews;
 #[path = "gh_reviews/tests.rs"]
 mod gh_reviews_tests;
 mod github;
+#[cfg(test)]
+#[path = "github/tests.rs"]
+mod github_tests;
 mod http;
 #[cfg(test)]
 #[path = "http/tests.rs"]

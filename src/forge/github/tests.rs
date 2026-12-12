@@ -1,0 +1,166 @@
+use std::cell::RefCell;
+use std::collections::VecDeque;
+use std::ops::Deref;
+use std::rc::Rc;
+use std::time::{Duration, SystemTime};
+
+use super::app_jwt::test_key;
+use super::github::Github;
+use super::http::{Http, Method, Request, Response};
+use super::{ReviewThreads, Token};
+use crate::config::{Provider, Repo, Role};
+use crate::secrets::{MemoryStore, SecretStore};
+
+const APP_ID: u64 = 123456;
+const FAKE_TOKEN: &str = "not-a-real-token";
+type Reply<'a> = Result<(u16, &'a str), &'a str>;
+
+#[derive(Default)]
+struct FakeHttp {
+    replies: RefCell<VecDeque<Result<(u16, String), String>>>,
+    sent: Rc<RefCell<Vec<(String, String)>>>,
+}
+impl Http for FakeHttp {
+    fn send(&self, request: &Request) -> Result<Response, String> {
+        let line = match &request.method {
+            Method::Get => format!("GET {}", request.path),
+            Method::GetDiff => format!("GET-DIFF {}", request.path),
+            Method::Post(body) => format!("POST {} {body}", request.path),
+        };
+        let bearer = request.bearer.expect("a bearer").expose().to_owned();
+        self.sent.borrow_mut().push((line, bearer));
+        let (status, body) = self.replies.borrow_mut().pop_front().expect("a reply")?;
+        Ok(Response { status, body })
+    }
+}
+struct Fixture {
+    github: Github<FakeHttp>,
+    sent: Rc<RefCell<Vec<(String, String)>>>,
+}
+impl Deref for Fixture {
+    type Target = Github<FakeHttp>;
+    fn deref(&self) -> &Self::Target {
+        &self.github
+    }
+}
+fn now() -> SystemTime {
+    SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000)
+}
+fn widget() -> Repo {
+    Repo {
+        owner: "my-org".into(),
+        name: "widget".into(),
+    }
+}
+
+fn page(id: &str, resolved: bool, next: Option<&str>) -> String {
+    let thread = serde_json::json!({
+        "id": id, "isResolved": resolved, "isOutdated": false,
+        "path": "src/lib.rs", "line": 3, "originalLine": 3,
+        "comments": {"nodes": [{"url": "u", "body": "b", "author": {"login": "octocat"}}]},
+        "opening": {"nodes": [{"author": {"login": "octocat"}}]},
+    });
+    let threads = serde_json::json!({
+        "pageInfo": {"hasNextPage": next.is_some(), "endCursor": next},
+        "nodes": [thread],
+    });
+    let data = serde_json::json!({"repository": {"pullRequest": {"reviewThreads": threads}}});
+    serde_json::json!({ "data": data }).to_string()
+}
+
+fn github_with(replies: &[Reply<'_>]) -> Fixture {
+    let keys = MemoryStore::default();
+    keys.set("reviewer", &test_key::generate().pem).unwrap();
+    let http = FakeHttp::default();
+    http.replies
+        .borrow_mut()
+        .extend(replies.iter().map(|reply| {
+            reply
+                .as_ref()
+                .map(|(status, body)| (*status, (*body).to_owned()))
+                .map_err(|error| (*error).to_owned())
+        }));
+    let sent = Rc::clone(&http.sent);
+    let role = Role {
+        provider: Provider::Github,
+        app_id: APP_ID,
+        slug: "myname-reviewer".into(),
+        bot_user_id: 123456789,
+    };
+    let github = Github::new("reviewer", &role, &keys, http, now).unwrap();
+    Fixture { github, sent }
+}
+
+#[test]
+fn threads_are_collected_across_pages_as_the_given_token() {
+    let (first, second) = (page("T1", false, Some("c1")), page("T2", true, None));
+    let github = github_with(&[Ok((200, &first)), Ok((200, &second))]);
+    let token = Token::new(FAKE_TOKEN.into());
+    let threads = github.unresolved_threads(&token, &widget(), 15).unwrap();
+    assert_eq!(threads.len(), 1);
+    assert_eq!(threads[0].thread_id, "T1");
+    let sent = github.sent.borrow();
+    assert_eq!(sent.len(), 2);
+    assert!(
+        sent.iter()
+            .all(|(line, bearer)| { line.starts_with("POST graphql ") && bearer == FAKE_TOKEN })
+    );
+    assert!(!sent[0].0.contains("c1") && sent[1].0.contains(r#""after":"c1""#));
+}
+
+#[test]
+fn repeated_cursor_stops_instead_of_looping() {
+    let looping = page("T1", false, Some("c1"));
+    let github = github_with(&[
+        Ok((200, &looping)),
+        Ok((200, &looping)),
+        Ok((200, &looping)),
+    ]);
+    let token = Token::new(FAKE_TOKEN.into());
+    let error = github
+        .unresolved_threads(&token, &widget(), 15)
+        .unwrap_err();
+    assert!(error.contains("repeated"), "{error}");
+}
+
+#[test]
+fn failed_listing_names_the_pull_request_and_never_the_token() {
+    for reply in [
+        Ok((401, "")),
+        Err("connection reset"),
+        Ok((200, r#"{"errors": [{"message": "x"}]}"#)),
+    ] {
+        let github = github_with(&[reply]);
+        let token = Token::new(FAKE_TOKEN.into());
+        let error = github
+            .unresolved_threads(&token, &widget(), 15)
+            .unwrap_err();
+        assert!(error.contains("my-org/widget#15"), "{reply:?}: {error}");
+        assert!(!error.contains(FAKE_TOKEN), "{error}");
+    }
+}
+
+#[test]
+fn reply_posts_the_body_to_the_thread() {
+    let created = Ok((
+        200,
+        r#"{"data": {"addPullRequestReviewThreadReply":
+        {"comment": {"id": "C1", "url": "https://example.test/C1"}}}}"#,
+    ));
+    let github = github_with(&[created]);
+    let token = Token::new(FAKE_TOKEN.into());
+    let reply = github.reply(&token, "T1", "Fixed in abc1234.").unwrap();
+    assert_eq!(reply.comment_id, "C1");
+    let sent = github.sent.borrow();
+    assert!(sent[0].0.starts_with("POST graphql "), "{}", sent[0].0);
+    assert!(sent[0].0.contains(r#""thread":"T1""#) && sent[0].0.contains("Fixed in abc1234."));
+    assert_eq!(sent[0].1, FAKE_TOKEN);
+}
+
+#[test]
+fn failed_reply_is_an_error() {
+    let github = github_with(&[Ok((200, r#"{"errors": [{"message": "no such thread"}]}"#))]);
+    let token = Token::new(FAKE_TOKEN.into());
+    let error = github.reply(&token, "T1", "x").unwrap_err();
+    assert!(error.contains("no such thread"), "{error}");
+}

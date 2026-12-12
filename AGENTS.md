@@ -65,7 +65,8 @@ them. Where rules conflict, the earlier one wins.
    No boolean parameter that switches a function between two behaviours.
 9. **Tests are code too.** One behaviour per test, named for it; fast, independent,
    repeatable; no wall-clock sleeps, no network, nothing written outside temp dirs that
-   the test removes.
+   the test removes. Follow D13: keep tests and test support in separate files and test
+   through the production module's visible interface.
 10. **Every comment has a reason to exist.** Say why, not what. No commented-out code and
     no `TODO` without where it's tracked.
 11. **Meaningful numbers have names.**

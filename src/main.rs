@@ -4,9 +4,15 @@ mod cli;
 mod config;
 mod diff;
 mod forge;
+#[cfg(test)]
+#[path = "forge/tests.rs"]
+mod forge_tests;
 mod gh;
 mod init;
 mod input;
+#[cfg(test)]
+#[path = "input/tests.rs"]
+mod input_tests;
 mod output;
 mod review;
 mod secrets;

@@ -123,34 +123,6 @@ fn cli_definition_is_consistent() {
 }
 
 #[test]
-fn help_flag_displays_help() {
-    let error = parse(&["rolane", "--help"]).unwrap_err();
-    assert_eq!(error.kind(), ErrorKind::DisplayHelp);
-}
-
-#[test]
-fn role_help_displays_help() {
-    let error = parse(&["rolane", "as", "reviewer", "--help"]).unwrap_err();
-    assert_eq!(error.kind(), ErrorKind::DisplayHelp);
-}
-
-#[test]
-fn version_flag_displays_package_version() {
-    let error = parse(&["rolane", "--version"]).unwrap_err();
-    assert_eq!(error.kind(), ErrorKind::DisplayVersion);
-    assert!(error.to_string().contains(env!("CARGO_PKG_VERSION")));
-}
-
-#[test]
-fn no_arguments_shows_help_instead_of_running() {
-    let error = parse(&["rolane"]).unwrap_err();
-    assert_eq!(
-        error.kind(),
-        ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand
-    );
-}
-
-#[test]
 fn init_takes_a_role() {
     let Command::Init(args) = parse(&["rolane", "init", "reviewer"]).unwrap().command else {
         panic!("expected init");

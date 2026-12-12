@@ -1,10 +1,15 @@
 use std::ffi::{OsStr, OsString};
 use std::process::Command;
 
-use super::gh::{check_against_repo, check_args, command, refuse_foreign_urls, refuse_repo_flag};
+use super::gh::process::{api_command, exit_status, summary};
+use super::gh::{
+    check_against_repo, check_args, command, fallback_notice, refuse_foreign_urls, refuse_repo_flag,
+};
 use crate::config::Repo;
 use crate::forge::{Access, Token};
 
+const FAILURE_EXIT_CODE: u8 = 1;
+const ERROR_SUMMARY_LIMIT: usize = 300;
 const FAKE_TOKEN: &str = "not-a-real-token";
 
 fn args(args: &[&str]) -> Vec<OsString> {
@@ -420,4 +425,60 @@ fn other_arguments_are_allowed() {
     ] {
         assert_eq!(refuse_repo_flag(&args(allowed)), Ok(()), "{allowed:?}");
     }
+}
+
+#[test]
+fn fallback_notice_names_role_and_repository() {
+    let repo = Repo {
+        owner: "my-org".into(),
+        name: "widget".into(),
+    };
+    let notice = fallback_notice("reviewer", &repo);
+    assert!(notice.contains("`reviewer`"), "{notice}");
+    assert!(notice.contains("my-org/widget"), "{notice}");
+}
+
+#[test]
+fn exit_status_passes_gh_codes_through() {
+    assert_eq!(exit_status(Some(0)), 0);
+    assert_eq!(exit_status(Some(4)), 4);
+    assert_eq!(exit_status(None), FAILURE_EXIT_CODE);
+    assert_eq!(exit_status(Some(-1)), FAILURE_EXIT_CODE);
+    assert_eq!(exit_status(Some(256)), FAILURE_EXIT_CODE);
+}
+
+#[test]
+fn api_calls_run_gh_api_as_the_caller_on_the_pinned_host() {
+    let command = api_command(&widget(), &["--method", "POST", "repos/my-org/widget/x"]);
+    assert_eq!(command.get_program(), "gh");
+    let args: Vec<_> = command.get_args().collect();
+    assert_eq!(args, ["api", "--method", "POST", "repos/my-org/widget/x"]);
+    assert_eq!(
+        env(&command, "GH_HOST"),
+        Some(Some(OsStr::new("github.com")))
+    );
+    assert_eq!(
+        env(&command, "GH_REPO"),
+        Some(Some(OsStr::new("my-org/widget")))
+    );
+    // The caller's own credentials stay as they are: no token is set or removed.
+    for variable in ["GH_TOKEN", "GITHUB_TOKEN"] {
+        assert_eq!(env(&command, variable), None, "{variable}");
+    }
+    // Either one makes gh colour its JSON even into a pipe, which no parser accepts.
+    for variable in ["CLICOLOR_FORCE", "GH_FORCE_TTY"] {
+        assert_eq!(env(&command, variable), Some(None), "{variable}");
+    }
+}
+
+#[test]
+fn what_gh_said_is_shortened_to_one_line() {
+    assert_eq!(
+        summary("gh: Not Found\n(HTTP 404)\n"),
+        "gh: Not Found (HTTP 404)"
+    );
+    let long = "é".repeat(ERROR_SUMMARY_LIMIT + 5);
+    let shortened = summary(&long);
+    assert_eq!(shortened.chars().count(), ERROR_SUMMARY_LIMIT + 3);
+    assert!(shortened.ends_with("..."));
 }

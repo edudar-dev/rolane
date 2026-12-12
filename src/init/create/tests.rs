@@ -386,3 +386,39 @@ fn a_role_added_while_waiting_is_not_overwritten() {
         7
     );
 }
+
+#[test]
+fn both_addresses_are_printed_even_when_the_opener_starts() {
+    let dir = TempDir::new();
+    let run = run(
+        "reviewer",
+        &dir.config(),
+        FakeBrowser::confirming(),
+        PATIENCE,
+    );
+    assert_eq!(run.outcome, Ok(reviewer()));
+    let page = run.browser.opened.borrow()[0].clone();
+    for url in [page.as_str(), INSTALL_URL] {
+        let line = format!("If no browser appeared, open this address: {url}");
+        assert!(run.notes.contains(&line), "{}", run.notes);
+    }
+    assert!(!run.notes.contains("Could not start"), "{}", run.notes);
+}
+
+#[test]
+fn an_unopenable_install_page_is_a_notice_with_the_address() {
+    let dir = TempDir::new();
+    let browser = FakeBrowser {
+        failing_for: Some(INSTALL_URL),
+        ..FakeBrowser::confirming()
+    };
+    let run = run("reviewer", &dir.config(), browser, PATIENCE);
+    assert_eq!(run.outcome, Ok(reviewer()));
+    assert!(
+        run.notes.contains(&format!(
+            "Could not start the browser (no browser). Open this address: {INSTALL_URL}"
+        )),
+        "{}",
+        run.notes
+    );
+}

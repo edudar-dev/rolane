@@ -17,6 +17,9 @@ mod input;
 #[path = "input/tests.rs"]
 mod input_tests;
 mod submit;
+#[cfg(test)]
+#[path = "submit/tests.rs"]
+mod submit_tests;
 
 pub(crate) use guard::UnresolvedPolicy;
 pub(crate) use input::parse_input;

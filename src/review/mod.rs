@@ -6,6 +6,9 @@
 mod fake;
 mod guard;
 mod handover;
+#[cfg(test)]
+#[path = "handover/tests.rs"]
+mod handover_tests;
 mod input;
 mod submit;
 

@@ -9,6 +9,9 @@ mod forge;
 mod forge_tests;
 mod gh;
 mod init;
+#[cfg(test)]
+#[path = "init/tests.rs"]
+mod init_tests;
 mod input;
 #[cfg(test)]
 #[path = "input/tests.rs"]

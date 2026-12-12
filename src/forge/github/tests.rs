@@ -4,12 +4,12 @@ use std::ops::Deref;
 use std::rc::Rc;
 use std::time::{Duration, SystemTime};
 
-use super::app_jwt::test_key;
+use super::app_jwt::{AppKey, test_key};
 use super::github::Github;
 use super::http::{Http, Method, Request, Response};
-use super::{ReviewThreads, Token};
+use super::{Access, Forge, ReviewThreads, Token};
 use crate::config::{Provider, Repo, Role};
-use crate::secrets::{MemoryStore, SecretStore};
+use crate::secrets::{MemoryStore, Secret, SecretStore};
 
 const APP_ID: u64 = 123456;
 const FAKE_TOKEN: &str = "not-a-real-token";
@@ -68,9 +68,9 @@ fn page(id: &str, resolved: bool, next: Option<&str>) -> String {
     serde_json::json!({ "data": data }).to_string()
 }
 
-fn github_with(replies: &[Reply<'_>]) -> Fixture {
+fn github(pem: &Secret, replies: &[Reply<'_>]) -> Fixture {
     let keys = MemoryStore::default();
-    keys.set("reviewer", &test_key::generate().pem).unwrap();
+    keys.set("reviewer", pem).unwrap();
     let http = FakeHttp::default();
     http.replies
         .borrow_mut()
@@ -81,15 +81,47 @@ fn github_with(replies: &[Reply<'_>]) -> Fixture {
                 .map_err(|error| (*error).to_owned())
         }));
     let sent = Rc::clone(&http.sent);
-    let role = Role {
+    let github = Github::new("reviewer", &role(), &keys, http, now).unwrap();
+    Fixture { github, sent }
+}
+
+fn github_with(replies: &[Reply<'_>]) -> Fixture {
+    github(&test_key::generate().pem, replies)
+}
+
+fn role() -> Role {
+    Role {
         provider: Provider::Github,
         app_id: APP_ID,
         slug: "myname-reviewer".into(),
         bot_user_id: 123456789,
-    };
-    let github = Github::new("reviewer", &role, &keys, http, now).unwrap();
-    Fixture { github, sent }
+    }
 }
+
+fn access(replies: &[Reply<'_>]) -> (Result<Access, String>, Vec<String>) {
+    let github = github(&test_key::generate().pem, replies);
+    let outcome = github.access(&widget());
+    let sent = github
+        .sent
+        .borrow()
+        .iter()
+        .map(|(line, _)| line.clone())
+        .collect();
+    (outcome, sent)
+}
+
+const LOOKUP: &str = "GET repos/my-org/widget/installation";
+const FOUND: Reply<'static> = Ok((
+    200,
+    r#"{"id": 42, "permissions": {"contents": "read", "pull_requests": "write"}}"#,
+));
+const FOUND_WRITABLE: Reply<'static> = Ok((
+    200,
+    r#"{"id": 42, "permissions": {"contents": "write", "pull_requests": "write"}}"#,
+));
+const MISSING: Reply<'static> = Ok((404, r#"{"message": "Not Found"}"#));
+const KNOWN_APP: Reply<'static> = Ok((200, r#"{"id": 123456}"#));
+const MINTED: Reply<'static> = Ok((201, r#"{"token": "not-a-real-token"}"#));
 
 #[test]
 fn threads_are_collected_across_pages_as_the_given_token() {
@@ -163,4 +195,59 @@ fn failed_reply_is_an_error() {
     let token = Token::new(FAKE_TOKEN.into());
     let error = github.reply(&token, "T1", "x").unwrap_err();
     assert!(error.contains("no such thread"), "{error}");
+}
+
+#[test]
+fn installed_repository_gets_a_token_limited_to_it() {
+    let (outcome, sent) = access(&[FOUND, MINTED]);
+    let Ok(Access::Installed(token, None)) = outcome else {
+        panic!("expected a token, got {outcome:?}");
+    };
+    assert_eq!(token.expose(), FAKE_TOKEN);
+    let mint = r#"POST app/installations/42/access_tokens {"repositories":["widget"]}"#;
+    assert_eq!(sent, [LOOKUP, mint]);
+}
+
+#[test]
+fn writable_contents_still_give_a_token_that_only_reads_them() {
+    let (outcome, sent) = access(&[FOUND_WRITABLE, MINTED]);
+    assert!(
+        matches!(outcome, Ok(Access::Installed(_, Some(_)))),
+        "{outcome:?}"
+    );
+    let mint = r#"POST app/installations/42/access_tokens {"permissions":{"contents":"read","pull_requests":"write"},"repositories":["widget"]}"#;
+    assert_eq!(sent, [LOOKUP, mint]);
+}
+
+#[test]
+fn access_debug_shows_neither_the_token_nor_the_app_jwt() {
+    let (outcome, _) = access(&[FOUND_WRITABLE, MINTED]);
+    let shown = format!("{outcome:?}");
+    assert!(
+        !shown.contains(FAKE_TOKEN) && !shown.contains("eyJ"),
+        "{shown}"
+    );
+    assert!(shown.contains("ThreadResolver"), "{shown}");
+}
+
+#[test]
+fn every_call_looks_up_the_installation_as_the_app() {
+    let pem = test_key::generate().pem;
+    let github = github(&pem, &[FOUND, MINTED, MISSING, KNOWN_APP]);
+    github.access(&widget()).unwrap();
+    github.access(&widget()).unwrap();
+
+    // RS256 signatures are deterministic, so the same key and clock give this JWT.
+    let jwt = AppKey::new(APP_ID, &pem).unwrap().sign(now()).unwrap();
+    let sent = github.sent.borrow();
+    assert_eq!(sent.len(), 4);
+    assert!(sent.iter().all(|(_, bearer)| bearer == jwt.expose()));
+    assert_eq!([&sent[0].0, &sent[2].0], [LOOKUP, LOOKUP]);
+}
+
+#[test]
+fn lookup_404_for_a_known_app_means_not_installed() {
+    let (outcome, sent) = access(&[MISSING, KNOWN_APP]);
+    assert!(matches!(outcome, Ok(Access::NotInstalled)), "{outcome:?}");
+    assert_eq!(sent, [LOOKUP, "GET app"]);
 }

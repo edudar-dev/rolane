@@ -122,7 +122,6 @@ mod tests {
     use crate::secrets::{MemoryStore, Secret};
 
     const APP_ID: u64 = 123456;
-    const FAKE_TOKEN: &str = "not-a-real-token";
     const LOOKUP: &str = "GET repos/my-org/widget/installation";
 
     type Reply = Result<(u16, &'static str), &'static str>;
@@ -131,13 +130,7 @@ mod tests {
         200,
         r#"{"id": 42, "permissions": {"contents": "read", "pull_requests": "write"}}"#,
     ));
-    const FOUND_WRITABLE: Reply = Ok((
-        200,
-        r#"{"id": 42, "permissions": {"contents": "write", "pull_requests": "write"}}"#,
-    ));
     const MISSING: Reply = Ok((404, r#"{"message": "Not Found"}"#));
-    const KNOWN_APP: Reply = Ok((200, r#"{"id": 123456}"#));
-    const MINTED: Reply = Ok((201, r#"{"token": "not-a-real-token"}"#));
 
     /// Answers with the scripted replies in order and records what was sent.
     #[derive(Default)]
@@ -198,61 +191,6 @@ mod tests {
             owner: "my-org".into(),
             name: "widget".into(),
         }
-    }
-
-    #[test]
-    fn installed_repository_gets_a_token_limited_to_it() {
-        let (outcome, sent) = access(&[FOUND, MINTED]);
-        let Ok(Access::Installed(token, None)) = outcome else {
-            panic!("expected a token, got {outcome:?}");
-        };
-        assert_eq!(token.expose(), FAKE_TOKEN);
-        let mint = r#"POST app/installations/42/access_tokens {"repositories":["widget"]}"#;
-        assert_eq!(sent, [LOOKUP, mint]);
-    }
-
-    #[test]
-    fn writable_contents_still_give_a_token_that_only_reads_them() {
-        let (outcome, sent) = access(&[FOUND_WRITABLE, MINTED]);
-        assert!(
-            matches!(outcome, Ok(Access::Installed(_, Some(_)))),
-            "{outcome:?}"
-        );
-        let mint = r#"POST app/installations/42/access_tokens {"permissions":{"contents":"read","pull_requests":"write"},"repositories":["widget"]}"#;
-        assert_eq!(sent, [LOOKUP, mint]);
-    }
-
-    #[test]
-    fn access_debug_shows_neither_the_token_nor_the_app_jwt() {
-        let (outcome, _) = access(&[FOUND_WRITABLE, MINTED]);
-        let shown = format!("{outcome:?}");
-        assert!(
-            !shown.contains(FAKE_TOKEN) && !shown.contains("eyJ"),
-            "{shown}"
-        );
-        assert!(shown.contains("ThreadResolver"), "{shown}");
-    }
-
-    #[test]
-    fn every_call_looks_up_the_installation_as_the_app() {
-        let pem = test_key::generate().pem;
-        let github = github(&pem, &[FOUND, MINTED, MISSING, KNOWN_APP]);
-        github.access(&widget()).unwrap();
-        github.access(&widget()).unwrap();
-
-        // RS256 signatures are deterministic, so the same key and clock give this JWT.
-        let jwt = AppKey::new(APP_ID, &pem).unwrap().sign(now()).unwrap();
-        let sent = github.http.sent.borrow();
-        assert_eq!(sent.len(), 4);
-        assert!(sent.iter().all(|(_, bearer)| bearer == jwt.expose()));
-        assert_eq!([&sent[0].0, &sent[2].0], [LOOKUP, LOOKUP]);
-    }
-
-    #[test]
-    fn lookup_404_for_a_known_app_means_not_installed() {
-        let (outcome, sent) = access(&[MISSING, KNOWN_APP]);
-        assert!(matches!(outcome, Ok(Access::NotInstalled)), "{outcome:?}");
-        assert_eq!(sent, [LOOKUP, "GET app"]);
     }
 
     #[test]

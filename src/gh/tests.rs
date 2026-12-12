@@ -1,7 +1,7 @@
 use std::ffi::{OsStr, OsString};
 use std::process::Command;
 
-use super::gh::{check_args, command, refuse_repo_flag};
+use super::gh::{check_against_repo, check_args, command, refuse_foreign_urls, refuse_repo_flag};
 use crate::config::Repo;
 use crate::forge::{Access, Token};
 
@@ -200,5 +200,102 @@ fn other_short_flags_and_values_after_a_double_dash_are_allowed() {
         &["api", "x", "-H", "Accept: y"],
     ] {
         assert_eq!(check_args(&args(allowed)), Ok(()), "{allowed:?}");
+    }
+}
+
+#[test]
+fn only_the_pinned_repository_may_be_named_by_url() {
+    for allowed in [
+        "https://github.com/my-org/widget",
+        "https://github.com/my-org/widget/",
+        "https://github.com/my-org/widget/pull/5",
+        "https://github.com/My-Org/WIDGET/issues/1",
+    ] {
+        let given = args(&["pr", "view", allowed]);
+        assert_eq!(refuse_foreign_urls(&widget(), &given), Ok(()), "{allowed}");
+    }
+    for refused in [
+        "https://github.com/my-org/upstream/pull/5",
+        "https://github.com/other/widget/pull/5",
+        "https://github.com/my-org",
+        "https://github.com/my-org/widget-two",
+        "https://github.com/my-org/widget/../../x/y/pull/1",
+        "http://github.com/my-org/widget/pull/5",
+        "http://github.localhost/my-org/widget/pull/1",
+        "https://github.com@evil.test/my-org/widget/pull/1",
+        "https://github.com:8443/my-org/widget/pull/1",
+        "https://github.com.evil.test/my-org/widget/pull/1",
+        "https://evil.test/my-org/widget/pull/1",
+        "HTTPS://github.com/my-org/widget/pull/1",
+        "ssh://git@github.com/my-org/widget",
+    ] {
+        for given in [
+            args(&["pr", "view", refused]),
+            args(&["pr", "create", "--", refused]),
+        ] {
+            assert!(refuse_foreign_urls(&widget(), &given).is_err(), "{refused}");
+        }
+    }
+    let text = args(&[
+        "pr",
+        "comment",
+        "--body",
+        "see: https://example.test",
+        "-f",
+        "x=http://y",
+    ]);
+    assert_eq!(refuse_foreign_urls(&widget(), &text), Ok(()));
+}
+
+#[test]
+fn header_names_are_found_in_every_form() {
+    for header in [
+        &["-H=Authorization: x"][..],
+        &["-H=host: x"],
+        &["-H", "=Authorization: x"],
+        &["-H=  AUTHORIZATION: x"],
+        &["--header=Authorization: x"],
+        &["--header==Host: x"],
+        &["--header", " authorization : x"],
+        &["-H", "Authorization: x"],
+        &["-HAuthorization: x"],
+    ] {
+        let mut given = vec!["api", "x"];
+        given.extend(header);
+        assert!(check_args(&args(&given)).is_err(), "{header:?}");
+    }
+    let fine = args(&["api", "x", "-H=Accept: y", "--header=X-Authorization-Id: z"]);
+    assert_eq!(check_args(&fine), Ok(()));
+}
+
+#[test]
+fn repo_view_names_no_repository_or_only_the_pinned_one() {
+    for allowed in [
+        &["repo", "view"][..],
+        &["repo", "view", "my-org/widget"],
+        &["repo", "view", "My-Org/Widget", "--json", "name,url"],
+        &[
+            "repo", "view", "--json", "name", "-q", ".name", "-b", "main", "--web",
+        ],
+        &["repo", "view", "https://github.com/my-org/widget"],
+    ] {
+        assert_eq!(
+            check_against_repo(&widget(), &args(allowed)),
+            Ok(()),
+            "{allowed:?}"
+        );
+    }
+    for refused in [
+        &["repo", "view", "github.localhost/my-org/widget"][..],
+        &["repo", "view", "other/widget"],
+        &["repo", "view", "widget"],
+        &["repo", "view", "--json", "name", "other/repo"],
+        &["repo", "view", "--", "other/repo"],
+        &["repo", "view", "my-org/widget", "other/repo"],
+    ] {
+        assert!(
+            check_against_repo(&widget(), &args(refused)).is_err(),
+            "{refused:?}"
+        );
     }
 }

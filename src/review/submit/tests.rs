@@ -1,7 +1,7 @@
 use super::fake::{Call, FakePullRequest, HEAD};
 use super::input::ReviewInput;
 use super::submit::{Mode, Plan, Request, Submission, prepare_plan, submit_review};
-use super::{ThreadResolution, UnresolvedPolicy};
+use super::{PostError, ThreadResolution, UnresolvedPolicy};
 use crate::cli::ReviewEvent;
 use crate::diff::{Comment, Side};
 use crate::forge::ReviewThread;
@@ -139,4 +139,90 @@ fn without_verified_threads_a_review_says_nothing_about_resolving() {
 fn without_permission_approval_is_guarded_as_before() {
     let error = refused(&read_only(), request(ReviewEvent::Approve));
     assert!(error.contains("PRRT_mine"), "{error}");
+}
+
+const URL: &str = "https://example.test/pull/7#pullrequestreview-1";
+
+#[test]
+fn a_review_is_posted_then_its_threads_are_resolved() {
+    let api = with_own_thread();
+    let request = resolving(&["PRRT_mine"], request(ReviewEvent::Approve));
+    let Ok(Submission::Posted { plan, review_url }) = submit_review(&api, request) else {
+        panic!("expected a posted review");
+    };
+    assert_eq!(
+        (review_url.as_str(), plan.resolve_thread_ids.len()),
+        (URL, 1)
+    );
+    let post = Call::Post {
+        event: ReviewEvent::Approve,
+        commit_sha: HEAD.into(),
+        body: "Summary.".into(),
+        inline: 0,
+    };
+    assert_eq!(api.writes(), [post, Call::Resolve("PRRT_mine".into())]);
+}
+
+#[test]
+fn a_dry_run_reads_and_plans_but_writes_nothing() {
+    let api = with_own_thread();
+    let mut request = resolving(&["PRRT_mine"], request(ReviewEvent::Approve));
+    request.mode = Mode::DryRun;
+    let Ok(Submission::Planned(plan)) = submit_review(&api, request) else {
+        panic!("expected a plan");
+    };
+    assert_eq!(plan.resolve_thread_ids, ["PRRT_mine"]);
+    assert!(api.writes().is_empty());
+}
+
+#[test]
+fn a_failed_post_resolves_no_thread() {
+    let mut api = with_own_thread();
+    api.post_error = Some(PostError::Refused("GitHub answered 422".into()));
+    let request = resolving(&["PRRT_mine"], request(ReviewEvent::Approve));
+    let error = submit_review(&api, request).unwrap_err();
+    assert!(
+        error.contains("was not posted") && error.contains("422"),
+        "{error}"
+    );
+    assert!(matches!(api.writes().as_slice(), [Call::Post { .. }]));
+}
+
+#[test]
+fn an_unknown_post_outcome_says_the_review_may_exist_and_resolves_nothing() {
+    let mut api = with_own_thread();
+    api.post_error = Some(PostError::Unknown("request timed out".into()));
+    let request = resolving(&["PRRT_mine"], request(ReviewEvent::Approve));
+    let error = submit_review(&api, request).unwrap_err();
+    assert!(
+        error.contains("may have been posted")
+            && error.contains("check the pull request")
+            && error.contains("No thread was resolved")
+            && error.contains("timed out"),
+        "{error}"
+    );
+    assert!(!error.contains("was not posted"), "{error}");
+    assert!(matches!(api.writes().as_slice(), [Call::Post { .. }]));
+}
+
+#[test]
+fn a_failed_resolution_reports_the_posted_review_and_still_tries_the_rest() {
+    let mut api = with_own_thread();
+    api.threads.push(thread("PRRT_other", "myname-reviewer"));
+    api.failing_thread_ids = vec!["PRRT_mine".into()];
+    let request = resolving(&["PRRT_mine", "PRRT_other"], request(ReviewEvent::Approve));
+    let error = submit_review(&api, request).unwrap_err();
+    assert!(
+        error.contains("WAS posted") && error.contains(URL),
+        "{error}"
+    );
+    assert!(
+        error.contains("PRRT_mine") && !error.contains("PRRT_other"),
+        "{error}"
+    );
+    let resolved = [
+        Call::Resolve("PRRT_mine".into()),
+        Call::Resolve("PRRT_other".into()),
+    ];
+    assert_eq!(api.writes()[1..], resolved);
 }

@@ -43,7 +43,7 @@ pub fn opener(url: &str) -> Command {
 }
 
 #[cfg(not(any(target_os = "macos", windows)))]
-pub(in crate::init) fn opener(url: &str) -> Command {
+pub fn opener(url: &str) -> Command {
     let mut command = Command::new("xdg-open");
     command.arg(url);
     command

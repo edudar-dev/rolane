@@ -1,4 +1,5 @@
 use asserting::prelude::*;
+use std::env::consts::EXE_SUFFIX;
 use std::process::{Command, Output};
 
 fn run(args: &[&str]) -> Output {
@@ -20,7 +21,7 @@ fn stderr(output: &Output) -> String {
 fn help_flag_displays_help() {
     let output = run(&["--help"]);
     assert_that!(output.status.success()).is_true();
-    assert_that!(stdout(&output)).contains("Usage: rolane <COMMAND>");
+    assert_that!(stdout(&output)).contains(format!("Usage: rolane{EXE_SUFFIX} <COMMAND>"));
     assert_that!(stderr(&output)).is_empty();
 }
 
@@ -28,7 +29,8 @@ fn help_flag_displays_help() {
 fn role_help_displays_help() {
     let output = run(&["as", "reviewer", "--help"]);
     assert_that!(output.status.success()).is_true();
-    assert_that!(stdout(&output)).contains("Usage: rolane as <ROLE> <COMMAND>");
+    assert_that!(stdout(&output))
+        .contains(format!("Usage: rolane{EXE_SUFFIX} as <ROLE> <COMMAND>"));
     assert_that!(stderr(&output)).is_empty();
 }
 
@@ -45,5 +47,5 @@ fn no_arguments_shows_help_instead_of_running() {
     let output = run(&[]);
     assert_that!(output.status.success()).is_false();
     assert_that!(stdout(&output)).is_empty();
-    assert_that!(stderr(&output)).contains("Usage: rolane <COMMAND>");
+    assert_that!(stderr(&output)).contains(format!("Usage: rolane{EXE_SUFFIX} <COMMAND>"));
 }

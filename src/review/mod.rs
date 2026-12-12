@@ -10,6 +10,9 @@ mod handover;
 #[path = "handover/tests.rs"]
 mod handover_tests;
 mod input;
+#[cfg(test)]
+#[path = "input/tests.rs"]
+mod input_tests;
 mod submit;
 
 pub(crate) use guard::UnresolvedPolicy;

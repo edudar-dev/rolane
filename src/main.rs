@@ -9,6 +9,9 @@ mod config;
 #[path = "config/tests.rs"]
 mod config_tests;
 mod diff;
+#[cfg(test)]
+#[path = "diff/tests.rs"]
+mod diff_tests;
 mod forge;
 #[cfg(test)]
 #[path = "forge/tests.rs"]

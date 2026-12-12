@@ -84,6 +84,7 @@ fn init(args: &InitArgs) -> Result<ExitCode, String> {
         keys: &secrets::KeyringStore,
         registry: &forge::app_registry(),
         browser: &init::SystemBrowser,
+        callback: &init::LoopbackFactory,
         wait: init::CONFIRMATION_TIMEOUT,
     };
     // Notices go to standard error, so standard output is only the result.

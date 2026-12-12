@@ -26,6 +26,29 @@ pub(crate) struct CallbackServer {
     head_deadline: Duration,
 }
 
+/// Binds the real loopback callback server.
+pub(crate) struct LoopbackFactory;
+
+impl super::create::CallbackFactory for LoopbackFactory {
+    type Server = CallbackServer;
+
+    fn bind(&self) -> Result<Self::Server, String> {
+        CallbackServer::bind()
+    }
+}
+
+impl super::create::CallbackFlow for CallbackServer {
+    fn page_url(&self) -> String {
+        CallbackServer::page_url(self)
+    }
+    fn redirect_url(&self) -> String {
+        CallbackServer::redirect_url(self)
+    }
+    fn wait_for_code(&self, page: &str, state: &str, timeout: Duration) -> Result<String, String> {
+        CallbackServer::wait_for_code(self, page, state, timeout)
+    }
+}
+
 /// What to do after one connection.
 enum Handled {
     KeepWaiting,

@@ -5,7 +5,7 @@ use super::GhApi;
 use super::gh_reviews::GhReviews;
 use crate::cli::ReviewEvent;
 use crate::config::Repo;
-use crate::review::{PostError, PullRequestReviews, ReviewPost};
+use crate::review::{ActingAs, PostError, PullRequestReviews, ReviewPost, ThreadResolution};
 
 type Reply = Result<&'static str, &'static str>;
 
@@ -153,5 +153,37 @@ fn gh_failures_name_what_failed_and_what_gh_said() {
             error.contains(what) && error.contains("Not Found"),
             "{what}: {error}"
         );
+    }
+}
+
+#[test]
+fn acts_as_the_login_gh_reports() {
+    let gh = fake(&[USER]);
+    assert_eq!(reviews(&gh).acting_login(), "octocat");
+    assert_eq!(args(&gh, 0), "user");
+}
+
+#[test]
+fn a_gh_login_is_a_person_not_the_role() {
+    let gh = fake(&[Ok(r#"{"login":"octocat"}"#)]);
+    assert_eq!(reviews(&gh).acting_as(), ActingAs::Person);
+}
+
+#[test]
+fn a_gh_login_resolves_threads_itself() {
+    let gh = fake(&[USER]);
+    assert_eq!(reviews(&gh).thread_resolution(), ThreadResolution::Resolves);
+}
+
+#[test]
+fn a_failing_login_lookup_is_an_error() {
+    for reply in [
+        Err("gh: To get started with GitHub CLI, please run: gh auth login"),
+        Ok("{}"),
+        Ok("<html>"),
+    ] {
+        let gh = fake(&[reply]);
+        let error = GhReviews::new(&gh, repo()).err().expect("an error");
+        assert!(error.contains("login"), "{error}");
     }
 }

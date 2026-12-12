@@ -1,6 +1,9 @@
 //! The forge behind a role: authentication and review thread calls.
 
 mod answers;
+#[cfg(test)]
+#[path = "answers/tests.rs"]
+mod answers_tests;
 mod app_jwt;
 #[cfg(test)]
 #[path = "app_jwt/tests.rs"]
@@ -15,6 +18,9 @@ mod installed;
 mod mint;
 mod registration;
 mod review_wire;
+#[cfg(test)]
+#[path = "review_wire/tests.rs"]
+mod review_wire_tests;
 mod threads;
 
 use std::fmt;

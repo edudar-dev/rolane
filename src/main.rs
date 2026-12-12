@@ -17,6 +17,9 @@ mod forge;
 #[path = "forge/tests.rs"]
 mod forge_tests;
 mod gh;
+#[cfg(test)]
+#[path = "gh/tests.rs"]
+mod gh_tests;
 mod init;
 #[cfg(test)]
 #[path = "init/tests.rs"]

@@ -12,6 +12,9 @@ mod browser;
 #[cfg(test)]
 #[path = "init/browser/reap_tests.rs"]
 mod browser_reap_tests;
+#[cfg(test)]
+#[path = "init/browser/tests.rs"]
+mod browser_tests;
 mod callback;
 #[cfg(test)]
 #[path = "init/callback/tests.rs"]

@@ -11,10 +11,6 @@ mod wait;
 #[path = "loopback/wait_tests.rs"]
 mod wait_tests;
 
-#[cfg(test)]
-use std::io::{Read, Write};
-#[cfg(test)]
-use std::net::TcpStream;
 use std::net::{Ipv4Addr, SocketAddr, TcpListener};
 use std::time::{Duration, Instant};
 
@@ -107,47 +103,7 @@ impl CallbackServer {
 
 #[cfg(test)]
 mod tests {
-    use std::thread;
-
     use super::*;
-
-    const STATE: &str = "abc123";
-    const PAGE: &str = "<p>form page</p>";
-    const PATIENCE: Duration = Duration::from_secs(30);
-    /// How long a test client waits for an answer before the test fails instead of hanging.
-    const CLIENT_TEST_PATIENCE: Duration = Duration::from_secs(10);
-
-    /// What a client got: the status line and the body.
-    type Answer = (String, String);
-
-    fn request(port: u16, raw: &str) -> Answer {
-        let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).expect("connects");
-        stream.write_all(raw.as_bytes()).expect("writes");
-        stream
-            .set_read_timeout(Some(CLIENT_TEST_PATIENCE))
-            .expect("sets");
-        let mut answer = String::new();
-        stream.read_to_string(&mut answer).expect("reads");
-        let (head, body) = answer.split_once("\r\n\r\n").expect("a complete answer");
-        let status = head.lines().next().expect("a status line");
-        (status.to_owned(), body.to_owned())
-    }
-
-    fn get(port: u16, target: &str) -> Answer {
-        request(
-            port,
-            &format!("GET {target} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n\r\n"),
-        )
-    }
-
-    #[test]
-    fn nothing_arriving_in_time_is_an_error() {
-        let server = CallbackServer::bind().expect("binds");
-        let error = server
-            .wait_for_code(PAGE, STATE, Duration::ZERO)
-            .unwrap_err();
-        assert!(error.contains("did not redirect back"), "{error}");
-    }
 
     #[test]
     fn listens_on_the_loopback_interface_only() {
@@ -162,67 +118,5 @@ mod tests {
             server.redirect_url(),
             format!("http://127.0.0.1:{}/callback", address.port())
         );
-    }
-
-    #[test]
-    fn a_client_that_drips_its_request_is_cut_off_at_the_head_deadline() {
-        const DRIP_PAUSE: Duration = Duration::from_millis(50);
-        const DRIPS: usize = 40;
-        let mut server = CallbackServer::bind().expect("binds");
-        server.head_deadline = Duration::from_millis(200);
-        let port = server.port;
-        let started = Instant::now();
-        let dripper = thread::spawn(move || {
-            let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port)).expect("connects");
-            for _ in 0..DRIPS {
-                // The server hangs up once the deadline passes, which ends the drip.
-                if stream.write_all(b"G").is_err() {
-                    break;
-                }
-                thread::sleep(DRIP_PAUSE);
-            }
-        });
-        let honest = thread::spawn(move || {
-            // Connects while the dripper is being read, so it must wait for its cut-off.
-            thread::sleep(DRIP_PAUSE);
-            get(port, "/callback?code=c0de&state=abc123");
-            started.elapsed()
-        });
-        let outcome = server.wait_for_code(PAGE, STATE, PATIENCE);
-        assert_eq!(outcome, Ok("c0de".to_owned()));
-        let waited = honest.join().expect("honest client");
-        assert!(
-            waited < DRIP_PAUSE * DRIPS as u32 / 2,
-            "served after {waited:?}"
-        );
-        dripper.join().expect("dripper");
-    }
-
-    #[test]
-    fn a_slow_client_cannot_hold_the_wait_past_the_flow_deadline() {
-        let server = CallbackServer::bind().expect("binds");
-        // Connected before the wait starts, so the server is certain to meet it.
-        let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, server.port)).expect("connects");
-        stream.write_all(b"G").expect("writes");
-        stream
-            .set_read_timeout(Some(CLIENT_TEST_PATIENCE))
-            .expect("sets");
-        let quiet = thread::spawn(move || {
-            let mut rest = String::new();
-            // Ends when the server gives up on this connection.
-            let _ = stream.read_to_string(&mut rest);
-        });
-        let started = Instant::now();
-        let error = server
-            .wait_for_code(PAGE, STATE, Duration::from_millis(100))
-            .unwrap_err();
-        assert!(error.contains("did not redirect back"), "{error}");
-        assert!(
-            started.elapsed() < CLIENT_HEAD_DEADLINE,
-            "{:?}",
-            started.elapsed()
-        );
-        drop(server);
-        quiet.join().expect("quiet client");
     }
 }

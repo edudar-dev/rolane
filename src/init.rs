@@ -23,6 +23,9 @@ mod callback_factory_tests;
 #[path = "init/callback/tests.rs"]
 mod callback_tests;
 mod create;
+#[cfg(test)]
+#[path = "init/create/tests.rs"]
+mod create_tests;
 mod form;
 #[cfg(test)]
 #[path = "init/form/tests.rs"]

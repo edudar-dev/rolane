@@ -32,7 +32,8 @@ not implemented yet. Their scope, order and acceptance criteria are in
 
 - One zero-dependency ES-module Worker, `rolane-site`, on the custom domain
   `rolane.edudar.dev`, with its source in `site/worker.js`.
-- `/` is a dark-mode landing page that shows only the channels that are live.
+- `/` is a landing page that shows only the channels that are live, in light and dark
+  following the system theme.
 - `/install.sh` and `/install.ps1` proxy the latest release's assets, with a pinned tag
   as fallback. Other paths return 404.
 - Deployed by hand through the Cloudflare API, so no Cloudflare token is stored in

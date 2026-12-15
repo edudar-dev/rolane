@@ -1,0 +1,24 @@
+# Decisions
+
+Compact ledger of settled and superseded choices. Cite decisions by ID. Current
+behaviour is described in [ARCHITECTURE.md](ARCHITECTURE.md), releases and the website in
+[DISTRIBUTION.md](DISTRIBUTION.md), and planned work in
+[GitHub issues](https://github.com/edudar-dev/rolane/issues).
+
+| ID | Decision | Status | Rationale and detail |
+|---|---|---|---|
+| D1 | One `rolane` binary with role-scoped subcommands and optional `argv[0]` symlinks | Active | [Command line](ARCHITECTURE.md#command-line-d1) |
+| D2 | Roles are configured names backed by a provider; v0.1 presets are `reviewer` and `implementer` | Active | Other presets wait until these have been exercised ([roles](ARCHITECTURE.md#roles-and-repository-detection-d2)) |
+| D3 | The app installation is looked up per request; no `installation_id` is stored | Active | Works across personal accounts and organizations ([routing](ARCHITECTURE.md#installation-routing-d3)) |
+| D4 | `implementer` owns pull requests and replies; commits stay human-authored with a `Co-authored-by` trailer | Active | [Ownership](ARCHITECTURE.md#git-and-pull-request-ownership-d4) |
+| D5 | Least-privilege app permissions; no handed-out token writes contents | Active | Neither bot can push to `main` or merge by default ([permissions](ARCHITECTURE.md#app-permissions-and-tokens-d5)) |
+| D6 | Private keys live only in the OS keyring | Active | [Secret storage](ARCHITECTURE.md#secret-storage-d6) |
+| D7 | `gh` runs through an allowlisted pass-through pinned to one repository | Active | Guards against mistakes; not a sandbox ([pass-through](ARCHITECTURE.md#gh-pass-through-d7)) |
+| D8 | `reviewer` resolves verified threads where allowed, and `APPROVE` is guarded by open ones | Active | [Threads](ARCHITECTURE.md#threads-and-the-approve-guardrail-d8) |
+| D9 | Blocking findings request changes; comments outside a diff hunk fold into the body | Active | GitHub rejects out-of-hunk comments ([verdicts](ARCHITECTURE.md#verdicts-and-inline-comments-d9)) |
+| D10 | Labeled plain text by default, `--json` on request | Active | [Output](ARCHITECTURE.md#output-format-d10) |
+| D11 | Fall back to the person's `gh` login only when the app is confirmed not installed | Active | Never give a verdict in the person's name ([fallback](ARCHITECTURE.md#uninstalled-repositories-d11)) |
+| D12 | v0.1 is the core CLI with CI; release packaging waits for real-PR dogfooding | Superseded by D14 | Dogfooding is done across several projects |
+| D13 | All tests and test doubles live under `tests/` | Active | [Test layout](ARCHITECTURE.md#test-layout-d13) |
+| D14 | GitHub Releases is the source of truth for every install channel, built with `cli-pack` | Accepted, not yet implemented | Same pipeline as covane ([distribution](DISTRIBUTION.md#releases-and-channels)) |
+| D15 | The website is one Cloudflare Worker on `rolane.edudar.dev`, set up as covane's is | Accepted, not yet implemented | [Website](DISTRIBUTION.md#website) |

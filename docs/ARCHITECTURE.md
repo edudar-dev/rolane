@@ -1,6 +1,7 @@
-# rolane design
+# Architecture
 
-Settled decisions for v0.1, plus the backlog. Cite decisions by ID.
+How rolane behaves on `main`: contracts, limits and failure behaviour. The choices
+behind them are listed in [DECISIONS.md](DECISIONS.md) and cited here by ID.
 
 `rolane` is a Rust CLI that lets agents act as scoped SDLC roles (starting with GitHub
 Apps for `reviewer` and `implementer`) instead of sharing a person's credentials.
@@ -18,7 +19,24 @@ flowchart LR
     Bin -->|"REST reviews + GraphQL reviewThreads"| GH["GitHub API"]
 ```
 
-## D1. Name, repository and CLI shape
+## Modules
+
+`src/main.rs` is a thin entry point over the library in `src/lib.rs`. Pure logic takes
+values and traits; the network, keyring, filesystem and processes sit at the edges.
+
+| Module | Responsibility |
+|---|---|
+| `cli`, `input`, `output` | Argument shapes and `argv[0]` shim, standard input, text and JSON |
+| `config` | Role configuration and repository detection |
+| `init` | App manifest flow: browser, loopback callback, key storage, role entry |
+| `secrets` | Private keys in the OS keyring |
+| `forge` | GitHub authentication, token minting, HTTPS, reviews and threads |
+| `review` | Review input, guardrails, submission and thread handover |
+| `gh` | The pinned `gh` pass-through |
+| `status` | What each role can do on a repository |
+| `diff` | Which diff lines accept inline comments |
+
+## Command line (D1)
 
 - The tool is `rolane`, a standalone Rust binary installed as `rolane` on `PATH`.
 - One binary with role-scoped subcommands: `rolane as <role> <cmd>` and
@@ -28,7 +46,7 @@ flowchart LR
   `.exe` suffix are ignored; plain `rolane` has no role.
 - Role commands: `submit-review`, `threads`, `reply`, `co-author`, `gh`.
 
-## D2. Role and provider model
+## Roles and repository detection (D2)
 
 - Roles are arbitrary names in `~/.config/rolane/config.toml`, each with
   `provider = "github"` in v0.1 plus `app_id`, `slug` and `bot_user_id`.
@@ -41,7 +59,7 @@ flowchart LR
   the provider. Unknown hosts, SSH aliases included, need `--repo`, which has no host
   and means the role's provider.
 
-## D3. Installation routing
+## Installation routing (D3)
 
 - The installation is found per request with `GET /repos/{owner}/{repo}/installation`
   using an App JWT. No `installation_id` is stored, so it works across personal accounts
@@ -52,13 +70,13 @@ flowchart LR
   `app_id` means "not installed" and triggers the external-repo fallback (D11). Any
   other answer is an error.
 
-## D4. Git and pull request ownership
+## Git and pull request ownership (D4)
 
 - `implementer` owns PRs, comments and thread replies through `rolane`.
 - Commits stay human-authored with a `Co-authored-by: <implementer-bot>` trailer
   (printed by `co-author`). `git push` keeps using the existing SSH key.
 
-## D5. App permissions
+## App permissions and tokens (D5)
 
 - `reviewer`: Pull requests R/W, Contents R, Issues R.
 - `implementer`: Pull requests R/W, Issues R/W, Contents R, Checks R.
@@ -84,7 +102,7 @@ flowchart LR
   it on organization repositories means making it public or transferring it, by hand on
   GitHub.
 
-## D6. Secret storage
+## Secret storage (D6)
 
 - Private keys live only in the OS keyring (the Rust `keyring` crate: Security.framework
   on macOS, Secret Service on Linux, Credential Manager on Windows), service `rolane`,
@@ -99,7 +117,7 @@ flowchart LR
 - Binary-level keyring ACLs mean a locally rebuilt ad-hoc binary must be approved once:
   run `rolane status` after rebuilding on macOS.
 
-## D7. Pass-through CLI
+## `gh` pass-through (D7)
 
 - `rolane as <role> gh <args...>` runs the provider CLI (`gh` when `provider = "github"`)
   with the role's token injected as `GH_TOKEN`, set in the child's environment only. The
@@ -144,7 +162,7 @@ flowchart LR
 - The program is always `gh`; rolane has no exec feature of its own and never prints or
   exports a token.
 
-## D8. Thread resolution and the `APPROVE` guardrail
+## Threads and the `APPROVE` guardrail (D8)
 
 - `implementer` replies inline (`Fixed in <sha>.`) and leaves threads open. `threads`
   lists only unresolved threads, filtering client-side on `isResolved`.
@@ -168,7 +186,7 @@ flowchart LR
   fails the command instead of being skipped. If resolving fails after the post, the
   error says the review was posted (with its URL), and the other threads are still tried.
 
-## D9. Verdict policy and inline comments
+## Verdicts and inline comments (D9)
 
 - Blocking findings (for example P0, P1, P2 per the repository's `AGENTS.md`) mean
   `REQUEST_CHANGES`. Non-blocking polish (P3) still allows `APPROVE` with inline notes.
@@ -177,14 +195,14 @@ flowchart LR
   responses do not occur.
 - Small exact fixes should use ```` ```suggestion ```` blocks.
 
-## D10. Output format
+## Output format (D10)
 
 - Default output is compact, clearly labeled plain text (`thread_id:`, `review_url:`,
   and similar).
 - `--json` is available on `threads`, `submit-review`, `reply` and `status`.
 - `co-author` prints the exact trailer line.
 
-## D11. Uninstalled repositories
+## Uninstalled repositories (D11)
 
 - Fall back to normal `gh` authentication, with a clear notice, only when the
   installation lookup returns `404` and `GET /app` then confirms the app (D3). Config
@@ -205,15 +223,7 @@ flowchart LR
   login. It uses the same checks as the installed path. The acting identity is
   `<slug>[bot]` there and `gh api user` here.
 
-## D12. v0.1 scope
-
-- Core Rust CLI, unit tests, `README.md`, this file, `AGENTS.md` and basic CI
-  (`cargo fmt --check`, `cargo clippy`, `cargo test` on Linux, macOS and Windows).
-- Multi-channel release packaging is deferred until after dogfooding on real PRs.
-- The full command surface parses from the start; each handler prints "not implemented
-  yet (planned for v0.1)" and exits non-zero until it is built.
-
-## D13. Test layout
+## Test layout (D13)
 
 - Production code lives exclusively in `src/` with no `#[cfg(test)]` blocks, `#[path]`
   test declarations, or test-support files. `src/lib.rs` exposes the crate's module
@@ -226,14 +236,3 @@ flowchart LR
     binary instead of one per module.
 - Test the behaviour available through each module's public interface. Add a narrow seam
   when needed to exercise a behaviour without a real keyring, network or process.
-
-## Backlog (v0.2 and later)
-
-- Additional role presets: `planner`, `writer`, `releaser`.
-- `init` options for an organization-owned app and a custom app name (`--org`, `--name`);
-  v0.1 creates the app under the personal account and the name is edited on GitHub.
-- Other providers: GitLab and Forgejo.
-- External-repository fallback for `threads` and `reply` (they fail when the app is not
-  installed; see D11).
-- Multi-channel release packaging (GitHub Releases with checksums, npm, PyPI, Homebrew,
-  installer scripts) after real-PR dogfooding.

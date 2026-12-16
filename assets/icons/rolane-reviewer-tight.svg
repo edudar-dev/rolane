@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="rolane-reviewer">
+  <rect x="5" y="4" width="9" height="56" fill="#413145" />
+  <rect x="5" y="20" width="9" height="40" fill="#AAA1E3" />
+  <path d="M22 36 L35 49 L59 25" fill="none" stroke="#AAA1E3" stroke-width="9" stroke-linecap="butt" stroke-linejoin="miter" />
+</svg>

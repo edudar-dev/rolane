@@ -33,6 +33,16 @@ jobs:
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
 
+  site:
+    name: Site
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - run: node --test tests/site/worker.test.mjs
+
   packaging:
     # The release build of one static Linux target, checked against packaging.toml and
     # installed with a generated install.sh. Nothing is published.

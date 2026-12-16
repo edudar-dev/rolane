@@ -1,0 +1,16 @@
+schema = 1
+
+[package]
+name = "rolane"
+repo = "edudar-dev/rolane"
+description = "Scoped SDLC role identities (GitHub Apps) for agents"
+homepage = "https://github.com/edudar-dev/rolane"
+license = "MIT"
+
+# Installers only: GitHub Releases is the source of truth for every channel (D14).
+[install]
+env_prefix = "ROLANE"
+
+# Fails packaging if a Linux binary would depend on the host's C library.
+[platform.linux]
+abi = "static"

@@ -5,9 +5,52 @@ SDLC role identities. Instead of every agent sharing your personal credentials, 
 role (for example `reviewer` or `implementer`) acts as its own bot account with only the
 permissions that role needs. In v0.1 a role is a GitHub App; other forges are planned.
 
-Status: early development. The command surface below parses and `--help` works;
-`init`, `co-author`, `status`, `gh`, `threads`, `reply` and `submit-review` are
+Status: early development, at version 0.1. Every command under [Commands](#commands) is
 implemented.
+
+## Installing
+
+rolane runs on macOS (Apple silicon and Intel), Linux (`x64` and `arm64`) and Windows
+(`x64`). The Linux binaries are statically linked, so they do not depend on the
+distribution's C library. The commands below install the latest
+[GitHub release](https://github.com/edudar-dev/rolane/releases); if that page lists none
+yet, [build from source](#build-and-test).
+
+macOS and Linux:
+
+```bash
+curl -fsSL https://github.com/edudar-dev/rolane/releases/latest/download/install.sh | sh
+```
+
+Windows (PowerShell):
+
+```powershell
+irm https://github.com/edudar-dev/rolane/releases/latest/download/install.ps1 | iex
+```
+
+The installers verify the archive against the release's `SHA256SUMS.txt`. `install.sh`
+installs to `~/.local/bin` and says so if that is not on your `PATH`; `install.ps1`
+installs to `%LOCALAPPDATA%\rolane\bin` and adds it to your user `PATH`. Set
+`ROLANE_INSTALL_DIR` to install elsewhere, or `ROLANE_VERSION` (for example `v0.1.0`) to
+install a particular release.
+
+To install by hand, download the archive for your platform and `SHA256SUMS.txt` from the
+release, check it with `sha256sum --ignore-missing -c SHA256SUMS.txt` (on macOS,
+`shasum -a 256` with the same options) and put `rolane` on your `PATH`.
+
+The macOS binaries are not signed or notarized. If a browser downloaded the archive,
+Gatekeeper may block the binary; `xattr -d com.apple.quarantine rolane` allows it.
+Keychain access is approved per binary, so after an upgrade run `rolane status` and allow
+it again.
+
+The installers do not create the optional `rolane-<role>` and `gh-<role>` symlinks (see
+[Commands](#commands)). On macOS and Linux, create the ones you want next to `rolane`:
+
+```bash
+cd ~/.local/bin
+ln -s rolane rolane-reviewer   # rolane-reviewer threads 7
+ln -s rolane gh-reviewer       # gh-reviewer pr view 7
+```
 
 ## Role model
 
@@ -41,7 +84,7 @@ With these default permissions neither bot can push to `main` or merge. Commits 
 human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Planned v0.1 commands
+## Commands
 
 ```text
 rolane init <role>                       create and install the role's GitHub App

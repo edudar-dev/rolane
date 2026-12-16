@@ -1,0 +1,141 @@
+# A v* tag releases the version in Cargo.toml: build the five targets, package them with
+# checksums and installers, then create the GitHub release (D14). A workflow_dispatch run
+# does everything but publish.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    # Every target reports the same version.
+    outputs:
+      version: ${{ steps.cargo.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      # So that rolane.exe runs without the Visual C++ redistributable installed.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos-arm64
+            runner: xcode-27
+            triple: aarch64-apple-darwin
+            binary: rolane
+          - target: macos-x64
+            runner: xcode-27
+            triple: x86_64-apple-darwin
+            binary: rolane
+            cross: true
+          - target: linux-x64
+            runner: ubuntu-26.04
+            triple: x86_64-unknown-linux-musl
+            binary: rolane
+          - target: linux-arm64
+            runner: ubuntu-26.04-arm
+            triple: aarch64-unknown-linux-musl
+            binary: rolane
+          - target: windows-x64
+            runner: windows-2025
+            triple: x86_64-pc-windows-msvc
+            binary: rolane.exe
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust toolchain
+        run: rustup toolchain install stable --profile minimal --target ${{ matrix.triple }}
+      - name: Match the tag to Cargo.toml
+        id: cargo
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
+          if [[ "$GITHUB_REF_TYPE" == tag && "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version $version in Cargo.toml"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Install musl compiler
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install --yes musl-tools
+      - run: cargo build --release --locked --target ${{ matrix.triple }}
+      # A cross-built binary is only inspected, when the release is prepared.
+      - name: Run the binary
+        if: ${{ !matrix.cross }}
+        run: target/${{ matrix.triple }}/release/${{ matrix.binary }} --version
+      - uses: actions/upload-artifact@v7
+        with:
+          name: binary-${{ matrix.target }}
+          path: target/${{ matrix.triple }}/release/${{ matrix.binary }}
+          if-no-files-found: error
+
+  package:
+    name: Package
+    needs: build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: build
+      - name: Archive each target
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          mkdir release
+          for target in macos-arm64 macos-x64 linux-x64 linux-arm64; do
+            # Artifacts do not keep the executable bit.
+            chmod +x "build/binary-$target/rolane"
+            tar -czf "release/rolane-$VERSION-$target.tar.gz" \
+              -C "build/binary-$target" rolane -C "$GITHUB_WORKSPACE" LICENSE README.md
+          done
+          zip --junk-paths "release/rolane-$VERSION-windows-x64.zip" \
+            build/binary-windows-x64/rolane.exe LICENSE README.md
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # One target is enough: the runner's own, so install.sh can run it.
+      - name: Smoke test packaging
+        uses: edudar/cli-pack/actions/smoke-test@v1
+        with:
+          binary: build/binary-linux-x64/rolane
+      - name: Write checksums and installers
+        uses: edudar/cli-pack/actions/prepare-release@v1
+        with:
+          assets-dir: release
+          version: v${{ needs.build.outputs.version }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/
+          if-no-files-found: error
+
+  publish:
+    name: Publish GitHub release
+    needs: package
+    # The event is checked too: a dispatch run on a tag must not publish.
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --generate-notes release/*

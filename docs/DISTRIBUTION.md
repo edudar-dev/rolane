@@ -84,6 +84,7 @@ command if npm asks for one) and try it:
 
 ```bash
 npm login
+cli_pack=git+https://github.com/edudar-dev/cli-pack@v1
 uvx --from "$cli_pack" cli-pack publish-npm --from-release v0.1.0 --dry-run
 uvx --from "$cli_pack" cli-pack publish-npm --from-release v0.1.0
 npm install --global @edudar.dev/rolane && rolane --version
@@ -105,6 +106,7 @@ PyPI. Build the wheels, check them and upload them. `twine` asks for an API toke
 first upload of a new project needs an account-wide one, to be deleted afterwards:
 
 ```bash
+cli_pack=git+https://github.com/edudar-dev/cli-pack@v1
 wheels=$(mktemp -d)
 uvx --from "$cli_pack" cli-pack publish-pypi --from-release v0.1.0 --build-only "$wheels"
 uvx twine check "$wheels"/*

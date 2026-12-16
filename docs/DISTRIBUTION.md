@@ -45,7 +45,7 @@ its sub-issues.
 
 After creating the GitHub release, `release.yml` runs one job per package channel, which
 publishes from that release's archives. A channel publishes only when its repository
-variable is `true`. `PUBLISH_NPM` is set; `PUBLISH_HOMEBREW` and `PUBLISH_PYPI` are not.
+variable is `true`. `PUBLISH_HOMEBREW` and `PUBLISH_NPM` are set; `PUBLISH_PYPI` is not.
 npm and Homebrew `0.1.0` were published by hand.
 
 | Channel | Publishes | Enabled by | Credential |
@@ -102,12 +102,12 @@ gh workflow run release.yml --repo edudar-dev/rolane --ref main \
 uv tool install rolane && rolane --version
 ```
 
-Homebrew. The tap exists. Create a fine-grained token with write access to the contents of
-the tap only, and enable the job:
+Homebrew. The channel is enabled: the tap exists, `PUBLISH_HOMEBREW` is `true` and the
+secret `HOMEBREW_TAP_TOKEN` is set. The token must be fine-grained, with write access to
+the contents of the tap only. To replace it:
 
 ```bash
 gh secret set HOMEBREW_TAP_TOKEN --repo edudar-dev/rolane
-gh variable set PUBLISH_HOMEBREW --body true --repo edudar-dev/rolane
 ```
 
 npm. The six packages trust `release.yml` of `edudar-dev/rolane`. A package for a new

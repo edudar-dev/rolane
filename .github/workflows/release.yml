@@ -78,15 +78,6 @@ jobs:
       - name: Run the binary
         if: ${{ !matrix.cross }}
         run: target/${{ matrix.triple }}/release/${{ matrix.binary }} --version
-      - uses: actions/setup-python@v7
-        if: ${{ !matrix.cross }}
-        with:
-          python-version: "3.13"
-      - name: Smoke test packaging
-        if: ${{ !matrix.cross }}
-        uses: edudar/cli-pack/actions/smoke-test@v1
-        with:
-          binary: target/${{ matrix.triple }}/release/${{ matrix.binary }}
       - uses: actions/upload-artifact@v7
         with:
           name: binary-${{ matrix.target }}
@@ -119,6 +110,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
+      # One target is enough: the runner's own, so install.sh can run it.
+      - name: Smoke test packaging
+        uses: edudar/cli-pack/actions/smoke-test@v1
+        with:
+          binary: build/binary-linux-x64/rolane
       - name: Write checksums and installers
         uses: edudar/cli-pack/actions/prepare-release@v1
         with:

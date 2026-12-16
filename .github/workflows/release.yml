@@ -1,6 +1,6 @@
 # A v* tag releases the version in Cargo.toml: build the five targets, package them with
-# checksums and installers, then create the GitHub release (D14). A workflow_dispatch run
-# does everything but publish.
+# checksums and installers, create the GitHub release (D14), then publish it to each
+# package channel that is enabled. A workflow_dispatch run does everything but publish.
 
 name: Release
 
@@ -139,3 +139,23 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$GITHUB_REF_NAME" --generate-notes release/*
+
+  # One job per package channel, each off until its repository variable is true
+  # (docs/DISTRIBUTION.md). They are skipped whenever the release is not published.
+  publish-homebrew:
+    name: Publish to Homebrew
+    needs: publish
+    if: vars.PUBLISH_HOMEBREW == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: edudar/cli-pack/actions/publish-homebrew@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        with:
+          version: ${{ github.ref_name }}

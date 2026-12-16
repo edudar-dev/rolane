@@ -2,23 +2,25 @@
 
 How rolane reaches its users (D14, D15). The release workflow, release archives and
 installer scripts are implemented; see the [README](../README.md#installing) to install.
-The [website](#website) is live at <https://rolane.edudar.dev>. Homebrew, npm and PyPI are
-not implemented yet; their scope, order and acceptance criteria are in
+The [website](#website) is live at <https://rolane.edudar.dev>. Homebrew publishing is
+built but [not yet enabled](#package-channels), and npm and PyPI are not implemented yet;
+their scope, order and acceptance criteria are in
 [issue 56](https://github.com/edudar-dev/rolane/issues/56) and its sub-issues.
 
 ## Releases and channels
 
 - GitHub Releases is the source of truth. `packaging.toml` describes the package to the
   `edudar/cli-pack` actions, which write `SHA256SUMS.txt`, `release-meta.json`,
-  `install.sh` and `install.ps1`, and will feed every other channel.
+  `install.sh` and `install.ps1`, and feed the [package channels](#package-channels).
 - A `v*` tag releases, and must match the version in `Cargo.toml`;
   `.github/workflows/release.yml` builds, packages and publishes. A `workflow_dispatch`
   run of it builds everything and publishes nothing. The crate stays `publish = false`:
   there is no crates.io package.
 - A release holds one archive per target (`rolane-<version>-<target>`, with `LICENSE` and
   `README.md`), the files above and generated notes.
-- Channels: installer scripts and release archives. Planned: Homebrew
-  (`edudar/homebrew-rolane`), npm (`@edudar.dev/rolane`) and PyPI (`rolane`).
+- Channels: installer scripts and release archives, plus the
+  [package channels](#package-channels). Planned: npm (`@edudar.dev/rolane`) and PyPI
+  (`rolane`).
 - CI builds the `linux-x64` release binary on every pull request and smoke tests it
   against `packaging.toml`, installing it with a generated `install.sh`.
 
@@ -36,6 +38,41 @@ not implemented yet; their scope, order and acceptance criteria are in
 - macOS binaries are not signed or notarized in 0.1, so an upgraded binary needs
   Keychain access approved again (D6).
 - Installers do not create the `rolane-<role>` or `gh-<role>` symlinks (D1).
+
+## Package channels
+
+After creating the GitHub release, `release.yml` runs one job per package channel, which
+publishes from that release's archives. A job runs only when its repository variable is
+`true`. None is set yet, so nothing is published and neither the README nor the website
+offers these channels.
+
+| Channel | Publishes | Enabled by | Credential |
+|---|---|---|---|
+| Homebrew | `Formula/rolane.rb` in `edudar-dev/homebrew-rolane`, for macOS and Linux | `PUBLISH_HOMEBREW` | secret `HOMEBREW_TAP_TOKEN` |
+
+### First publish
+
+The maintainer publishes each channel once by hand from `v0.1.0`, then enables its job for
+later tags. Run these from a checkout of `main`: the binaries come from the release, and
+`packaging.toml` and the packaged documents from the checkout.
+
+Homebrew. Create the tap, look at the formula, publish it and try it:
+
+```bash
+gh repo create edudar-dev/homebrew-rolane --public --add-readme
+cli_pack=git+https://github.com/edudar-dev/cli-pack@v1
+uvx --from "$cli_pack" cli-pack publish --from-release v0.1.0 --only homebrew --dry-run
+uvx --from "$cli_pack" cli-pack publish --from-release v0.1.0 --only homebrew
+brew install edudar-dev/rolane/rolane && rolane --version
+```
+
+Then create a fine-grained token with write access to the contents of the tap only, and
+enable the job:
+
+```bash
+gh secret set HOMEBREW_TAP_TOKEN --repo edudar-dev/rolane
+gh variable set PUBLISH_HOMEBREW --body true --repo edudar-dev/rolane
+```
 
 ## Website
 

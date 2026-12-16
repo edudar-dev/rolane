@@ -4,10 +4,14 @@ schema = 1
 name = "rolane"
 repo = "edudar-dev/rolane"
 description = "Scoped SDLC role identities (GitHub Apps) for agents"
-homepage = "https://github.com/edudar-dev/rolane"
+homepage = "https://rolane.edudar.dev"
 license = "MIT"
 
-# Installers only: GitHub Releases is the source of truth for every channel (D14).
+# GitHub Releases is the source of truth for every channel (D14).
+[homebrew]
+tap = "edudar-dev/homebrew-rolane"
+test_help_match = "Usage: rolane"
+
 [install]
 env_prefix = "ROLANE"
 

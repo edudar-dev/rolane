@@ -10,6 +10,8 @@ permissions that role needs. In v0.1 a role is a GitHub App; other forges are pl
 Status: early development, at version 0.1. Every command under [Commands](#commands) is
 implemented.
 
+Website: <https://rolane.edudar.dev>
+
 ## Installing
 
 rolane runs on macOS (Apple silicon and Intel), Linux (`x64` and `arm64`) and Windows

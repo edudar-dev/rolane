@@ -1,5 +1,6 @@
 // Route tests for site/worker.js (D15). GitHub is replaced by an in-memory fetch.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
 import worker from "../../site/worker.js";
@@ -119,5 +120,68 @@ for (const path of ["/unknown", "/install", "/install.sh/", "/favicon.ico"]) {
     serveGitHub({});
 
     assert.equal((await get(path)).status, 404);
+  });
+}
+
+async function page(path = "/") {
+  return (await get(path)).text();
+}
+
+for (const path of ["/", "/index.html"]) {
+  test(`${path} is the landing page, cached for five minutes`, async () => {
+    const response = await get(path);
+
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "text/html; charset=utf-8");
+    assert.equal(response.headers.get("cache-control"), `public, max-age=${CACHE_SECONDS}`);
+    assert.match(await response.text(), /<h1>rolane<\/h1>/);
+  });
+}
+
+test("the page gives the install and quick start commands", async () => {
+  const html = await page();
+
+  for (const command of [
+    "curl -fsSL https://rolane.edudar.dev/install.sh | sh",
+    "irm https://rolane.edudar.dev/install.ps1 | iex",
+    "rolane init reviewer",
+    "rolane init implementer",
+    "rolane status",
+  ]) {
+    assert.ok(html.includes(command), command);
+  }
+});
+
+test("the page offers no channel that is not live", async () => {
+  assert.doesNotMatch(await page(), /\b(brew|npm|npx|pip|pipx) /);
+});
+
+test("the page names every released target", async () => {
+  const html = await page();
+
+  for (const target of ["macos-arm64", "macos-x64", "linux-x64", "linux-arm64", "windows-x64"]) {
+    assert.ok(html.includes(target), target);
+  }
+});
+
+test("the page loads nothing from another origin", async () => {
+  const html = await page();
+
+  assert.doesNotMatch(html, /<script|<iframe|@import|url\(|\ssrc=/);
+  for (const [, href] of html.matchAll(/<link\b[^>]*\shref="([^"]*)"/g)) {
+    assert.match(href, /^data:/);
+  }
+});
+
+for (const name of ["rolane", "rolane-implementer", "rolane-reviewer"]) {
+  test(`the page draws the ${name} icon from assets/icons`, async () => {
+    const svg = readFileSync(new URL(`../../assets/icons/${name}.svg`, import.meta.url), "utf8");
+    const shapes = svg.match(/<(rect|path)\b[^>]*\/>/g);
+    const html = await page();
+
+    assert.ok(shapes.length > 0);
+    for (const shape of shapes) {
+      assert.ok(html.includes(shape), shape);
+    }
   });
 }

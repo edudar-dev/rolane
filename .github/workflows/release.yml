@@ -185,3 +185,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         with:
           version: ${{ github.ref_name }}
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: publish
+    if: vars.PUBLISH_PYPI == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # PyPI trusted publishing.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # Only builds the wheels: PyPI's upload action fails inside another composite action.
+      - uses: edudar/cli-pack/actions/publish-pypi@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          version: ${{ github.ref_name }}
+          dry-run: "true"
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: ${{ runner.temp }}/cli-pack-wheels

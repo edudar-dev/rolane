@@ -11,6 +11,10 @@ license = "MIT"
 [npm]
 package = "@edudar.dev/rolane"
 
+[pypi]
+name = "rolane"
+requires_python = ">=3.9"
+
 [homebrew]
 tap = "edudar-dev/homebrew-rolane"
 test_help_match = "Usage: rolane"

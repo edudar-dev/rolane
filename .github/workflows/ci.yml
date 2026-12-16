@@ -45,8 +45,8 @@ jobs:
 
   packaging:
     # The release build of one static Linux target, checked against packaging.toml, run
-    # from a staged npm package and installed with a generated install.sh. Nothing is
-    # published.
+    # from a staged npm package and wheel and installed with a generated install.sh.
+    # Nothing is published.
     name: Packaging
     runs-on: ubuntu-26.04
     steps:

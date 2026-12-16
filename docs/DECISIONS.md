@@ -20,5 +20,5 @@ behaviour is described in [ARCHITECTURE.md](ARCHITECTURE.md), releases and the w
 | D11 | Fall back to the person's `gh` login only when the app is confirmed not installed | Active | Never give a verdict in the person's name ([fallback](ARCHITECTURE.md#uninstalled-repositories-d11)) |
 | D12 | v0.1 is the core CLI with CI; release packaging waits for real-PR dogfooding | Superseded by D14 | Dogfooding is done across several projects |
 | D13 | All tests and test doubles live under `tests/` | Active | [Test layout](ARCHITECTURE.md#test-layout-d13) |
-| D14 | GitHub Releases is the source of truth for every install channel, built with `cli-pack` | Active; Homebrew and npm not yet published, PyPI not yet implemented | Same pipeline as covane ([distribution](DISTRIBUTION.md#releases-and-channels)) |
+| D14 | GitHub Releases is the source of truth for every install channel, built with `cli-pack` | Active; Homebrew, npm and PyPI not yet published | Same pipeline as covane ([distribution](DISTRIBUTION.md#releases-and-channels)) |
 | D15 | The website is one Cloudflare Worker on `rolane.edudar.dev`, set up as covane's is | Active | [Website](DISTRIBUTION.md#website) |

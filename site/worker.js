@@ -150,6 +150,15 @@ ${iconSvg(IMPLEMENTER_ICON)}
 your <code>PATH</code>; <code>install.ps1</code> installs to
 <code>%LOCALAPPDATA%\\rolane\\bin</code> and adds it to your user <code>PATH</code>. Set
 <code>ROLANE_INSTALL_DIR</code> to install elsewhere.</p>
+<h3>Homebrew (macOS and Linux)</h3>
+<pre><code>brew install edudar-dev/rolane/rolane</code></pre>
+<p>The formula comes from rolane's own tap, so Homebrew may ask you to confirm that it
+should trust it.</p>
+<h3>npm (all supported targets)</h3>
+<pre><code>npm install --global @edudar.dev/rolane</code></pre>
+<p>Needs Node.js 18 or newer.</p>
+<h3>uv, from PyPI (all supported targets)</h3>
+<pre><code>uv tool install rolane</code></pre>
 <h3>Release archive</h3>
 <p>Or download the archive for your platform and <code>SHA256SUMS.txt</code> from the
 <a href="https://github.com/edudar-dev/rolane/releases/latest">latest release</a> into one

@@ -236,5 +236,8 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
     binary instead of one per module.
   - `tests/site/worker.test.mjs` covers the website Worker's routes with `node --test`
     ([distribution](DISTRIBUTION.md#website)).
+  - `tests/release/test_validate_release.py` covers the rules a manual publish must pass
+    with `python3 -B -m unittest discover -s tests/release`
+    ([distribution](DISTRIBUTION.md#publishing-an-existing-release)).
 - Test the behaviour available through each module's public interface. Add a narrow seam
   when needed to exercise a behaviour without a real keyring, network or process.

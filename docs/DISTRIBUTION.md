@@ -2,8 +2,9 @@
 
 How rolane reaches its users (D14, D15). The release workflow, release archives and
 installer scripts are implemented; see the [README](../README.md#installing) to install.
-The [website](#website) is live at <https://rolane.edudar.dev>. Homebrew, npm and PyPI
-publishing are built but [not yet enabled](#package-channels); their scope, order and
+The [website](#website) is live at <https://rolane.edudar.dev>. Of the
+[package channels](#package-channels), Homebrew and npm carry `0.1.0` and PyPI is not yet
+published; neither the README nor the website offers them yet. Their scope, order and
 acceptance criteria are in [issue 56](https://github.com/edudar-dev/rolane/issues/56) and
 its sub-issues.
 
@@ -14,8 +15,9 @@ its sub-issues.
   `install.sh` and `install.ps1`, and feed the [package channels](#package-channels).
 - A `v*` tag releases, and must match the version in `Cargo.toml`;
   `.github/workflows/release.yml` builds, packages and publishes. A `workflow_dispatch`
-  run of it builds everything and publishes nothing. The crate stays `publish = false`:
-  there is no crates.io package.
+  run of it with no `release_tag` builds everything and publishes nothing; with one it
+  [publishes an existing release](#publishing-an-existing-release). The crate stays
+  `publish = false`: there is no crates.io package.
 - A release holds one archive per target (`rolane-<version>-<target>`, with `LICENSE` and
   `README.md`), the files above and generated notes.
 - Channels: installer scripts and release archives, plus the
@@ -42,9 +44,9 @@ its sub-issues.
 ## Package channels
 
 After creating the GitHub release, `release.yml` runs one job per package channel, which
-publishes from that release's archives. A job runs only when its repository variable is
-`true`. None is set yet, so nothing is published and neither the README nor the website
-offers these channels.
+publishes from that release's archives. A channel publishes only when its repository
+variable is `true`. `PUBLISH_HOMEBREW` and `PUBLISH_NPM` are set; `PUBLISH_PYPI` is not.
+npm and Homebrew `0.1.0` were published by hand.
 
 | Channel | Publishes | Enabled by | Credential |
 |---|---|---|---|
@@ -55,71 +57,65 @@ offers these channels.
 The npm launcher starts the binary as `rolane`, so a `gh-<role>` or `rolane-<role>`
 symlink to it does not select a role (D1).
 
-### First publish
+### Publishing an existing release
 
-The maintainer publishes each channel once by hand from `v0.1.0`, then enables its job for
-later tags. Run these from a checkout of `main`: the binaries come from the release, and
-`packaging.toml` and the packaged documents from the checkout.
+A manual run that names a `release_tag` publishes that release to one channel. It builds
+nothing and neither creates nor edits the GitHub release. The binaries come from the
+release; the workflow, `packaging.toml` and the packaged documents come from the ref it
+runs on.
 
-Homebrew. Create the tap, look at the formula, publish it and try it:
+| Input | Default | Meaning |
+|---|---|---|
+| `release_tag` | empty | A published release tagged like `v1.2.3`; empty only builds |
+| `channel` | `pypi` | `npm`, `pypi` or `homebrew` |
+| `dry_run` | `true` | Stage the packages and upload nothing |
 
-```bash
-gh repo create edudar-dev/homebrew-rolane --public --add-readme
-cli_pack=git+https://github.com/edudar-dev/cli-pack@v1
-uvx --from "$cli_pack" cli-pack publish --from-release v0.1.0 --only homebrew --dry-run
-uvx --from "$cli_pack" cli-pack publish --from-release v0.1.0 --only homebrew
-brew install edudar-dev/rolane/rolane && rolane --version
-```
+`.github/scripts/validate_release.py` checks the request before the channel job starts:
 
-Then create a fine-grained token with write access to the contents of the tap only, and
-enable the job:
+- Drafts and prereleases are refused.
+- A real publish needs the channel's variable to be `true`, so one switch covers tags and
+  manual runs. A dry run ignores it.
+- A real Homebrew publish takes only the latest release, because the tap holds a single
+  formula. npm and PyPI refuse to replace a published file, and npm refuses to move
+  `latest` back to an older version.
 
-```bash
-gh secret set HOMEBREW_TAP_TOKEN --repo edudar-dev/rolane
-gh variable set PUBLISH_HOMEBREW --body true --repo edudar-dev/rolane
-```
-
-npm. Sign in, look at what would be published, publish it (add `--otp <code>` to the second
-command if npm asks for one) and try it:
+A dry run does not sign in to anything, so it does not prove a channel's credential:
 
 ```bash
-npm login
-cli_pack=git+https://github.com/edudar-dev/cli-pack@v1
-uvx --from "$cli_pack" cli-pack publish-npm --from-release v0.1.0 --dry-run
-uvx --from "$cli_pack" cli-pack publish-npm --from-release v0.1.0
-npm install --global @edudar.dev/rolane && rolane --version
+gh workflow run release.yml --repo edudar-dev/rolane --ref main \
+  -f release_tag=v0.1.0 -f channel=pypi -f dry_run=true
 ```
 
 A publish that stops part way cannot simply be run again, because npm rejects a version
-that already exists. Then trust the release workflow on each of the six packages (npm
-11.10 or newer) and enable the job:
+that already exists.
 
-```bash
-for target in "" -darwin-arm64 -darwin-x64 -linux-arm64 -linux-x64 -win32-x64; do
-  npm trust github "@edudar.dev/rolane$target" --repo edudar-dev/rolane \
-    --file release.yml --allow-publish
-done
-gh variable set PUBLISH_NPM --body true --repo edudar-dev/rolane
-```
+### Setting up a channel
 
-PyPI. Build the wheels, check them and upload them. `twine` asks for an API token; the
-first upload of a new project needs an account-wide one, to be deleted afterwards:
-
-```bash
-cli_pack=git+https://github.com/edudar-dev/cli-pack@v1
-wheels=$(mktemp -d)
-uvx --from "$cli_pack" cli-pack publish-pypi --from-release v0.1.0 --build-only "$wheels"
-uvx twine check "$wheels"/*
-uvx twine upload "$wheels"/*
-uv tool install rolane && rolane --version
-```
-
-Then, in the project's publishing settings on PyPI, add a GitHub trusted publisher (owner
-`edudar-dev`, repository `rolane`, workflow `release.yml`, no environment) and enable the
-job:
+PyPI. The first upload needs no token. In the account's publishing settings on PyPI, add a
+pending trusted publisher: project `rolane`, owner `edudar-dev`, repository `rolane`,
+workflow `release.yml`, no environment. Then enable the channel, publish and try it:
 
 ```bash
 gh variable set PUBLISH_PYPI --body true --repo edudar-dev/rolane
+gh workflow run release.yml --repo edudar-dev/rolane --ref main \
+  -f release_tag=v0.1.0 -f channel=pypi -f dry_run=false
+uv tool install rolane && rolane --version
+```
+
+Homebrew. The channel is enabled: the tap exists, `PUBLISH_HOMEBREW` is `true` and the
+secret `HOMEBREW_TAP_TOKEN` is set. The token must be fine-grained, with write access to
+the contents of the tap only. To replace it:
+
+```bash
+gh secret set HOMEBREW_TAP_TOKEN --repo edudar-dev/rolane
+```
+
+npm. The six packages trust `release.yml` of `edudar-dev/rolane`. A package for a new
+target is first published by hand and then trusted the same way (npm 11.10 or newer):
+
+```bash
+npm trust github "@edudar.dev/rolane-<target>" --repo edudar-dev/rolane \
+  --file release.yml --allow-publish
 ```
 
 ## Website

@@ -1,6 +1,7 @@
 # A v* tag releases the version in Cargo.toml: build the five targets, package them with
 # checksums and installers, create the GitHub release (D14), then publish it to each
-# package channel that is enabled. A workflow_dispatch run does everything but publish.
+# package channel that is enabled. A workflow_dispatch run with no release_tag does
+# everything but publish; with one it publishes that existing release to one channel.
 
 name: Release
 
@@ -8,6 +9,19 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release to publish to a channel (empty only builds)
+        type: string
+      channel:
+        description: Package channel for release_tag
+        type: choice
+        options: [npm, pypi, homebrew]
+        default: pypi
+      dry_run:
+        description: Stage the packages of release_tag without publishing them
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -15,6 +29,8 @@ permissions:
 jobs:
   build:
     name: Build ${{ matrix.target }}
+    # A manual run that names a release publishes its archives instead of building.
+    if: github.event_name != 'workflow_dispatch' || inputs.release_tag == ''
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     # Every target reports the same version.
@@ -140,12 +156,37 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "$GITHUB_REF_NAME" --generate-notes release/*
 
-  # One job per package channel, each off until its repository variable is true
-  # (docs/DISTRIBUTION.md). They are skipped whenever the release is not published.
+  existing-release:
+    name: Check the existing release
+    if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      # The inputs reach the script through the environment, never through a shell.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          CHANNEL: ${{ inputs.channel }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          PUBLISH_HOMEBREW: ${{ vars.PUBLISH_HOMEBREW == 'true' }}
+          PUBLISH_NPM: ${{ vars.PUBLISH_NPM == 'true' }}
+          PUBLISH_PYPI: ${{ vars.PUBLISH_PYPI == 'true' }}
+        run: python3 .github/scripts/validate_release.py
+
+  # One job per package channel (docs/DISTRIBUTION.md). After a tag, each runs only if its
+  # repository variable is true. A manual run takes the one channel it names, once the
+  # release is checked; the same variable must be true unless it is a dry run.
   publish-homebrew:
     name: Publish to Homebrew
-    needs: publish
-    if: vars.PUBLISH_HOMEBREW == 'true'
+    needs: [publish, existing-release]
+    if: >-
+      !cancelled() &&
+      ((needs.publish.result == 'success' && vars.PUBLISH_HOMEBREW == 'true') ||
+      (needs.existing-release.result == 'success' && inputs.channel == 'homebrew'))
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -158,12 +199,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         with:
-          version: ${{ github.ref_name }}
+          version: ${{ inputs.release_tag || github.ref_name }}
+          dry-run: ${{ inputs.dry_run || false }}
 
   publish-npm:
     name: Publish to npm
-    needs: publish
-    if: vars.PUBLISH_NPM == 'true'
+    needs: [publish, existing-release]
+    if: >-
+      !cancelled() &&
+      ((needs.publish.result == 'success' && vars.PUBLISH_NPM == 'true') ||
+      (needs.existing-release.result == 'success' && inputs.channel == 'npm'))
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -184,12 +229,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         with:
-          version: ${{ github.ref_name }}
+          version: ${{ inputs.release_tag || github.ref_name }}
+          dry-run: ${{ inputs.dry_run || false }}
 
   publish-pypi:
     name: Publish to PyPI
-    needs: publish
-    if: vars.PUBLISH_PYPI == 'true'
+    needs: [publish, existing-release]
+    if: >-
+      !cancelled() &&
+      ((needs.publish.result == 'success' && vars.PUBLISH_PYPI == 'true') ||
+      (needs.existing-release.result == 'success' && inputs.channel == 'pypi'))
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
@@ -206,8 +255,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         with:
-          version: ${{ github.ref_name }}
+          version: ${{ inputs.release_tag || github.ref_name }}
           dry-run: "true"
       - uses: pypa/gh-action-pypi-publish@release/v1
+        if: ${{ !inputs.dry_run }}
         with:
           packages-dir: ${{ runner.temp }}/cli-pack-wheels

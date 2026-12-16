@@ -32,3 +32,24 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+
+  packaging:
+    # The release build of one static Linux target, checked against packaging.toml and
+    # installed with a generated install.sh. Nothing is published.
+    name: Packaging
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust toolchain
+        run: rustup toolchain install stable --profile minimal --target x86_64-unknown-linux-musl
+      - name: Install musl compiler
+        run: sudo apt-get update && sudo apt-get install --yes musl-tools
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release --locked --target x86_64-unknown-linux-musl
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Smoke test packaging
+        uses: edudar/cli-pack/actions/smoke-test@v1
+        with:
+          binary: target/x86_64-unknown-linux-musl/release/rolane

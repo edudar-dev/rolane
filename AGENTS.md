@@ -5,11 +5,14 @@ single source: Claude Code reads it through `CLAUDE.md`; other agents read `AGEN
 directly. Don't copy these rules into other files; point to this one.
 
 Background: [README.md](README.md) (what rolane does and how to build it),
-[docs/DESIGN.md](docs/DESIGN.md) (decisions D1-D12 and backlog). Read the relevant
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (current behaviour),
+[docs/DECISIONS.md](docs/DECISIONS.md) (decision ledger) and
+[docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) (releases and website). Read the relevant
 decisions before changing behaviour.
 
 When instructions conflict, the maintainer's instruction in the current task wins, then
-this file, then [docs/DESIGN.md](docs/DESIGN.md), then the patterns in existing code.
+this file, then [docs/DECISIONS.md](docs/DECISIONS.md) and the documents it links, then
+the patterns in existing code.
 
 ## Task modes and scope
 
@@ -22,9 +25,9 @@ this file, then [docs/DESIGN.md](docs/DESIGN.md), then the patterns in existing 
 - **Scope control:** touch only what the task requires. Don't reformat untouched files
   or refactor nearby code; note pre-existing issues in your summary. Ask before adding
   dependencies, changing the command-line surface or output format others may depend on,
-  or changing behaviour not covered by DESIGN.md.
+  or changing behaviour not covered by DECISIONS.md or ARCHITECTURE.md.
 - **Ambiguity:** stop and ask when instructions conflict, scope is unclear, or a change
-  alters user-visible behaviour not settled in DESIGN.md. For minor choices within the
+  alters user-visible behaviour not settled in those documents. For minor choices within the
   design, pick the plain option and state the assumption in your handoff.
 
 ## How to write code
@@ -133,11 +136,22 @@ cargo test
 
 ## Documentation
 
-- Update [docs/DESIGN.md](docs/DESIGN.md) in the same piece of work whenever code
-  changes a decision it describes; log deferred items in its backlog. Update
-  [README.md](README.md) for user-facing changes.
-- Plans go in `docs/plans/<topic>.md`, review fix lists in `docs/reviews/<topic>.md`.
-  Don't create other side documents; fold decisions into DESIGN.md.
+Each fact has one home; link to it instead of restating it.
+
+| Kind of information | Authoritative home |
+|---|---|
+| What rolane does and how to use and build it | [README.md](README.md) |
+| Current behaviour, contracts, modules, failure behaviour | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Settled and superseded choices (`D1`...) | [docs/DECISIONS.md](docs/DECISIONS.md) |
+| Releases, install channels and website | [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) |
+| Plans, scope, acceptance criteria, progress, deferrals | [GitHub issues](https://github.com/edudar-dev/rolane/issues) |
+| Historical review fix lists (non-authoritative) | [docs/reviews/](docs/reviews/) |
+
+- Update the home document in the same piece of work whenever code changes what it
+  describes; add a ledger row for a new decision. Update [README.md](README.md) for
+  user-facing changes.
+- Plans are GitHub issues, not files. Review fix lists go in `docs/reviews/<topic>.md`.
+  Don't create other side documents.
 - **Public repository hygiene:** this repository is public. Never commit secrets, `.pem`
   files, personal email addresses, real app IDs or slugs, checkout paths or other
   machine-specific details in docs, fixtures or commits. Use generic examples such as

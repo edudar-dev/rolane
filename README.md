@@ -39,7 +39,7 @@ Private keys never live in the file. They are stored in the OS keyring under ser
 
 With these default permissions neither bot can push to `main` or merge. Commits stay
 human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
-[docs/DESIGN.md](docs/DESIGN.md).
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Planned v0.1 commands
 

@@ -1,4 +1,4 @@
-<img src="assets/icons/rolane.svg" alt="" width="64" height="64">
+<img src="https://raw.githubusercontent.com/edudar-dev/rolane/main/assets/icons/rolane.svg" alt="" width="64" height="64">
 
 # rolane
 
@@ -86,7 +86,7 @@ Private keys never live in the file. They are stored in the OS keyring under ser
 
 With these default permissions neither bot can push to `main` or merge. Commits stay
 human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+[docs/ARCHITECTURE.md](https://github.com/edudar-dev/rolane/blob/main/docs/ARCHITECTURE.md).
 
 ## Commands
 
@@ -362,4 +362,4 @@ node --test tests/site/worker.test.mjs
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/edudar-dev/rolane/blob/main/LICENSE).

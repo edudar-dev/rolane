@@ -159,3 +159,29 @@ jobs:
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         with:
           version: ${{ github.ref_name }}
+
+  publish-npm:
+    name: Publish to npm
+    needs: publish
+    if: vars.PUBLISH_NPM == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # npm trusted publishing.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      # Trusted publishing needs npm 11.5.1 or newer, which Node 24 ships.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: edudar/cli-pack/actions/publish-npm@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          version: ${{ github.ref_name }}

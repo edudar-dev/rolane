@@ -8,6 +8,9 @@ homepage = "https://rolane.edudar.dev"
 license = "MIT"
 
 # GitHub Releases is the source of truth for every channel (D14).
+[npm]
+package = "@edudar.dev/rolane"
+
 [homebrew]
 tap = "edudar-dev/homebrew-rolane"
 test_help_match = "Usage: rolane"

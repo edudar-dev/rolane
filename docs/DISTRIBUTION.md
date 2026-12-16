@@ -2,9 +2,9 @@
 
 How rolane reaches its users (D14, D15). The release workflow, release archives and
 installer scripts are implemented; see the [README](../README.md#installing) to install.
-The [website](#website) is live at <https://rolane.edudar.dev>. Homebrew publishing is
-built but [not yet enabled](#package-channels), and npm and PyPI are not implemented yet;
-their scope, order and acceptance criteria are in
+The [website](#website) is live at <https://rolane.edudar.dev>. Homebrew and npm
+publishing are built but [not yet enabled](#package-channels), and PyPI is not implemented
+yet; their scope, order and acceptance criteria are in
 [issue 56](https://github.com/edudar-dev/rolane/issues/56) and its sub-issues.
 
 ## Releases and channels
@@ -19,10 +19,10 @@ their scope, order and acceptance criteria are in
 - A release holds one archive per target (`rolane-<version>-<target>`, with `LICENSE` and
   `README.md`), the files above and generated notes.
 - Channels: installer scripts and release archives, plus the
-  [package channels](#package-channels). Planned: npm (`@edudar.dev/rolane`) and PyPI
-  (`rolane`).
+  [package channels](#package-channels). Planned: PyPI (`rolane`).
 - CI builds the `linux-x64` release binary on every pull request and smoke tests it
-  against `packaging.toml`, installing it with a generated `install.sh`.
+  against `packaging.toml`, running it from a staged npm package and installing it with a
+  generated `install.sh`.
 
 | Target | Build |
 |---|---|
@@ -49,6 +49,10 @@ offers these channels.
 | Channel | Publishes | Enabled by | Credential |
 |---|---|---|---|
 | Homebrew | `Formula/rolane.rb` in `edudar-dev/homebrew-rolane`, for macOS and Linux | `PUBLISH_HOMEBREW` | secret `HOMEBREW_TAP_TOKEN` |
+| npm | `@edudar.dev/rolane`, a launcher, and one package per target | `PUBLISH_NPM` | trusted publishing |
+
+The npm launcher starts the binary as `rolane`, so a `gh-<role>` or `rolane-<role>`
+symlink to it does not select a role (D1).
 
 ### First publish
 
@@ -72,6 +76,28 @@ enable the job:
 ```bash
 gh secret set HOMEBREW_TAP_TOKEN --repo edudar-dev/rolane
 gh variable set PUBLISH_HOMEBREW --body true --repo edudar-dev/rolane
+```
+
+npm. Sign in, look at what would be published, publish it (add `--otp <code>` to the second
+command if npm asks for one) and try it:
+
+```bash
+npm login
+uvx --from "$cli_pack" cli-pack publish-npm --from-release v0.1.0 --dry-run
+uvx --from "$cli_pack" cli-pack publish-npm --from-release v0.1.0
+npm install --global @edudar.dev/rolane && rolane --version
+```
+
+A publish that stops part way cannot simply be run again, because npm rejects a version
+that already exists. Then trust the release workflow on each of the six packages (npm
+11.10 or newer) and enable the job:
+
+```bash
+for target in "" -darwin-arm64 -darwin-x64 -linux-arm64 -linux-x64 -win32-x64; do
+  npm trust github "@edudar.dev/rolane$target" --repo edudar-dev/rolane \
+    --file release.yml --allow-publish
+done
+gh variable set PUBLISH_NPM --body true --repo edudar-dev/rolane
 ```
 
 ## Website

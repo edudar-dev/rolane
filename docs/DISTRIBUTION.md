@@ -2,8 +2,8 @@
 
 How rolane reaches its users (D14, D15). The release workflow, release archives and
 installer scripts are implemented; see the [README](../README.md#installing) to install.
-Homebrew, npm and PyPI are not implemented yet, and the website's Worker is not deployed
-yet. Their scope, order and acceptance criteria are in
+The [website](#website) is live at <https://rolane.edudar.dev>. Homebrew, npm and PyPI are
+not implemented yet; their scope, order and acceptance criteria are in
 [issue 56](https://github.com/edudar-dev/rolane/issues/56) and its sub-issues.
 
 ## Releases and channels

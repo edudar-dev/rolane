@@ -1,3 +1,5 @@
+<img src="assets/icons/rolane.svg" alt="" width="64" height="64">
+
 # rolane
 
 `rolane` is a small, forge-agnostic command-line tool that gives coding agents scoped

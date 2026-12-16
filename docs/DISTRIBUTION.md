@@ -2,11 +2,10 @@
 
 How rolane reaches its users (D14, D15). The release workflow, release archives and
 installer scripts are implemented; see the [README](../README.md#installing) to install.
-The [website](#website) is live at <https://rolane.edudar.dev>. Of the
-[package channels](#package-channels), Homebrew and npm carry `0.1.0` and PyPI is not yet
-published; neither the README nor the website offers them yet. Their scope, order and
-acceptance criteria are in [issue 56](https://github.com/edudar-dev/rolane/issues/56) and
-its sub-issues.
+The [website](#website) is live at <https://rolane.edudar.dev>. The
+[package channels](#package-channels), Homebrew, npm and PyPI, carry `0.1.0`, and the
+README gives their commands. Their scope, order and acceptance criteria are in
+[issue 56](https://github.com/edudar-dev/rolane/issues/56) and its sub-issues.
 
 ## Releases and channels
 
@@ -45,8 +44,8 @@ its sub-issues.
 
 After creating the GitHub release, `release.yml` runs one job per package channel, which
 publishes from that release's archives. A channel publishes only when its repository
-variable is `true`. `PUBLISH_HOMEBREW` and `PUBLISH_NPM` are set; `PUBLISH_PYPI` is not.
-npm and Homebrew `0.1.0` were published by hand.
+variable is `true`, and all three are, so the next `v*` tag publishes to every channel.
+`0.1.0` went to Homebrew and npm by hand and to PyPI by a manual run of `release.yml`.
 
 | Channel | Publishes | Enabled by | Credential |
 |---|---|---|---|
@@ -91,16 +90,9 @@ that already exists.
 
 ### Setting up a channel
 
-PyPI. The first upload needs no token. In the account's publishing settings on PyPI, add a
-pending trusted publisher: project `rolane`, owner `edudar-dev`, repository `rolane`,
-workflow `release.yml`, no environment. Then enable the channel, publish and try it:
-
-```bash
-gh variable set PUBLISH_PYPI --body true --repo edudar-dev/rolane
-gh workflow run release.yml --repo edudar-dev/rolane --ref main \
-  -f release_tag=v0.1.0 -f channel=pypi -f dry_run=false
-uv tool install rolane && rolane --version
-```
+PyPI. The project `rolane` trusts `release.yml` of `edudar-dev/rolane`, with no
+environment, so uploads need no token. It was created through a pending trusted publisher,
+which PyPI takes before a project's first upload.
 
 Homebrew. The channel is enabled: the tap exists, `PUBLISH_HOMEBREW` is `true` and the
 secret `HOMEBREW_TAP_TOKEN` is set. The token must be fine-grained, with write access to

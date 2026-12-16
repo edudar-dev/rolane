@@ -152,8 +152,16 @@ test("the page gives the install and quick start commands", async () => {
   }
 });
 
-test("the page offers no channel that is not live", async () => {
-  assert.doesNotMatch(await page(), /\b(brew|npm|npx|pip|pipx) /);
+test("the page gives the command of each package channel", async () => {
+  const html = await page();
+
+  for (const command of [
+    "brew install edudar-dev/rolane/rolane",
+    "npm install --global @edudar.dev/rolane",
+    "uv tool install rolane",
+  ]) {
+    assert.ok(html.includes(`<pre><code>${command}</code></pre>`), command);
+  }
 });
 
 test("the page names every released target", async () => {

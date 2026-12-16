@@ -16,9 +16,33 @@ Website: <https://rolane.edudar.dev>
 
 rolane runs on macOS (Apple silicon and Intel), Linux (`x64` and `arm64`) and Windows
 (`x64`). The Linux binaries are statically linked, so they do not depend on the
-distribution's C library. The commands below install the latest
-[GitHub release](https://github.com/edudar-dev/rolane/releases); if that page lists none
-yet, [build from source](#build-and-test).
+distribution's C library. Every way of installing below delivers the binaries of a
+[GitHub release](https://github.com/edudar-dev/rolane/releases).
+
+### Package managers
+
+Homebrew, on macOS and Linux:
+
+```bash
+brew install edudar-dev/rolane/rolane
+```
+
+The formula comes from rolane's own tap, not from Homebrew's, so Homebrew may ask you to
+confirm that it should trust it.
+
+npm, on every platform above, with Node.js 18 or newer:
+
+```bash
+npm install --global @edudar.dev/rolane
+```
+
+[uv](https://docs.astral.sh/uv/), from PyPI, on every platform above:
+
+```bash
+uv tool install rolane
+```
+
+### Install scripts
 
 macOS and Linux:
 
@@ -47,11 +71,15 @@ Gatekeeper may block the binary; `xattr -d com.apple.quarantine rolane` allows i
 Keychain access is approved per binary, so after an upgrade run `rolane status` and allow
 it again.
 
-The installers do not create the optional `rolane-<role>` and `gh-<role>` symlinks (see
-[Commands](#commands)). On macOS and Linux, create the ones you want next to `rolane`:
+### Role symlinks
+
+Installing does not create the optional `rolane-<role>` and `gh-<role>` symlinks (see
+[Commands](#commands)). On macOS and Linux, create the ones you want next to `rolane`.
+This does not work with an npm install, whose launcher always starts the binary as
+`rolane`, so a symlink to it selects no role.
 
 ```bash
-cd ~/.local/bin
+cd "$(dirname "$(command -v rolane)")"
 ln -s rolane rolane-reviewer   # rolane-reviewer threads 7
 ln -s rolane gh-reviewer       # gh-reviewer pr view 7
 ```

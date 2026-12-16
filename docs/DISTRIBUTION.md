@@ -2,9 +2,9 @@
 
 How rolane reaches its users (D14, D15). The release workflow, release archives and
 installer scripts are implemented; see the [README](../README.md#installing) to install.
-Homebrew, npm, PyPI and the website are not implemented yet. Their scope, order and
-acceptance criteria are in [issue 56](https://github.com/edudar-dev/rolane/issues/56) and
-its sub-issues.
+Homebrew, npm and PyPI are not implemented yet, and the website's Worker is not deployed
+yet. Their scope, order and acceptance criteria are in
+[issue 56](https://github.com/edudar-dev/rolane/issues/56) and its sub-issues.
 
 ## Releases and channels
 
@@ -41,9 +41,32 @@ its sub-issues.
 
 - One zero-dependency ES-module Worker, `rolane-site`, on the custom domain
   `rolane.edudar.dev`, with its source in `site/worker.js`.
-- `/` is a landing page that shows only the channels that are live, in light and dark
-  following the system theme.
-- `/install.sh` and `/install.ps1` proxy the latest release's assets, with a pinned tag
-  as fallback. Other paths return 404.
-- Deployed by hand through the Cloudflare API, so no Cloudflare token is stored in
-  GitHub.
+- `/` and `/index.html` are a landing page in light and dark that follows the system theme.
+  It shows only the channels that are live: add a channel's command once it works, then
+  redeploy. Colours and icons (from `assets/icons/`) are inline, so it requests nothing
+  from another origin.
+- `/install.sh` and `/install.ps1` proxy the latest release's assets, cached for five
+  minutes, and name the served tag in `x-rolane-release`. The tag comes from GitHub's
+  redirect for a latest download, not from the REST API, whose anonymous hourly limit
+  Workers share. When that fails, the release pinned in `PINNED_TAG` is served, and `502`
+  when it cannot be fetched either.
+- Other paths return 404.
+- `node --test tests/site/worker.test.mjs` checks the routes; CI runs it.
+
+### Deploying
+
+Deployment is by hand through the Cloudflare API, so no Cloudflare token is stored in
+GitHub, and the maintainer approves each one. The token needs Zone Read, DNS Edit and
+Workers Scripts Edit. Set `PINNED_TAG` to the latest release before deploying.
+
+1. Look up the account and the ID of zone `edudar.dev`. Before the first deploy,
+   `GET /zones/{zone_id}/dns_records?name=rolane.edudar.dev` must return no record.
+2. `PUT /accounts/{account_id}/workers/scripts/rolane-site` as `multipart/form-data`: a
+   `metadata` part, `{"main_module":"worker.js","compatibility_date":"2026-01-01"}`, and a
+   `worker.js` part of type `application/javascript+module`.
+3. First deploy only: `PUT /accounts/{account_id}/workers/domains` with
+   `{"hostname":"rolane.edudar.dev","service":"rolane-site","zone_id":"{zone_id}"}`.
+   Cloudflare creates the DNS record and certificate.
+4. Check with `curl` that `/`, `/install.sh` and `/install.ps1` answer 200 and an unknown
+   path 404, and that every install command on the page works as written.
+5. First deploy only: set the repository's homepage to `https://rolane.edudar.dev`.

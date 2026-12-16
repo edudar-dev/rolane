@@ -351,6 +351,13 @@ cargo run -- --help
 cargo run -- as reviewer --help
 ```
 
+The website Worker in `site/worker.js` has its own tests, which need Node.js 22.12 or
+newer:
+
+```bash
+node --test tests/site/worker.test.mjs
+```
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

@@ -234,5 +234,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
   - `tests/suite/main.rs` is a single integration test harness hosting module test suites
     and shared test doubles under `tests/suite/support/`, so Cargo compiles one test
     binary instead of one per module.
+  - `tests/site/worker.test.mjs` covers the website Worker's routes with `node --test`
+    ([distribution](DISTRIBUTION.md#website)).
 - Test the behaviour available through each module's public interface. Add a narrow seam
   when needed to exercise a behaviour without a real keyring, network or process.

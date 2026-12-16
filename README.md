@@ -66,6 +66,8 @@ To install by hand, download the archive for your platform and `SHA256SUMS.txt` 
 release, check it with `sha256sum --ignore-missing -c SHA256SUMS.txt` (on macOS,
 `shasum -a 256` with the same options) and put `rolane` on your `PATH`.
 
+### macOS
+
 The macOS binaries are not signed or notarized. If a browser downloaded the archive,
 Gatekeeper may block the binary; `xattr -d com.apple.quarantine rolane` allows it.
 Keychain access is approved per binary, so after an upgrade run `rolane status` and allow
@@ -74,9 +76,9 @@ it again.
 ### Role symlinks
 
 Installing does not create the optional `rolane-<role>` and `gh-<role>` symlinks (see
-[Commands](#commands)). On macOS and Linux, create the ones you want next to `rolane`.
-This does not work with an npm install, whose launcher always starts the binary as
-`rolane`, so a symlink to it selects no role.
+[Commands](#commands)). On macOS and Linux, with `rolane` on your `PATH`, create the ones
+you want next to it. This does not work with an npm install, whose launcher always starts
+the binary as `rolane`, so a symlink to it selects no role.
 
 ```bash
 cd "$(dirname "$(command -v rolane)")"

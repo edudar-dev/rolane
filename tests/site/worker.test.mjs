@@ -20,14 +20,17 @@ afterEach(() => {
   mock.restoreAll();
 });
 
-// Answers each known URL with its response and everything else with 404.
+// Answers each known URL with its response and everything else with 404. Like the real
+// fetch, it follows a redirect unless the request asks for the redirect itself.
 function serveGitHub(answers) {
   const requests = [];
   globalThis.fetch = async (url, init) => {
     requests.push({ url: String(url), init });
     const answer = answers[url];
     if (answer instanceof Error) throw answer;
-    return answer ? answer() : new Response("Not Found", { status: 404 });
+    const response = answer ? answer() : new Response("Not Found", { status: 404 });
+    const location = response.headers.get("location");
+    return location && init?.redirect !== "manual" ? globalThis.fetch(location, init) : response;
   };
   return requests;
 }

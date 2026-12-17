@@ -138,6 +138,24 @@ for (const path of ["/", "/index.html"]) {
   });
 }
 
+test("the introduction links directly to installation and setup", async () => {
+  const html = await page();
+
+  for (const [id, command] of [["install", "install.sh"], ["quick-start", "rolane init"]]) {
+    const link = html.indexOf(`href="#${id}"`);
+    const target = html.indexOf(`id="${id}"`);
+    assert.ok(link >= 0 && link < target, `link to ${id}`);
+    assert.ok(html.slice(target, html.indexOf("</section>", target)).includes(command), command);
+  }
+});
+
+test("the page lists the role presets for v0.1", async () => {
+  const html = await page();
+
+  const presets = html.match(/<h2>v0\.1 presets<\/h2>(.*?)<\/section>/s)?.[1];
+  for (const role of ["reviewer", "implementer"]) assert.ok(presets?.includes(`<h3>${role}</h3>`));
+});
+
 test("the page gives the install and quick start commands", async () => {
   const html = await page();
 
@@ -152,15 +170,20 @@ test("the page gives the install and quick start commands", async () => {
   }
 });
 
-test("the page gives the command of each package channel", async () => {
+test("each installation choice includes its own instructions", async () => {
   const html = await page();
 
-  for (const command of [
-    "brew install edudar-dev/rolane/rolane",
-    "npm install --global @edudar.dev/rolane",
-    "uv tool install rolane",
+  for (const [method, command] of [
+    ["Scripts", "curl -fsSL https://rolane.edudar.dev/install.sh | sh"],
+    ["Homebrew", "brew install edudar-dev/rolane/rolane"],
+    ["npm", "npm install --global @edudar.dev/rolane"],
+    ["uv", "uv tool install rolane"],
+    ["Archive", "sha256sum --ignore-missing -c SHA256SUMS.txt"],
   ]) {
-    assert.ok(html.includes(`<pre><code>${command}</code></pre>`), command);
+    const start = html.indexOf(`>${method}</label>`);
+    assert.ok(start >= 0, method);
+    const instructions = html.slice(start, html.indexOf("</div>", start));
+    assert.ok(instructions.includes(`<pre><code>${command}</code></pre>`), command);
   }
 });
 

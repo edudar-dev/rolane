@@ -114,10 +114,12 @@ npm trust github "@edudar.dev/rolane-<target>" --repo edudar-dev/rolane \
 
 - One zero-dependency ES-module Worker, `rolane-site`, on the custom domain
   `rolane.edudar.dev`, with its source in `site/worker.js`.
-- `/` and `/index.html` are a landing page in light and dark that follows the system theme.
-  It shows only the channels that are live: add a channel's command once it works, then
-  redeploy. Colours and icons (from `assets/icons/`) are inline, so it requests nothing
-  from another origin.
+- `/` and `/index.html` serve the same landing page. The header, introduction and
+  actions are separate from the product artwork in `landscape()`. The OKLCH palette uses
+  the product hue (320°) in both themes. The bot animates briefly unless the
+  visitor prefers reduced motion. The artwork and icons (from `assets/icons/`) are inline.
+- The install picker uses native radio buttons and CSS. The page needs no client script
+  or external resources. Add a channel only when its command works, then redeploy.
 - `/install.sh` and `/install.ps1` proxy the latest release's assets, cached for five
   minutes, and name the served tag in `x-rolane-release`. The tag comes from GitHub's
   redirect for a latest download, not from the REST API, whose anonymous hourly limit

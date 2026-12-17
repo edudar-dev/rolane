@@ -121,7 +121,7 @@ install the <a href="https://cli.github.com/">GitHub CLI</a>.</p>
 <section>
 <h2>Supported targets</h2>
 <ul>
-<li><code>macos-arm64</code> (Apple silicon) and <code>macos-x64</code> (Intel)</li>
+<li><code>macos-arm64</code> and <code>macos-x64</code></li>
 <li><code>linux-x64</code> and <code>linux-arm64</code>, statically linked</li>
 <li><code>windows-x64</code></li>
 </ul>

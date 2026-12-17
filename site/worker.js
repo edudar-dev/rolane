@@ -24,6 +24,13 @@ const ROLANE_ICON = `<svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBo
 <rect x="36" y="39" width="16" height="8" fill="#EFE9F0" />
 </svg>`;
 
+const PLATFORM_STYLES = `
+#platforms { grid-template-columns: 1fr 1.9fr; }
+#platforms h2 { font-size: 1.55rem; }
+#platforms h3 { margin-top: 0; float: left; margin-right: .6rem; }
+#platforms p, #platforms li, #platforms h3 { font-size: .93rem; }
+`;
+
 const guide = roleGuide();
 const PAGE = edition({
   name: "rolane",
@@ -32,7 +39,7 @@ const PAGE = edition({
   tagline: "Role identities for coding agents",
   description: "A CLI that gives coding agents a separate identity and scoped permissions for each role.",
   mascot: guide.mascot,
-  styles: guide.styles,
+  styles: guide.styles + PLATFORM_STYLES,
   links: `
 <a href="https://github.com/edudar-dev/rolane#readme">Docs</a>
 <a href="https://github.com/edudar-dev/rolane/releases">Releases</a>

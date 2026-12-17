@@ -138,30 +138,10 @@ pre code { font-size: inherit; user-select: all; }
 .row > section { min-width: 0; padding-right: var(--gutter); }
 .row > section:only-of-type { grid-column: 1 / -1; padding-right: 0; }
 .row > section + section { border-left: 1px solid var(--border); padding-right: 0; padding-left: var(--gutter); }
-.how > p:first-of-type { font-size: 1.05rem; text-wrap: pretty; max-width: 37em; }
-.flow {
-  display: grid; grid-template-columns: 1fr 12% 1fr 12% 1fr; text-align: center; align-items: start;
-  margin: 1.45rem 0;
-}
-.flow div { display: grid; justify-items: center; }
-.flow svg { width: 4.25rem; height: 4.25rem; overflow: visible; }
-.flow strong { font: 600 1.02rem/1.45 var(--mono); margin: .5rem 0 .15rem; }
-.flow small { color: var(--muted); font-size: .86rem; line-height: 1.35; text-wrap: balance; }
-.flow i { border-top: 2px dashed var(--brand); align-self: start; margin: 2.2rem .2rem 0; position: relative; }
-.flow i:after {
-  content: ""; width: .52rem; height: .52rem; position: absolute; right: 0; top: -.38rem;
-  border-right: 2px solid var(--link); border-top: 2px solid var(--link); transform: rotate(45deg);
-}
-.caption {
-  display: block; color: var(--muted); font: 600 .73rem/1.4 var(--mono); letter-spacing: .09em;
-  text-transform: uppercase;
-}
-.how pre { margin-top: .4rem; margin-bottom: 0; }
-.how pre span { color: var(--link); font-weight: 650; }
-.methods, .choices { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.methods { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
 input[type=radio] { position: absolute; opacity: 0; pointer-events: none; }
 label { cursor: pointer; }
-.methods label, .choices label { font-size: .92rem; font-weight: 590; padding: .36rem .72rem; border-radius: .28rem; }
+.methods label { font-size: .92rem; font-weight: 590; padding: .36rem .72rem; border-radius: .28rem; }
 label:hover { background: var(--code); }
 input:checked + label { color: var(--surface); background: var(--link); }
 input:focus-visible + label, a:focus-visible, summary:focus-visible {
@@ -172,14 +152,6 @@ input:focus-visible + label, a:focus-visible, summary:focus-visible {
 details { margin: 1rem 0; }
 summary { cursor: pointer; color: var(--link); font-size: .94rem; font-weight: 550; }
 summary + p { margin-top: .8rem; }
-.choices { gap: .45rem; margin-bottom: 1rem; }
-.choices label {
-  font-size: .91rem; letter-spacing: -.01em; padding: .26rem .12rem; border-radius: 0;
-  border-bottom: 2px solid transparent;
-}
-.choices label + input + label { margin-left: .6rem; }
-.choices input:checked + label { color: var(--link); background: transparent; border-color: currentColor; }
-.choices label:hover { color: var(--link); background: none; }
 @media screen {
   .methods input:not(:checked) + label + div { display: none; }
 }
@@ -188,7 +160,6 @@ li { margin-bottom: .4rem; }
 footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
 @media (max-width: 69rem) {
   .row { grid-template-columns: 1fr 1fr; }
-  .flow small { font-size: .78rem; }
   .methods label { padding: .4rem .53rem; }
 }
 @media (max-width: 57rem) {
@@ -199,7 +170,6 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
   .row > section + section { border-left: none; border-top: 1px solid var(--border); padding: 1.55rem 0; }
   .index { gap: 1rem; font-size: .71rem; }
   .index span { display: none; }
-  .flow small { font-size: .88rem; }
 }
 @media (max-width: 39rem) {
   header { gap: .5rem; padding: .9rem 0; }
@@ -210,34 +180,14 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
   .index { font-size: .67rem; gap: .55rem; letter-spacing: .02em; justify-content: space-between; }
   .index a { flex: 1 1 min-content; max-width: max-content; }
   .index b { display: none; }
-  .flow { grid-template-columns: 1fr 5% 1fr 5% 1fr; margin: 1.15rem 0; }
-  .flow i { margin: 1.65rem 0 0; }
-  .flow svg { width: 3.25rem; height: 3.25rem; }
-  .flow small { font-size: .8rem; }
-  .flow strong { font-size: .9rem; }
-  .flow i:after { width: .36rem; height: .36rem; top: -.29rem; }
   .methods { column-gap: .1rem; }
   .methods label { font-size: .81rem; padding: .42rem .3rem; }
   pre { font-size: .8rem; padding: .75rem .55rem; }
-  .how > p:first-of-type { font-size: 1rem; }
-  .choices label { font-size: .86rem; }
-  .choices { gap: .16rem; }
-  .caption { font-size: .69rem; }
 }
 @media (max-width: 24rem) {
   nav { gap: .6rem; font-size: .78rem; }
   header .icon { width: 1.75rem; height: 1.75rem; }
   h1 { font-size: 1.93rem; }
-  .flow strong { font-size: .82rem; }
-  .flow small { font-size: .75rem; }
-  .choices label { font-size: .82rem; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .eyes { transform-origin: center; transform-box: fill-box; animation: blink 3.2s; }
-  @keyframes blink {
-    45%, 52% { transform: scaleY(1); }
-    48% { transform: scaleY(.15); }
-  }
 }
 @media (forced-colors: active) {
   input:checked + label { text-decoration: underline; }

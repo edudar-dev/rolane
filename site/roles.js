@@ -6,7 +6,8 @@ const PRESETS = [
     mark: "M-8 43h3v3h3v3h3v-3h3v-3h3v-3h3v-3h3v-3h3v-3h4v3h3v4h-3v3h-3v3h-3v3h-3v3h-3v3H5v3H2v3h-5v-3h-3v-3h-3v-3h-3v-4h4Z",
     summary: "Submits reviews, leaves inline comments and tracks verified threads.",
     writes: ["Pull requests"], reads: ["Contents", "Issues"],
-    example: "List review threads on PR #14", command: "threads 14",
+    example: "Approve PR #14",
+    command: "submit-review 14 --head 4f2c9ab --event APPROVE &lt; review.json",
   },
   {
     bubbleMark: "M-3-21h4v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-4v-3h2v-2h2v-3h-2v-2h-2z",
@@ -14,7 +15,7 @@ const PRESETS = [
     mark: "M-3 33H0v-3h4v3h3v3h3v3h3v3h3v5h-3v3h-3v3H7v3H4v3H0v-3h-3v-4h3v-3h3v-3h3v-3H3v-3H0v-3h-3Z",
     summary: "Opens pull requests, posts comments and replies in review threads.",
     writes: ["Pull requests", "Issues"], reads: ["Contents", "Checks"],
-    example: "View PR #14 with the GitHub CLI", command: "gh pr view 14",
+    example: "Open a pull request with the GitHub CLI", command: "gh pr create --fill",
   },
 ];
 

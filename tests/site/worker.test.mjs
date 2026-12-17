@@ -172,8 +172,8 @@ test("the role model and versioned presets are reachable from the index", async 
 });
 
 for (const [role, example, issues] of [
-  ["reviewer", "threads 14", "Read"],
-  ["implementer", "gh pr view 14", "Read and write"],
+  ["reviewer", "submit-review 14 --head 4f2c9ab --event APPROVE &lt; review.json", "Read"],
+  ["implementer", "gh pr create --fill", "Read and write"],
 ]) {
   test(`the ${role} option connects its example, permissions, badge and setup`, async () => {
     const html = await page();

@@ -112,12 +112,10 @@ npm trust github "@edudar.dev/rolane-<target>" --repo edudar-dev/rolane \
 
 ## Website
 
-- One zero-dependency ES-module Worker, `rolane-site`, on the custom domain
-  `rolane.edudar.dev`, with its source in `site/worker.js`.
-- `/` and `/index.html` serve the same landing page. The header, introduction and
-  actions are separate from the product artwork in `landscape()`. The OKLCH palette uses
-  the product hue (320°) in both themes. The bot animates briefly unless the
-  visitor prefers reduced motion. The artwork and icons (from `assets/icons/`) are inline.
+- One zero-dependency Worker, `rolane-site`, serves `rolane.edudar.dev`. Its entry point
+  is `site/worker.js`. The Worker renders the page once when its modules load.
+- `/` and `/index.html` serve the same landing page. The header and footer use inline
+  SVG circuits from `site/circuits.js`. Reduced motion keeps the artwork still.
 - The install picker uses native radio buttons and CSS. The page needs no client script
   or external resources. Add a channel only when its command works, then redeploy.
 - `/install.sh` and `/install.ps1` proxy the latest release's assets, cached for five
@@ -136,9 +134,12 @@ Workers Scripts Edit. Set `PINNED_TAG` to the latest release before deploying.
 
 1. Look up the account and the ID of zone `edudar.dev`. Before the first deploy,
    `GET /zones/{zone_id}/dns_records?name=rolane.edudar.dev` must return no record.
-2. `PUT /accounts/{account_id}/workers/scripts/rolane-site` as `multipart/form-data`: a
-   `metadata` part, `{"main_module":"worker.js","compatibility_date":"2026-01-01"}`, and a
-   `worker.js` part of type `application/javascript+module`.
+2. `PUT /accounts/{account_id}/workers/scripts/rolane-site` as `multipart/form-data`.
+   Use `{"main_module":"worker.js","compatibility_date":"2026-01-01"}` for the
+   [metadata part](https://developers.cloudflare.com/workers/configuration/multipart-upload-metadata/).
+   Upload both modules from `site/` in that request. Give each part its filename
+   (`worker.js`, `circuits.js`) and type
+   `application/javascript+module`.
 3. First deploy only: `PUT /accounts/{account_id}/workers/domains` with
    `{"hostname":"rolane.edudar.dev","service":"rolane-site","zone_id":"{zone_id}"}`.
    Cloudflare creates the DNS record and certificate.

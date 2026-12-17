@@ -1,5 +1,7 @@
 // The rolane.edudar.dev Worker (D15). Deployed by hand: see docs/DISTRIBUTION.md.
 
+import { circuits } from "./circuits.js";
+
 const RELEASES = "https://github.com/edudar-dev/rolane/releases";
 // Served when the latest release cannot be fetched, so it has to be a published one.
 const PINNED_TAG = "v0.1.0";
@@ -34,84 +36,6 @@ function iconSvg(shapes) {
   return `<svg class="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">${shapes}</svg>`;
 }
 
-// Sprite coordinates are in whole pixels on the landscape's 480 × 180 grid.
-function robot() {
-  return `<g fill="var(--tile)" color="var(--brand)">
-    <path d="M-3 1h6v6h-2v4h10v1h3v2h2v5h2v2h1v7h-3v3h-2v2h-3v2h3v2h2v7h-2v2h-4v-2h-1v3h2v4h-2v1h-7v-5h-4v5h-7v-1h-2v-4h2v-3h-1v2h-4v-2h-2v-7h2v-2h3v-2h-3v-2h-2v-3h-3v-7h1v-2h2v-5h2v-2h3v-1h10v-4h-2z"/>
-    <path fill="color-mix(in oklch, currentColor 60%, var(--tile))" d="M-17 21h34v5h-34zM-12 14h24v2h2v13h-2v2h-24v-2h-2v-13h2zM-9 35h18v10h-18zM-14 38h3v5h-3zM11 38h3v5h-3zM-1 3h2v2h-2zM-11 48h7v2h-7zM4 48h7v2h-7z"/>
-    <path fill="currentColor" d="M-12 14h22v2h2v12h-2v1h-22v-2h-2v-11h2zM-9 35h15v8h-15zM-14 38h3v2h-3zM11 38h2v2h-2z"/>
-    <path fill="var(--mark)" d="M-11 13h21v1h-21zM-13 16h2v-2h5v2h-5v3h-2zM-9 35h12v1h-12zM-11 48h4v1h-4zM4 48h4v1h-4z"/>
-    <path d="M-11 18h18v1h2v8h-2v1h-18v-1h-1v-8h1zM-5 38h9v4h-9z"/>
-    <path class="eyes" fill="var(--mark)" d="M-8 21h3v5h-3zM2 21h3v5h-3z"/>
-    <path fill="var(--mark)" d="M-4 39h3v2h-3zM1 39h1v2h-1z"/>
-    <g class="bubble">
-      <path stroke="var(--tile-rim, none)" d="M-9-26h18v2h2v2h2v13h-2v2h-2v2h-5v2h-2v2h-4v-4h-7v-2h-2v-2h-2v-13h2v-2h2z"/>
-      <path fill="currentColor" opacity=".22" d="M-9-26h2v21h-2z"/>
-      <path fill="currentColor" d="M-9-21h2v5h-2zM-9-13h2v5h-2z"/>
-      <path fill="var(--mark)" d="M-5-20h3v3h-3zM0-20h7v3h-7zM-5-13h3v3h-3zM0-13h7v3h-7z"/>
-    </g>
-  </g>`;
-}
-
-function pines(color, positions) {
-  return `<g fill="${color}">${positions.map(([x, y, size]) =>
-    `<use href="#pine" transform="translate(${x} ${y}) scale(${size})"/>`).join("")}</g>`;
-}
-
-/** Decorative artwork, independent of the page's text and navigation. */
-function landscape() {
-  return `<svg class="scene" viewBox="0 0 480 180" shape-rendering="crispEdges" aria-hidden="true">
-    <defs>
-      <path id="pine" d="M0 0h1v5h1v3h2v2h-2v2h2v2h2v2h-3v2h2v2h2v2h2v2h-7v6h-3v-6h-7v-2h2v-2h2v-2h2v-2h-3v-2h2v-2h2v-2h-2v-2h2v-3h1z"/>
-      <path id="cloud" d="M0 0h6v-2h8v-3h4v-4h4v-2h9v2h5v4h5v-2h7v2h4v3h9v2h7v2h-68zM-9 5h13v1h-13zM9 5h22v2h-22zM53 6h9v1h-9z"/>
-      <g id="bloom">
-        <path fill="var(--tile)" d="M0 0v-6h2v3h2v-2h2v3h-2v2zM-4 0v-3h-3v-2h4v2h1v3z"/>
-        <path fill="var(--brand)" d="M-1-9h4v3h-4zM6-5h3v2h-3zM-7-7h2v2h-2z"/>
-        <path fill="var(--mark)" d="M0-10h2v2h-2zM-5-6h1v2h-1z"/>
-      </g>
-      <path id="star" d="M0-4h1v3h1v1h2v1h-2v1h-1v3h-1v-3h-1v-1h-2v-1h2v-1h1z"/>
-    </defs>
-    <g fill="var(--cloud)">
-      <use href="#cloud" transform="translate(246 37) scale(.61)"/>
-      <use href="#cloud" transform="translate(380 24) scale(1.6)"/>
-      <use href="#cloud" x="241" y="74"/><use href="#cloud" x="438" y="71"/>
-      <use href="#cloud" x="-48" y="103"/>
-    </g>
-    <g fill="oklch(99% 0.005 var(--hue))">
-      <path d="M257 88h5v-4h6v-2h18v2h6v4h5v4h4v7h2v17h-2v7h-4v4h-5v4h-6v2h-18v-2h-6v-4h-5v-4h-4v-7h-2v-17h2v-7h4z"/>
-      <use href="#star" x="300" y="32"/><use href="#star" x="361" y="74"/>
-      <use href="#star" x="419" y="55"/><use href="#star" x="248" y="91"/>
-      <path d="M264 23h2v2h-2zM335 19h2v2h-2zM368 38h2v2h-2zM400 91h2v2h-2z"/>
-    </g>
-    <path fill="var(--haze)" d="M239 106h7v-2h16v2h7v2h-30zM288 99h29v2h-29zM274 116h41v2h-41z"/>
-    <path fill="var(--far)" d="M-800 142H96v5h58v-4h21v-3h9v-4h12v-5h8v-4h8v-5h6v-3h7v4h4v3h6v4h10v3h8v-5h6v-3h6v-4h4v3h5v4h8v3h19v-8h78v-8h14v-6h9v-4h6v-5h4v-4h7v5h6v4h8v5h12v-8h9v-4h9v-6h7v-7h8v-4H1200v99H-800z"/>
-    <path fill="var(--ridge)" d="M-800 132H1v4h10v4h11v5h9v3h13v5h25v4h43v-2h19v-3h15v-3h20v2h12v3h21v-3h8v-4h9v-3h8v-3h10v-3h10v4h9v4h11v4h24v-6h8v-6h12v-7h16v-4h88v-7h11v-4h8v-4h10v-4h9v-5h7v-4H1200v81H-800z"/>
-    ${pines("var(--ridge)", [[-75,71,3],[-53,98,1.5],[-43,86,2], [17,127,.8],[29,137,.6],[213,135,.6],[224,127,.8],[232,132,.6],
-      [417,101,1],[427,89,1.4],[436,99,.8],[457,69,1.5],[466,80,1],[514,57,2],[539,31,3],[562,46,2]])}
-    <path fill="var(--woods)" d="M-800 144H15v5h12v4h8v4h11v4h21v4h36v4h30v4h39v-3h25v-4h13v-4h23v-3h13v-4h11v-4h17v-9h133v-9h22v-6h19v-8h10v-6H1200v67H-800z"/>
-    ${pines("var(--woods)", [[-102,35,4.7],[-68,102,2],[-44,66,3.5],[-20,78,3],[2,89,2.5],[15,127,1.2],[27,142,.7],[37,140,.9],
-      [49,142,1],[69,154,.6],[84,150,.8],[193,158,.6],[230,143,.9],[244,135,1],
-      [257,111,1.7],[270,127,1],[424,97,1.8],[444,64,2.8],[463,77,1.8],[486,36,3.4],
-      [510,68,2],[527,56,2.6],[560,14,4.5]])}
-    <path fill="var(--tile)" d="M-800 157H13v5h11v5h17v5h21v3h25v3h24v2H-800zM237 180v-5h8v-6h11v-5h12v-9h-5v-12h6v-5h17v-4h21v-2h92v3h17v4h22v-5h13v-5H1200v51z"/>
-    ${pines("var(--tile)", [[-88,79,3.6],[-57,57,4.2],[-30,121,2],[-13,97,3],[12,125,1.6],
-      [23,148,1],[456,93,2],[480,53,3.5],[501,79,2.3],[533,68,3],[570,53,4]])}
-    <path fill="oklch(41% 0.066 var(--hue))" d="M263 143h6v-5h17v-4h21v-2h92v3h17v4h22v5h-42v-3h-15v4h-48v-3h-19v4h-17v4h-11v9h-6v-6h-7v-3h-10zM269 157h5v6h-5zM304 152h12v4h-12zM296 156h5v8h-5zM356 150h21v3h-21z"/>
-    <path fill="var(--brand)" d="M263 143h6v-5h17v-4h21v-2h92v3h17v4h-26v-3h-71v2h-23v4h-17v3h-16zM272 147h6v3h-6zM292 145h5v2h-5z"/>
-    <path fill="var(--mark)" d="M269 138h17v-4h21v-2h47v2h-45v2h-17v4h-23zM263 143h9v2h-9z"/>
-    <path fill="oklch(33% 0.05 var(--hue))" d="M309 132h42v2h-42zM375 132h16v2h-16zM337 159h6v3h-6zM326 163h6v9h-3v-5h-3zM396 147h9v3h-9zM409 147h8v6h-4v6h-4zM269 172h9v3h-9zM366 167h21v2h-21z"/>
-    <use href="#bloom" x="299" y="135"/><use href="#bloom" x="410" y="137"/>
-    <use href="#bloom" transform="translate(281 139) scale(.65)"/>
-    <use href="#bloom" transform="translate(424 140) scale(.7)"/>
-    <g transform="translate(330 72) scale(1.15)">${robot()}</g>
-    <g fill="var(--tile)" stroke="var(--tile-rim, none)">
-      <path d="M381 57h4v4h-4zM382 61h2v67h5v4h-12v-4h5zM369 85h28v2h-28z"/>
-      <path d="M359 72h4v-2h4v-2h4v-2h3v5h21v-4h12v3h-3v3h-2v2h2v3h3v3h-12v-5h-21v5h-3v-2h-4v-2h-4v-2h-4z"/>
-      <path fill="var(--brand)" d="M379 70h8v8h-8zM397 69h6v2h-2v2h-4z"/>
-    </g>
-  </svg>`;
-}
-
 const PAGE = `<!doctype html>
 <html lang="en">
 <head>
@@ -134,12 +58,6 @@ const PAGE = `<!doctype html>
   --text: oklch(22% 0.020 var(--hue));
   --muted: oklch(48% 0.020 var(--hue));
   --link: oklch(45% 0.115 var(--hue));
-  --sky: linear-gradient(var(--code), var(--page) 42%, var(--haze) 75%);
-  --cloud: var(--surface);
-  --haze: oklch(88% 0.05 var(--hue));
-  --far: oklch(81% 0.06 var(--hue));
-  --ridge: oklch(69% 0.075 var(--hue));
-  --woods: oklch(48% 0.07 var(--hue));
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -150,12 +68,6 @@ const PAGE = `<!doctype html>
     --text: oklch(93% 0.010 var(--hue));
     --muted: oklch(68% 0.018 var(--hue));
     --link: oklch(76% 0.095 var(--hue));
-    --sky: linear-gradient(var(--page), var(--tile) 45%, var(--haze) 86%);
-    --cloud: oklch(33% 0.045 var(--hue));
-    --haze: oklch(59% 0.09 var(--hue));
-    --far: oklch(46% 0.08 var(--hue));
-    --ridge: oklch(38% 0.06 var(--hue));
-    --woods: oklch(30% 0.05 var(--hue));
     --tile-rim: oklch(100% 0 0 / 0.14);
   }
 }
@@ -170,15 +82,11 @@ h1 { margin: 0; font-size: 1.65rem; letter-spacing: -0.026em; }
 nav { margin-left: auto; gap: clamp(1rem, 3vw, 2.25rem); font-size: 0.95rem; font-weight: 550; }
 nav a, .button { color: inherit; text-decoration: none; }
 nav a:hover { color: var(--link); }
-.hero { position: relative; isolation: isolate; overflow: hidden; background: var(--sky); }
-.scene { position: absolute; z-index: -1; left: 50%; bottom: 0; transform: translateX(-50%);
-  width: clamp(66rem, 100%, 94rem); overflow: visible; }
-.intro { min-height: clamp(26rem, 37.5vw, 35.25rem); padding: 3.7rem 0 7.8rem;
-  display: flex; flex-direction: column; justify-content: center; }
+.intro { padding-block: 2.5rem; }
 .intro h2 { margin: 0; font-size: clamp(2.55rem, 4.8vw, 4.35rem); font-weight: 730;
   letter-spacing: -0.02em; word-spacing: 0.035em; line-height: 1.06; }
 .intro h2 span { color: var(--link); }
-.intro p { margin: 1.3rem 0 1.8rem; max-width: min(47%, 28em); line-height: 1.55;
+.intro p { margin: 1.3rem 0 1.8rem; max-width: 35em; line-height: 1.55;
   font-size: clamp(1rem, 1.35vw, 1.2rem); }
 .actions { gap: 0.85rem; flex-wrap: wrap; }
 .button { gap: 0.6rem; justify-content: center; padding: 0.7rem 1.1rem; font-weight: 600;
@@ -186,12 +94,6 @@ nav a:hover { color: var(--link); }
 .button:hover { box-shadow: 0 3px 0 var(--border); }
 .primary { background: var(--link); color: var(--surface); border-color: transparent; }
 nav .button { padding: 0.4rem 0.85rem; gap: 0.45rem; }
-@media (prefers-reduced-motion: no-preference) {
-  .bubble { animation: float 2s ease-in-out 2 alternate; }
-  .eyes { transform-origin: center; transform-box: fill-box; animation: blink 4s; }
-  @keyframes float { to { transform: translateY(-3px); } }
-  @keyframes blink { 45%, 50% { transform: scaleY(1); } 47% { transform: scaleY(.2); } }
-}
 h2 { margin: 0 0 1.25rem; font-size: 1.85rem; letter-spacing: -0.02em; }
 h3 { margin: 1rem 0 0.35rem; font-size: 1rem; }
 section { max-width: 52rem; padding: 2.5rem 0; margin: auto; border-top: 1px solid var(--border); }
@@ -230,10 +132,9 @@ ul { margin: 0; padding-left: 1.2rem; }
 .limit svg { vertical-align: -0.15em; margin-right: 0.35rem; }
 footer { padding-block: 2rem; text-align: center; color: var(--muted); font-size: 0.85rem; }
 @media (max-width: 52rem) {
-  .intro { padding: 2.5rem 0 min(73vw, 30rem); align-items: center; text-align: center; }
+  .intro { padding: 2.5rem 0; align-items: center; text-align: center; }
   .intro h2 { font-size: clamp(1.8rem, 9.3vw, 3.5rem); }
   .intro p { max-width: 29em; margin: 1rem 0 1.4rem; }
-  .scene { width: min(205%, 84rem); left: max(8%, 50% - 17rem); }
   .actions { justify-content: center; }
   .roles { grid-template-columns: 1fr; max-width: 30rem; padding: 1.5rem 0; gap: 1rem; }
   .role { padding: 1rem; gap: 0.85rem; }
@@ -251,10 +152,13 @@ footer { padding-block: 2rem; text-align: center; color: var(--muted); font-size
   .methods label { padding: 0.45rem 0.3rem; font-size: 0.85rem; }
   pre { padding: 0.7rem 0.6rem; font-size: 0.77rem; }
 }
+${circuits.styles}
 </style>
 </head>
-<body>
+<body class="frame">
+<main>
 <header class="wrap">
+${circuits.header}
 ${iconSvg(ROLANE_ICON)}
 <h1>rolane</h1>
 <nav>
@@ -266,9 +170,6 @@ ${iconSvg(ROLANE_ICON)}
 </svg>GitHub</a>
 </nav>
 </header>
-<main>
-<div class="hero">
-${landscape()}
 <div class="intro wrap">
 <h2>Role identities<br>for <span>coding agents.</span></h2>
 <p>Give each role its own bot account with only the permissions it needs. The rolane CLI
@@ -278,7 +179,6 @@ uses GitHub Apps in v0.1 so agents can work without your personal credentials.</
 <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
 <path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/></svg>Install rolane</a>
 <a class="button" href="#quick-start">Quick start <span aria-hidden="true">→</span></a>
-</div>
 </div>
 </div>
 <div class="wrap">
@@ -388,7 +288,7 @@ that need a key fail there.</p>
 
 </div>
 </main>
-<footer>MIT license. <a href="https://github.com/edudar-dev/rolane">edudar-dev/rolane</a></footer>
+<footer class="wrap">${circuits.footer}MIT license. <a href="https://github.com/edudar-dev/rolane">edudar-dev/rolane</a></footer>
 </body>
 </html>
 `;

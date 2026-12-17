@@ -156,6 +156,15 @@ test("the page lists the role presets for v0.1", async () => {
   for (const role of ["reviewer", "implementer"]) assert.ok(presets?.includes(`<h3>${role}</h3>`));
 });
 
+test("circuit pulses reference unique paths", async () => {
+  const html = await page();
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  const uses = [...html.matchAll(/<use [^>]*href="#([^"]+)"/g)];
+  assert.ok(uses.some(([, id]) => id.startsWith("wire-")));
+  for (const [, id] of uses) assert.ok(ids.includes(id), id);
+});
+
 test("the page gives the install and quick start commands", async () => {
   const html = await page();
 

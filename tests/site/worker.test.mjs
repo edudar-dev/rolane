@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
 import { edition } from "../../site/edition.js";
-import { roleGuide } from "../../site/roles.js";
 import worker from "../../site/worker.js";
 
 const SITE = "https://rolane.example";
@@ -151,12 +150,36 @@ test("the introduction links directly to installation and setup", async () => {
   }
 });
 
-test("the page lists the role presets for v0.1", async () => {
+test("the role model and versioned presets are reachable from the index", async () => {
   const html = await page();
-
-  const presets = html.match(/<h2>v0\.1 presets<\/h2>(.*?)<\/section>/s)?.[1];
-  for (const role of ["reviewer", "implementer"]) assert.ok(presets?.includes(`<h3>${role}</h3>`));
+  for (const id of ["how", "presets", "platforms"]) {
+    assert.ok(html.includes(`href="#${id}"`), id);
+    assert.ok(html.includes(`id="${id}"`), id);
+  }
+  assert.ok(html.includes("rolane as &lt;role&gt; &lt;command&gt;"));
+  assert.ok(html.includes('aria-label="v0.1 role presets"'));
+  assert.ok(html.includes("push to <code>main</code> or merge pull requests"));
 });
+
+for (const [role, example, issues] of [
+  ["reviewer", "threads 14", "Read"],
+  ["implementer", "gh pr view 14", "Read and write"],
+]) {
+  test(`the ${role} option connects its example, permissions, badge and setup`, async () => {
+    const html = await page();
+    assert.ok(html.includes(`<label for="role-${role}">${role}</label>`));
+    const selection = `data-role="${role}"`;
+    const permissions = html.split(`<article ${selection}`)[1]?.split("</article>")[0];
+    assert.ok(permissions?.includes(`<dt>Issues</dt><dd>${issues}</dd>`));
+    assert.ok(permissions.includes("<dt>Pull requests</dt><dd>Read and write</dd>"));
+    assert.ok(permissions.includes("<dt>Contents</dt><dd>Read</dd>"));
+    if (role === "implementer") assert.ok(permissions.includes("<dt>Checks</dt><dd>Read</dd>"));
+    else assert.ok(!permissions.includes("<dt>Checks</dt>"));
+    assert.ok(permissions.includes("<svg"));
+    assert.ok(html.includes(`<pre ${selection}><code>rolane as <span>${role}</span> ${example}</code>`));
+    assert.ok(html.includes(`<pre ${selection}><code>rolane init ${role}</code>`));
+  });
+}
 
 test("circuit pulses reference unique paths", async () => {
   const html = await page();
@@ -180,27 +203,6 @@ test("an app can use the same edition without CLI content or role artwork", () =
   assert.match(html, /--hue:\s*245;/);
   assert.doesNotMatch(html, /rolane|reviewer|implementer|undefined|<script/);
 });
-
-for (const [role, example, issues] of [
-  ["reviewer", "threads 14", "Read"],
-  ["implementer", "gh pr view 14", "Read and write"],
-]) {
-  test(`the ${role} option connects its example, permissions, badge and setup`, () => {
-    const { overview, setup } = roleGuide();
-    const html = overview + setup;
-    assert.ok(html.includes(`<label for="role-${role}">${role}</label>`));
-    const selection = `data-role="${role}"`;
-    const permissions = html.split(`<article ${selection}`)[1]?.split("</article>")[0];
-    assert.ok(permissions?.includes(`<dt>Issues</dt><dd>${issues}</dd>`));
-    assert.ok(permissions.includes("<dt>Pull requests</dt><dd>Read and write</dd>"));
-    assert.ok(permissions.includes("<dt>Contents</dt><dd>Read</dd>"));
-    if (role === "implementer") assert.ok(permissions.includes("<dt>Checks</dt><dd>Read</dd>"));
-    else assert.ok(!permissions.includes("<dt>Checks</dt>"));
-    assert.ok(permissions.includes("<svg"));
-    assert.ok(html.includes(`<pre ${selection}><code>rolane as <span>${role}</span> ${example}</code>`));
-    assert.ok(html.includes(`<pre ${selection}><code>rolane init ${role}</code>`));
-  });
-}
 
 test("the page gives the install and quick start commands", async () => {
   const html = await page();
@@ -250,15 +252,10 @@ test("the page loads nothing from another origin", async () => {
   }
 });
 
-for (const name of ["rolane", "rolane-implementer", "rolane-reviewer"]) {
-  test(`the page draws the ${name} icon from assets/icons`, async () => {
-    const svg = readFileSync(new URL(`../../assets/icons/${name}.svg`, import.meta.url), "utf8");
-    const shapes = svg.match(/<(rect|path)\b[^>]*\/>/g);
-    const html = await page();
-
-    assert.ok(shapes.length > 0);
-    for (const shape of shapes) {
-      assert.ok(html.includes(shape), shape);
-    }
-  });
-}
+test("the masthead draws the rolane mark from assets/icons", async () => {
+  const svg = readFileSync(new URL("../../assets/icons/rolane.svg", import.meta.url), "utf8");
+  const shapes = svg.match(/<(rect|path)\b[^>]*\/>/g);
+  const html = await page();
+  assert.ok(shapes.length > 0);
+  for (const shape of shapes) assert.ok(html.includes(shape), shape);
+});

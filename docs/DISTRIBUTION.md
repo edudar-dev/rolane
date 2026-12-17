@@ -114,10 +114,10 @@ npm trust github "@edudar.dev/rolane-<target>" --repo edudar-dev/rolane \
 
 - One zero-dependency Worker, `rolane-site`, serves `rolane.edudar.dev`. Its entry point
   is `site/worker.js`. The Worker renders the page once when its modules load.
-- `/` and `/index.html` serve the same landing page. The header and footer use inline
-  SVG circuits from `site/circuits.js`. Reduced motion keeps the artwork still.
-- The install picker uses native radio buttons and CSS. The page needs no client script
-  or external resources. Add a channel only when its command works, then redeploy.
+- `/` and `/index.html` serve the same page. Selecting a v0.1 preset changes the example,
+  badge, permissions and setup command together. Both the role and install pickers use
+  native radio buttons and CSS. The page needs no client script or external resources.
+  Reduced motion keeps the artwork still. Add a channel only when its command works.
 - `/install.sh` and `/install.ps1` proxy the latest release's assets, cached for five
   minutes, and name the served tag in `x-rolane-release`. The tag comes from GitHub's
   redirect for a latest download, not from the REST API, whose anonymous hourly limit
@@ -125,6 +125,19 @@ npm trust github "@edudar.dev/rolane-<target>" --repo edudar-dev/rolane \
   when it cannot be fetched either.
 - Other paths return 404.
 - `node --test tests/site/worker.test.mjs` checks the routes; CI runs it.
+
+### Reusing the page
+
+Copy `site/edition.js` and `site/circuits.js` together. Call `edition()` with the product's
+name, icon SVG, OKLCH hue, links, section index, content rows and footer. Each row takes
+one or two sections. The index links to IDs on rows or sections. Use only trusted markup
+from the site source. The renderer interpolates it directly into the page.
+
+The shared modules handle light and dark themes, responsive columns and circuit artwork.
+The rolane entry point supplies hue 320°, installation and platform instructions.
+`site/roles.js` supplies the bot, diagram and role guide. Its `PRESETS` list drives both
+the controls and the content. An app can supply its own artwork and sections and omit
+this module.
 
 ### Deploying
 
@@ -137,8 +150,8 @@ Workers Scripts Edit. Set `PINNED_TAG` to the latest release before deploying.
 2. `PUT /accounts/{account_id}/workers/scripts/rolane-site` as `multipart/form-data`.
    Use `{"main_module":"worker.js","compatibility_date":"2026-01-01"}` for the
    [metadata part](https://developers.cloudflare.com/workers/configuration/multipart-upload-metadata/).
-   Upload both modules from `site/` in that request. Give each part its filename
-   (`worker.js`, `circuits.js`) and type
+   Upload all four modules from `site/` in that request. Give each part its filename
+   (`worker.js`, `edition.js`, `circuits.js`, `roles.js`) and type
    `application/javascript+module`.
 3. First deploy only: `PUT /accounts/{account_id}/workers/domains` with
    `{"hostname":"rolane.edudar.dev","service":"rolane-site","zone_id":"{zone_id}"}`.

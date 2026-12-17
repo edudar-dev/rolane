@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
 import { edition } from "../../site/edition.js";
+import { roleGuide } from "../../site/roles.js";
 import worker from "../../site/worker.js";
 
 const SITE = "https://rolane.example";
@@ -179,6 +180,27 @@ test("an app can use the same edition without CLI content or role artwork", () =
   assert.match(html, /--hue:\s*245;/);
   assert.doesNotMatch(html, /rolane|reviewer|implementer|undefined|<script/);
 });
+
+for (const [role, example, issues] of [
+  ["reviewer", "threads 14", "Read"],
+  ["implementer", "gh pr view 14", "Read and write"],
+]) {
+  test(`the ${role} option connects its example, permissions, badge and setup`, () => {
+    const { overview, setup } = roleGuide();
+    const html = overview + setup;
+    assert.ok(html.includes(`<label for="role-${role}">${role}</label>`));
+    const selection = `data-role="${role}"`;
+    const permissions = html.split(`<article ${selection}`)[1]?.split("</article>")[0];
+    assert.ok(permissions?.includes(`<dt>Issues</dt><dd>${issues}</dd>`));
+    assert.ok(permissions.includes("<dt>Pull requests</dt><dd>Read and write</dd>"));
+    assert.ok(permissions.includes("<dt>Contents</dt><dd>Read</dd>"));
+    if (role === "implementer") assert.ok(permissions.includes("<dt>Checks</dt><dd>Read</dd>"));
+    else assert.ok(!permissions.includes("<dt>Checks</dt>"));
+    assert.ok(permissions.includes("<svg"));
+    assert.ok(html.includes(`<pre ${selection}><code>rolane as <span>${role}</span> ${example}</code>`));
+    assert.ok(html.includes(`<pre ${selection}><code>rolane init ${role}</code>`));
+  });
+}
 
 test("the page gives the install and quick start commands", async () => {
   const html = await page();

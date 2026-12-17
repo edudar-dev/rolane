@@ -104,11 +104,11 @@ ${bot}
 
 export const landscapeStyles = `
 .spread {
-  --cloud: light-dark(var(--surface), oklch(33% .045 320));
-  --haze: light-dark(oklch(88% .05 320), oklch(59% .09 320));
-  --far: light-dark(oklch(81% .06 320), oklch(46% .08 320));
-  --ridge: light-dark(oklch(69% .075 320), oklch(38% .06 320));
-  --woods: light-dark(oklch(48% .07 320), oklch(30% .05 320));
+  --cloud: light-dark(var(--surface), oklch(33% .045 var(--hue)));
+  --haze: light-dark(oklch(88% .05 var(--hue)), oklch(59% .09 var(--hue)));
+  --far: light-dark(oklch(81% .06 var(--hue)), oklch(46% .08 var(--hue)));
+  --ridge: light-dark(oklch(69% .075 var(--hue)), oklch(38% .06 var(--hue)));
+  --woods: light-dark(oklch(48% .07 var(--hue)), oklch(30% .05 var(--hue)));
   --twilight: light-dark(var(--page), var(--tile));
   --shade: light-dark(var(--code), var(--page));
 }
@@ -118,7 +118,7 @@ export const landscapeStyles = `
   bottom: max(-4vw, -53px); overflow: visible;
 }
 @media (prefers-color-scheme: dark) {
-  .spread em { color: oklch(85% .08 320); }
+  .spread em { color: oklch(85% .08 var(--hue)); }
 }
 @media (max-width: 39rem) {
   .scene { width: min(140vw, 706px); bottom: -6vw; left: 27%; }

@@ -183,6 +183,17 @@ header:before {
   :is(.inlet, .return) { --entry: -4790; }
   .port.tracks { --entry: max(-4983px, calc(-5055px + (50vw - 21rem) / .75)); }
 }
+/* The headline trace starts at the page margin, so add that margin, in trace units, to the
+   lead less its 38-unit trail. A unit is 1/64 of the trace's height: 108.7px is the 4.5vw
+   margin while the height follows 2.65vw, .5625 and .34375 are the tallest and shortest
+   scales, and narrow screens pull the trace 2% left. */
+.spread .inlet { --entry: calc(-4962px + max(108.7px, (50vw - 37rem) / .5625)); }
+@media (max-width: 57rem) {
+  .spread .inlet { --entry: calc(-4962px + max(5vw, 50vw - 21rem) / .34375); }
+}
+@media (max-width: 39rem) {
+  .spread .inlet { --entry: calc(-4962px + max(33px, 6.4vw)); }
+}
 `;
 
 /** Row numbers namespace SVG references even when a page repeats the same edge. */

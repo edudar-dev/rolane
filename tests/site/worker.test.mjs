@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
+import { edition } from "../../site/edition.js";
 import worker from "../../site/worker.js";
 
 const SITE = "https://rolane.example";
@@ -163,6 +164,20 @@ test("circuit pulses reference unique paths", async () => {
   const uses = [...html.matchAll(/<use [^>]*href="#([^"]+)"/g)];
   assert.ok(uses.some(([, id]) => id.startsWith("wire-")));
   for (const [, id] of uses) assert.ok(ids.includes(id), id);
+});
+
+test("an app can use the same edition without CLI content or role artwork", () => {
+  const html = edition({
+    name: "Example App", hue: 245, tagline: "A file manager", description: "Manage files.",
+    icon: "<svg></svg>", links: '<a href="/docs">Docs</a>', index: [["files", "Files"]],
+    imprint: "macOS", rows: [{ content: '<section id="files">Browse files</section>' }],
+    footer: "Example license",
+  });
+  assert.ok(html.includes("<h1>Example App</h1>"));
+  assert.ok(html.includes('href="#files"'));
+  assert.ok(html.includes("Browse files"));
+  assert.match(html, /--hue:\s*245;/);
+  assert.doesNotMatch(html, /rolane|reviewer|implementer|undefined|<script/);
 });
 
 test("the page gives the install and quick start commands", async () => {

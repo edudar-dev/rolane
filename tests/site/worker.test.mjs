@@ -186,7 +186,10 @@ test("circuit pulses reference unique paths", async () => {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length);
   const uses = [...html.matchAll(/<use [^>]*href="#([^"]+)"/g)];
-  assert.ok(uses.some(([, id]) => id.startsWith("wire-")));
+  const wires = [...html.matchAll(/<path id="wire-[^"]+" d="([^"]+)"/g)];
+  assert.equal(wires.length, 12);
+  assert.equal(new Set(wires.map(([, path]) => path)).size, wires.length);
+  assert.equal(uses.filter(([, id]) => id.startsWith("wire-")).length, wires.length * 4);
   for (const [, id] of uses) assert.ok(ids.includes(id), id);
 });
 

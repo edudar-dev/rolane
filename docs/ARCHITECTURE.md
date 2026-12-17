@@ -223,6 +223,15 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
   login. It uses the same checks as the installed path. The acting identity is
   `<slug>[bot]` there and `gh api user` here.
 
+## Code scanning (D16)
+
+`.github/workflows/codeql.yml` runs CodeQL on `main` only: daily and on manual dispatch,
+never on a push or pull request. It analyzes `actions`, `javascript-typescript`, `python`
+and `rust` without a build. A scheduled run skips the analysis when `main` is still at the
+commit of the workflow's last successful run there; `.github/scripts/codeql_due.py`
+decides, and fails the run if it cannot read the earlier runs. A manual run of `main`
+always analyzes, and one of another branch does nothing. CodeQL default setup stays off.
+
 ## Test layout (D13)
 
 - Production code lives exclusively in `src/` with no `#[cfg(test)]` blocks, `#[path]`
@@ -239,5 +248,8 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
   - `tests/release/test_validate_release.py` covers the rules a manual publish must pass
     with `python3 -B -m unittest discover -s tests/release`
     ([distribution](DISTRIBUTION.md#publishing-an-existing-release)).
+  - `tests/codeql/test_codeql_due.py` covers the scheduled skip rule with
+    `python3 -B -m unittest discover -s tests/codeql`
+    ([code scanning](#code-scanning-d16)).
 - Test the behaviour available through each module's public interface. Add a narrow seam
   when needed to exercise a behaviour without a real keyring, network or process.

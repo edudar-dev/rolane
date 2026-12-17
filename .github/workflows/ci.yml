@@ -62,6 +62,8 @@ jobs:
           python-version: "3.13"
       - name: Test the manual publish rules
         run: python3 -m unittest discover -s tests/release
+      - name: Test the CodeQL skip rule
+        run: python3 -m unittest discover -s tests/codeql
       - name: Smoke test packaging
         uses: edudar/cli-pack/actions/smoke-test@v1
         with:

@@ -22,3 +22,4 @@ behaviour is described in [ARCHITECTURE.md](ARCHITECTURE.md), releases and the w
 | D13 | All tests and test doubles live under `tests/` | Active | [Test layout](ARCHITECTURE.md#test-layout-d13) |
 | D14 | GitHub Releases is the source of truth for every install channel, built with `cli-pack` | Active | Same pipeline as covane ([distribution](DISTRIBUTION.md#releases-and-channels)) |
 | D15 | The website is one Cloudflare Worker on `rolane.edudar.dev`, set up as covane's is | Active | [Website](DISTRIBUTION.md#website) |
+| D16 | CodeQL runs on `main` only, daily and when it has changed, in place of default setup | Active | Default setup also ran on every pull request ([code scanning](ARCHITECTURE.md#code-scanning-d16)) |

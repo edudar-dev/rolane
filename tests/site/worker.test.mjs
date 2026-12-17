@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
 
+import { edition } from "../../site/edition.js";
 import worker from "../../site/worker.js";
 
 const SITE = "https://rolane.example";
@@ -138,6 +139,71 @@ for (const path of ["/", "/index.html"]) {
   });
 }
 
+test("the introduction links directly to installation and setup", async () => {
+  const html = await page();
+
+  for (const [id, command] of [["install", "install.sh"], ["quick-start", "rolane init"]]) {
+    const link = html.indexOf(`href="#${id}"`);
+    const target = html.indexOf(`id="${id}"`);
+    assert.ok(link >= 0 && link < target, `link to ${id}`);
+    assert.ok(html.slice(target, html.indexOf("</section>", target)).includes(command), command);
+  }
+});
+
+test("the role model and versioned presets are reachable from the index", async () => {
+  const html = await page();
+  for (const id of ["how", "presets", "platforms"]) {
+    assert.ok(html.includes(`href="#${id}"`), id);
+    assert.ok(html.includes(`id="${id}"`), id);
+  }
+  assert.ok(html.includes("rolane as &lt;role&gt; &lt;command&gt;"));
+  assert.ok(html.includes('aria-label="v0.1 role presets"'));
+  assert.ok(html.includes("push to <code>main</code> or merge pull requests"));
+});
+
+for (const [role, example, issues] of [
+  ["reviewer", "threads 14", "Read"],
+  ["implementer", "gh pr view 14", "Read and write"],
+]) {
+  test(`the ${role} option connects its example, permissions, badge and setup`, async () => {
+    const html = await page();
+    assert.ok(html.includes(`<label for="role-${role}">${role}</label>`));
+    const selection = `data-role="${role}"`;
+    const permissions = html.split(`<article ${selection}`)[1]?.split("</article>")[0];
+    assert.ok(permissions?.includes(`<dt>Issues</dt><dd>${issues}</dd>`));
+    assert.ok(permissions.includes("<dt>Pull requests</dt><dd>Read and write</dd>"));
+    assert.ok(permissions.includes("<dt>Contents</dt><dd>Read</dd>"));
+    if (role === "implementer") assert.ok(permissions.includes("<dt>Checks</dt><dd>Read</dd>"));
+    else assert.ok(!permissions.includes("<dt>Checks</dt>"));
+    assert.ok(permissions.includes("<svg"));
+    assert.ok(html.includes(`<pre ${selection}><code>rolane as <span>${role}</span> ${example}</code>`));
+    assert.ok(html.includes(`<pre ${selection}><code>rolane init ${role}</code>`));
+  });
+}
+
+test("circuit pulses reference unique paths", async () => {
+  const html = await page();
+  const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  const uses = [...html.matchAll(/<use [^>]*href="#([^"]+)"/g)];
+  assert.ok(uses.some(([, id]) => id.startsWith("wire-")));
+  for (const [, id] of uses) assert.ok(ids.includes(id), id);
+});
+
+test("an app can use the same edition without CLI content or role artwork", () => {
+  const html = edition({
+    name: "Example App", hue: 245, tagline: "A file manager", description: "Manage files.",
+    icon: "<svg></svg>", links: '<a href="/docs">Docs</a>', index: [["files", "Files"]],
+    imprint: "macOS", rows: [{ content: '<section id="files">Browse files</section>' }],
+    footer: "Example license",
+  });
+  assert.ok(html.includes("<h1>Example App</h1>"));
+  assert.ok(html.includes('href="#files"'));
+  assert.ok(html.includes("Browse files"));
+  assert.match(html, /--hue:\s*245;/);
+  assert.doesNotMatch(html, /rolane|reviewer|implementer|undefined|<script/);
+});
+
 test("the page gives the install and quick start commands", async () => {
   const html = await page();
 
@@ -152,15 +218,20 @@ test("the page gives the install and quick start commands", async () => {
   }
 });
 
-test("the page gives the command of each package channel", async () => {
+test("each installation choice includes its own instructions", async () => {
   const html = await page();
 
-  for (const command of [
-    "brew install edudar-dev/rolane/rolane",
-    "npm install --global @edudar.dev/rolane",
-    "uv tool install rolane",
+  for (const [method, command] of [
+    ["Scripts", "curl -fsSL https://rolane.edudar.dev/install.sh | sh"],
+    ["Homebrew", "brew install edudar-dev/rolane/rolane"],
+    ["npm", "npm install --global @edudar.dev/rolane"],
+    ["uv", "uv tool install rolane"],
+    ["Archive", "sha256sum --ignore-missing -c SHA256SUMS.txt"],
   ]) {
-    assert.ok(html.includes(`<pre><code>${command}</code></pre>`), command);
+    const start = html.indexOf(`>${method}</label>`);
+    assert.ok(start >= 0, method);
+    const instructions = html.slice(start, html.indexOf("</div>", start));
+    assert.ok(instructions.includes(`<pre><code>${command}</code></pre>`), command);
   }
 });
 
@@ -181,15 +252,10 @@ test("the page loads nothing from another origin", async () => {
   }
 });
 
-for (const name of ["rolane", "rolane-implementer", "rolane-reviewer"]) {
-  test(`the page draws the ${name} icon from assets/icons`, async () => {
-    const svg = readFileSync(new URL(`../../assets/icons/${name}.svg`, import.meta.url), "utf8");
-    const shapes = svg.match(/<(rect|path)\b[^>]*\/>/g);
-    const html = await page();
-
-    assert.ok(shapes.length > 0);
-    for (const shape of shapes) {
-      assert.ok(html.includes(shape), shape);
-    }
-  });
-}
+test("the masthead draws the rolane mark from assets/icons", async () => {
+  const svg = readFileSync(new URL("../../assets/icons/rolane.svg", import.meta.url), "utf8");
+  const shapes = svg.match(/<(rect|path)\b[^>]*\/>/g);
+  const html = await page();
+  assert.ok(shapes.length > 0);
+  for (const shape of shapes) assert.ok(html.includes(shape), shape);
+});

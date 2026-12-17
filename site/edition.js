@@ -3,10 +3,11 @@ import { circuits } from "./circuits.js";
 /**
  * Build the shared page from trusted source literals, never request parameters.
  * Give each row one or two sections of HTML. The index links to IDs in those rows.
+ * Supply an optional spread with trusted artwork and headline markup below the masthead.
  * Product artwork, copy, links and additional styles come from the calling site.
  */
 export function edition({ name, hue, icon, tagline, description, mascot = "", links,
-  index, imprint, styles = "", rows, footer }) {
+  spread, index, imprint, styles = "", rows, footer }) {
   const contents = index.map(([id, title], i) =>
     `<a href="#${id}"><b>${String(i + 1).padStart(2, "0")}</b> ${title}</a>`).join("\n");
   return `<!doctype html>
@@ -26,14 +27,14 @@ ${styles}
 </head>
 <body>
 <div class="frame">
-<main>
+<main${spread ? ' class="illustrated"' : ""}>
 <header>
-${circuits.header}
-${mascot}
+${spread ? "" : circuits.header + mascot}
 ${icon}
-<h1>${name}</h1><span>${tagline}</span>
+<h1>${name}</h1>${spread ? "" : `<span>${tagline}</span>`}
 <nav aria-label="Product">${links}</nav>
 </header>
+${spread ? spreadMarkup(spread) : ""}
 <div class="index" role="navigation" aria-label="On this page">
 ${contents}
 <span>${imprint}</span>
@@ -48,6 +49,14 @@ ${footer}
 </body>
 </html>
 `;
+}
+
+function spreadMarkup({ artwork, headline }) {
+  return `<div class="spread">
+<div class="panorama" aria-hidden="true">${artwork}</div>
+${circuits.header}
+<h2>${headline}</h2>
+</div>`;
 }
 
 function rowMarkup({ id, content }, position) {
@@ -191,5 +200,43 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
 }
 @media (forced-colors: active) {
   input:checked + label { text-decoration: underline; }
+}
+.illustrated { padding-top: 0; }
+.illustrated header { border: 0; padding-block: 1.1rem; gap: .75rem; }
+.illustrated header::before { display: none; }
+.illustrated header .icon { width: 2.4rem; height: auto; }
+.illustrated h1 { font-size: 2.8rem; }
+.illustrated .index { padding-block: .9rem; }
+.spread {
+  position: relative; isolation: isolate; min-height: clamp(200px, 26vw, 345px);
+  display: flex; align-items: center; padding: 0 0 2.2% 5%;
+}
+.panorama {
+  position: absolute; inset-block: 0; left: 50%; transform: translateX(-50%);
+  width: 100vw; overflow: hidden; z-index: -1; border-block: 1px solid var(--text);
+}
+.spread h2 { margin: 0; font: bold clamp(36px, 5.22vw, 69px)/.99 var(--serif); letter-spacing: -.05em; }
+.spread em { font-weight: 400; color: var(--link); letter-spacing: -.06em; }
+.spread .inlet { height: clamp(22px, 2.65vw, 36px); bottom: auto; top: 7%; }
+@media (max-width: 57rem) {
+  .illustrated h1 { font-size: 2.4rem; }
+  .illustrated header .icon { width: 2.1rem; }
+  .illustrated header { padding-block: .85rem; }
+}
+@media (max-width: 39rem) {
+  .spread {
+    min-height: clamp(244px, 65vw, 338px); padding: 0; align-items: start; justify-content: center;
+  }
+  .spread h2 { font-size: clamp(32px, 8.5vw, 46px); text-align: center; margin-top: 5vw; }
+  .spread .inlet { top: auto; bottom: 37%; height: clamp(22px, 6.3vw, 32px); left: -2%; }
+  .illustrated header { gap: .48rem; padding-block: .8rem; }
+  .illustrated h1 { font-size: 2rem; }
+  .illustrated header .icon { width: 1.8rem; }
+  .illustrated nav { font-size: .81rem; gap: clamp(.55rem, 3vw, 1rem); }
+}
+@media (max-width: 22.5rem) {
+  .illustrated h1 { font-size: 1.8rem; }
+  .illustrated header .icon { width: 1.52rem; }
+  .illustrated nav { font-size: .76rem; }
 }
 `;

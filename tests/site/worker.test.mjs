@@ -139,6 +139,16 @@ for (const path of ["/", "/index.html"]) {
   });
 }
 
+test("an illustrated headline sits between the masthead and index", async () => {
+  const html = await page();
+  const [masthead, content] = html.split("</header>");
+  const [spread] = content.split('<div class="index"');
+  const headline = "<h2>Role identities<br>for <em>coding agents.</em></h2>";
+  assert.ok(masthead.includes("<h1>rolane</h1>"));
+  assert.match(spread, /^\s*<div class="spread">/);
+  assert.ok(spread.includes(headline));
+});
+
 test("the introduction links directly to installation and setup", async () => {
   const html = await page();
 
@@ -186,7 +196,10 @@ test("circuit pulses reference unique paths", async () => {
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(match => match[1]);
   assert.equal(new Set(ids).size, ids.length);
   const uses = [...html.matchAll(/<use [^>]*href="#([^"]+)"/g)];
-  assert.ok(uses.some(([, id]) => id.startsWith("wire-")));
+  const wires = [...html.matchAll(/<path id="wire-[^"]+" d="([^"]+)"/g)];
+  assert.equal(wires.length, 12);
+  assert.equal(new Set(wires.map(([, path]) => path)).size, wires.length);
+  assert.equal(uses.filter(([, id]) => id.startsWith("wire-")).length, wires.length * 4);
   for (const [, id] of uses) assert.ok(ids.includes(id), id);
 });
 
@@ -201,7 +214,7 @@ test("an app can use the same edition without CLI content or role artwork", () =
   assert.ok(html.includes('href="#files"'));
   assert.ok(html.includes("Browse files"));
   assert.match(html, /--hue:\s*245;/);
-  assert.doesNotMatch(html, /rolane|reviewer|implementer|undefined|<script/);
+  assert.doesNotMatch(html, /class="spread"|rolane|reviewer|implementer|undefined|<script/);
 });
 
 test("the page gives the install and quick start commands", async () => {

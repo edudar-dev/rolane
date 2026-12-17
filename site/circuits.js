@@ -1,24 +1,42 @@
-// Each wire follows a horizontal lead, a staircase and a final run to its pad.
-// Tuples are [color, y, bend x, steps, rise per step, final run, delay in seconds].
+// A trace enters from the edge and follows alternating horizontal and vertical
+// segments to its terminal. Positions are absolute SVG coordinates.
+const OFFSCREEN_LEAD = 5000;
+
 const MAST = {
   placement: "inlet", box: "0 -64 272 64", weight: 3, trail: 38,
-  wires: [["link", -33, 28, 3, 6, 84, 8.5], ["brand", -48, 67, 3, 6, 138, .72],
-    ["track", -61, 96, 2, 6, 48, 16.7]],
+  startX: 0 - OFFSCREEN_LEAD,
+  wires: [
+    { color: "link", delay: 8.5, y: -34, turns: [20, -27, 27, -20, 34, -13, 107] },
+    { color: "brand", delay: 0.72, y: -47, turns: [65, -41, 71, -35, 145, -29, 151, -23, 237] },
+    { color: "track", delay: 16.7, y: -60, turns: [104, -49, 151, -58, 190] },
+  ],
 };
 const BASE = {
-  ...MAST, placement: "return", box: "0 -66 246 66",
-  wires: [["link", -31, 22, 3, 6, 125, 1.42], ["brand", -47, 61, 3, 6, 147, 10.3],
-    ["track", -58, 96, 2, 6, 31, 17.8]],
+  placement: "return", box: "0 0 246 66", weight: 3, trail: 38,
+  startX: 246 + OFFSCREEN_LEAD,
+  wires: [
+    { color: "link", delay: 1.42, y: 10, turns: [186, 16, 180, 22, 160, 16, 154, 10, 140, 16, 134, 22, 72] },
+    { color: "brand", delay: 10.3, y: 29, turns: [214, 36, 207, 43, 126, 49, 119, 55, 15] },
+    { color: "track", delay: 17.8, y: 53, turns: [196, 61, 188, 55, 167] },
+  ],
 };
 const RIGHT = {
   placement: "port", box: "0 -50 72 100", weight: 2, trail: 17,
-  wires: [["link", 0, 0, 0, 0, 68, 18.9], ["brand", -25, 12, 2, 6, 24, 4.1],
-    ["track", 39, 2, 4, -6, 9, 11.3]],
+  startX: 72 + OFFSCREEN_LEAD,
+  wires: [
+    { color: "link", delay: 18.9, y: 9, turns: [49, 0, 4] },
+    { color: "brand", delay: 4.1, y: -9, turns: [61, -30, 24] },
+    { color: "track", delay: 11.3, y: 34, turns: [66, 27, 60, 21, 32, 15, 17] },
+  ],
 };
 const LEFT = {
-  ...RIGHT, placement: "port reverse",
-  wires: [["link", 0, 0, 0, 0, 68, 13.9], ["track", -36, 5, 4, 5, 12, 21.2],
-    ["brand", 23, 16, 2, -5, 28, 6.2]],
+  placement: "port reverse", box: "0 -50 72 100", weight: 2, trail: 17,
+  startX: 0 - OFFSCREEN_LEAD,
+  wires: [
+    { color: "link", delay: 13.9, y: -14, turns: [13, -7, 20, 0, 68] },
+    { color: "track", delay: 21.2, y: -38, turns: [26, -26, 33, -19, 40, -13, 54] },
+    { color: "brand", delay: 6.2, y: 11, turns: [12, 18, 19, 25, 26, 32, 33, 39, 42] },
+  ],
 };
 
 function circuit(name, edge) {
@@ -27,14 +45,24 @@ function circuit(name, edge) {
   aria-hidden="true" shape-rendering="crispEdges">${wires.join("\n")}</svg>`;
 }
 
-function trace(id, { weight, trail }, [color, y, bend, count, rise, run, delay]) {
-  const lead = 5000; // Only the part inside the viewport is visible.
-  const step = Math.abs(rise);
-  const padX = bend + count * step + run;
-  const padY = y + count * rise;
-  const length = lead + padX + count * step;
-  const stairs = `v${rise}h${step}`.repeat(count);
-  return `<path id="${id}" d="M-${lead} ${y}H${bend}${stairs}h${run}" fill="none"
+function trace(id, { startX, weight, trail }, { color, y, turns, delay }) {
+  let padX = startX;
+  let padY = y;
+  let length = 0;
+  let path = `M${startX} ${y}`;
+  // Measure the same segments used for drawing so the signal always stops at the pad.
+  turns.forEach((coordinate, index) => {
+    if (index % 2 === 0) {
+      length += Math.abs(coordinate - padX);
+      padX = coordinate;
+      path += `H${coordinate}`;
+    } else {
+      length += Math.abs(coordinate - padY);
+      padY = coordinate;
+      path += `V${coordinate}`;
+    }
+  });
+  return `<path id="${id}" d="${path}" fill="none"
   stroke="var(--wire-color, var(--${color}))" stroke-width="var(--weight, ${weight})"/>
 <g class="pad" transform="translate(${padX} ${padY})">
   <rect x="-5" y="-5" width="11" height="11" fill="var(--${color})"/>
@@ -72,18 +100,19 @@ header:before {
   content: ""; height: 5px; background: var(--text); position: absolute; top: -5px; left: -100vw;
   right: -100vw;
 }
-.port { top: 0; right: 0; transform: translate(100%, -50%) scaleX(-1); width: min(calc(50vw - 50%), 54px); }
+.port { top: 0; right: 0; transform: translate(100%, -50%); width: min(calc(50vw - 50%), 54px); }
 .port.reverse { right: auto; left: 0; transform: translate(-100%, -50%); }
 @media (max-width: 47rem) {
-  .port { width: 5%; }
-  .port > path, .port .pad { display: none; }
-  .port > path:first-child { display: block; stroke-width: 7; }
+  /* Borrow a little of the row gutter where the viewport margin is under 30px. */
+  .port { width: clamp(30px, calc(50vw - 50%), 54px); right: max(0px, 30px - 5vw); }
+  .port.reverse { right: auto; left: max(0px, 30px - 5vw); }
+  .port > path { vector-effect: non-scaling-stroke; stroke-width: 1.25px; }
 }
 @media print {
   .edge, header:before { display: none; }
 }
 .signal { display: none; }
-.return { top: .4rem; right: 0; width: clamp(10rem, 18vw, 16rem); transform: scale(-1); }
+.return { top: .4rem; right: 0; width: clamp(10rem, 18vw, 16rem); }
 @media (max-width: 47rem) {
   .return { top: auto; bottom: .5rem; width: 8.5rem; }
   footer { padding-bottom: 3.4rem; }
@@ -148,12 +177,22 @@ header:before {
   :is(.inlet, .return) { --entry: -4150; }
 }
 @media (max-width: 47rem) {
-  .port .signal { display: none; }
   :is(.inlet, .return) { --entry: -4920; }
 }
 @media (min-width: 48rem) and (max-width: 57rem) {
   :is(.inlet, .return) { --entry: -4790; }
   .port.tracks { --entry: max(-4983px, calc(-5055px + (50vw - 21rem) / .75)); }
+}
+/* The headline trace starts at the page margin, so add that margin, in trace units, to the
+   lead less its 38-unit trail. A unit is 1/64 of the trace's height: 108.7px is the 4.5vw
+   margin while the height follows 2.65vw, .5625 and .34375 are the tallest and shortest
+   scales, and narrow screens pull the trace 2% left. */
+.spread .inlet { --entry: calc(-4962px + max(108.7px, (50vw - 37rem) / .5625)); }
+@media (max-width: 57rem) {
+  .spread .inlet { --entry: calc(-4962px + max(5vw, 50vw - 21rem) / .34375); }
+}
+@media (max-width: 39rem) {
+  .spread .inlet { --entry: calc(-4962px + max(33px, 6.4vw)); }
 }
 `;
 

@@ -1,6 +1,7 @@
 // v0.1 presets. Adding a role here updates the controls, badge, example and setup together.
 const PRESETS = [
   {
+    bubbleMark: "M-5-15h2v2h2v-2h2v-2h2v-2h2v-2h3v4h-2v2h-2v2h-2v2H0v2h-2v-2h-2v-2h-1z",
     name: "reviewer", hue: 290, pose: "translate(38 18) rotate(-5)",
     mark: "M-8 43h3v3h3v3h3v-3h3v-3h3v-3h3v-3h3v-3h3v-3h4v3h3v4h-3v3h-3v3h-3v3h-3v3h-3v3H5v3H2v3h-5v-3h-3v-3h-3v-3h-3v-4h4Z",
     summary: "Submits reviews, leaves inline comments and tracks verified threads.",
@@ -8,6 +9,7 @@ const PRESETS = [
     example: "List review threads on PR #14", command: "threads 14",
   },
   {
+    bubbleMark: "M-3-21h4v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-4v-3h2v-2h2v-3h-2v-2h-2z",
     name: "implementer", hue: 355, pose: "translate(48 18) rotate(5)",
     mark: "M-3 33H0v-3h4v3h3v3h3v3h3v3h3v5h-3v3h-3v3H7v3H4v3H0v-3h-3v-4h3v-3h3v-3h3v-3H3v-3H0v-3h-3Z",
     summary: "Opens pull requests, posts comments and replies in review threads.",
@@ -19,7 +21,7 @@ const PRESETS = [
 /** The preset picker, examples and setup commands share one selection. */
 export function roleGuide() {
   return {
-    mascot: MASCOT,
+    landscapeBot: landscapeBot(),
     styles: STYLES,
     overview: `<section class="how" id="how">
 <h2>How it works</h2>
@@ -28,7 +30,7 @@ personal credentials. Each role has its own bot identity and permissions. In v0.
 is a GitHub App you own.</p>
 <div class="flow">
 ${step(AGENT, "Agent", "Runs a command")}<i></i>
-${step(KEY, "Role", "Limits access")}<i></i>
+${step(KEY, "Role", "Limits access", "-5 -5 66 66")}<i></i>
 ${step(FOLDER, "Repository", "Shows the bot’s name")}
 </div>
 ${PRESETS.map(example).join("\n")}
@@ -46,8 +48,8 @@ ${PRESETS.map(choice).join("\n")}
   };
 }
 
-function step(art, name, caption) {
-  return `<div><svg aria-hidden="true" viewBox="0 0 56 56" shape-rendering="crispEdges"
+function step(art, name, caption, viewBox = "0 0 56 56") {
+  return `<div><svg aria-hidden="true" viewBox="${viewBox}" shape-rendering="crispEdges"
     fill="var(--tile)">${art}</svg><strong>${name}</strong><small>${caption}</small></div>`;
 }
 
@@ -76,13 +78,6 @@ ${reads.map(scope => `<dt>${scope}</dt><dd>Read</dd>`).join("\n")}
 }
 
 const STYLES = `
-body {
-  --outline: var(--tile); --bark: oklch(43% .075 var(--hue)); --pink: oklch(84% .094 342);
-  --light: oklch(94% .045 348);
-}
-@media (prefers-color-scheme: dark) {
-  body { --outline: #412d48; --bark: #775180; --pink: #ebaacb; --light: #ffe4eb; }
-}
 .how > p:first-of-type { font-size: 1.05rem; text-wrap: pretty; max-width: 37em; }
 .flow {
   display: grid; grid-template-columns: 1fr 12% 1fr 12% 1fr; text-align: center; align-items: start;
@@ -178,7 +173,20 @@ dd { font-weight: 540; color: var(--link); text-align: right; }
     100% { transform: rotate(0); }
   }
 }
+.landscape-bot { color: oklch(74% .095 ${PRESETS[0].hue}); }
+@supports not selector(:has(*)) {
+  .landscape-bot [data-role]:not([data-role="${PRESETS[0].name}"]) { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bubble { animation: bob 5s steps(3) infinite; }
+  @keyframes bob {
+    0%, 35%, 100% { transform: translateY(0); }
+    65% { transform: translateY(-3px); }
+  }
+}
 @media screen {
+  ${PRESETS.map(({ name, hue }) =>
+    `main:has(#role-${name}:checked) .landscape-bot { color: oklch(74% .095 ${hue}); }`).join("\n  ")}
   ${PRESETS.map(({ name }) =>
     `main:has(#role-${name}:not(:checked)) [data-role="${name}"] { display: none; }`).join("\n  ")}
 }
@@ -189,30 +197,12 @@ dd { font-weight: 540; color: var(--link); text-align: right; }
   .pass { display: none; }
 }
 @media print {
-  .pass, .choices { display: none; }
+  .pass, .choices, .landscape-bot .bubble { display: none; }
   .permissions { width: 100%; }
 }
 `;
 
-const MASCOT = `<svg class="edge peek" viewBox="-36 -32 72 41" aria-hidden="true" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg">
-<g transform="translate(0 -31)" fill="var(--outline)">
-<path d="M-3 0h6v6h-2v4h10v1h3v2h2v5h2v2h1v7h-3v3h-2v2h-28v-2h-2v-3h-3v-7h1v-2h2v-5h2v-2h3v-1h10V6h-2z"/>
-<path fill="var(--bark)" d="M-17 20h34v5h-34zM-12 13h24v2h2v13h-2v2h-24v-2h-2v-13h2z"/>
-<path fill="var(--brand)" d="M-12 13h22v2h2v12h-2v1h-22v-2h-2v-11h2z"/>
-<path fill="var(--light)" d="M-1 2h2v2h-2z"/>
-<path fill="var(--mark)" d="M-11 12h21v1h-21zM-13 15h2v-2h5v2h-5v3h-2z"/>
-<path d="M-10 17h19v1h2v8H9v1h-19v-1h-2v-8h2z"/>
-<path class="eyes" fill="var(--mark)" d="M-8 20h3v5h-3zM2 20h3v5H2z"/>
-<path fill="var(--pink)" d="M-13 26h3v2h-3zM8 26h3v2H8z"/>
-<path d="M-19 30h2v-2h8v2h2v6h-2v2h-8v-2h-2zM7 30h2v-2h8v2h2v6h-2v2H9v-2H7z"/>
-<path fill="var(--brand)" d="M-17 31h2v-1h4v1h2v4h-8zM9 31h2v-1h4v1h2v4H9z"/>
-<path fill="var(--mark)" d="M-16 31h5v1h-5zM10 31h5v1h-5z"/>
-<path fill="var(--bark)" d="M-15 33h1v2h-1zM-12 33h1v2h-1zM11 33h1v2h-1zM14 33h1v2h-1z"/>
-</g><path transform="translate(-26 -13) scale(1)" fill="var(--brand)" d="M-1-4h2v3h3v2H1v3h-2V1h-3v-2h3z"/>
-<path transform="translate(23 -21) scale(0.75)" fill="var(--pink)" d="M-1-4h2v3h3v2H1v3h-2V1h-3v-2h3z"/>
-<path transform="translate(30 -9) scale(0.5)" fill="var(--bark)" d="M-1-4h2v3h3v2H1v3h-2V1h-3v-2h3z"/></svg>`;
-
-const AGENT = `<g transform="translate(28 1)"><g fill="var(--tile)" color="var(--brand)">
+const BOT = `
     <path d="M-3 1h6v6h-2v4h10v1h3v2h2v5h2v2h1v7h-3v3h-2v2h-3v2h3v2h2v7h-2v2h-4v-2h-1v3h2v4h-2v1h-7v-5h-4v5h-7v-1h-2v-4h2v-3h-1v2h-4v-2h-2v-7h2v-2h3v-2h-3v-2h-2v-3h-3v-7h1v-2h2v-5h2v-2h3v-1h10v-4h-2z"/>
     <path fill="color-mix(in oklch, currentColor 60%, var(--tile))" d="M-17 21h34v5h-34zM-12 14h24v2h2v13h-2v2h-24v-2h-2v-13h2zM-9 35h18v10h-18zM-14 38h3v5h-3zM11 38h3v5h-3zM-1 3h2v2h-2zM-11 48h7v2h-7zM4 48h7v2h-7z"/>
     <path fill="currentColor" d="M-12 14h22v2h2v12h-2v1h-22v-2h-2v-11h2zM-9 35h15v8h-15zM-14 38h3v2h-3zM11 38h2v2h-2z"/>
@@ -220,7 +210,20 @@ const AGENT = `<g transform="translate(28 1)"><g fill="var(--tile)" color="var(-
     <path d="M-11 18h18v1h2v8h-2v1h-18v-1h-1v-8h1zM-5 38h9v4h-9z"/>
     <path class="eyes" fill="var(--mark)" d="M-8 21h3v5h-3zM2 21h3v5h-3z"/>
     <path fill="var(--mark)" d="M-4 39h3v2h-3zM1 39h1v2h-1z"/>
-    </g></g>`;
+`;
+const AGENT = `<g transform="translate(28 1)" color="var(--brand)">${BOT}</g>`;
+function landscapeBot() {
+  return `<g class="landscape-bot" transform="translate(345 82) scale(.96)" fill="var(--tile)">
+${BOT}
+<g class="bubble">
+<path stroke="var(--tile-rim, none)" d="M-9-26h18v2h2v2h2v13h-2v2h-2v2h-5v2h-2v2h-4v-4h-7v-2h-2v-2h-2v-13h2v-2h2z"/>
+<path fill="currentColor" opacity=".22" d="M-9-26h2v21h-2z"/>
+<path fill="currentColor" d="M-9-21h2v5h-2zM-9-13h2v5h-2z"/>
+${PRESETS.map(({ name, bubbleMark }) =>
+    `<path data-role="${name}" fill="currentColor" d="${bubbleMark}"/>`).join("\n")}
+</g></g>`;
+}
+
 const KEY = `<g transform="translate(0 1)">
 <path d="M32 3h14v3h4v4h3v15h-3v4h-4v3H34v-2h-3v4h-4v4h-4v6h-7v7H2V39h3v-3h3v-3h3v-3h3v-3h3v-3h3v-3h3V10h3V6h6z"/>
 <path fill="var(--brand)" d="M32 6h14v3h2v3h2v11h-3v4h-4v2h-8v-2h-5v3h-3v4h-7v7h-7v7H5v-7h3v-3h3v-3h3v-3h3v-3h3v-3h3v-3h3V12h3V9h3z"/>

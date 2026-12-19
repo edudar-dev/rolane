@@ -198,22 +198,22 @@ test("circuit pulses reference unique paths", async () => {
   assert.equal(new Set(ids).size, ids.length);
   const uses = [...html.matchAll(/<use [^>]*href="#([^"]+)"/g)];
   const wires = [...html.matchAll(/<path id="wire-[^"]+" d="([^"]+)"/g)];
-  assert.equal(wires.length, 3);
+  assert.equal(wires.length, 2);
   assert.doesNotMatch(html, /class="edge tracks (port|return)/);
   assert.equal(new Set(wires.map(([, path]) => path)).size, wires.length);
   assert.equal(uses.filter(([, id]) => id.startsWith("wire-")).length, wires.length * 4);
   for (const [, id] of uses) assert.ok(ids.includes(id), id);
 });
 
-test("the banner trace uses 45-degree paired PCB lines, circular vias and the Rolane left fade", async () => {
+test("the banner bracket uses paired 45-degree PCB lines and circular vias", async () => {
   const html = await page();
   const [inlet] = html.match(/<svg class="edge tracks inlet"[\s\S]*?<\/svg>/);
   assert.doesNotMatch(inlet, /shape-rendering="crispEdges"/);
   assert.match(inlet, /stroke-linecap="round" stroke-linejoin="round"/);
-  assert.match(inlet, /<circle r="2\.8" fill="var\(--page\)"/);
+  assert.match(inlet, /<circle r="2\.7" fill="var\(--page\)"/);
   assert.doesNotMatch(inlet, /<rect /);
   const paths = [...inlet.matchAll(/<path id="wire-mast-[^"]+" d="([^"]+)"/g)].map(([, d]) => d);
-  assert.equal(paths.length, 3);
+  assert.equal(paths.length, 2);
   for (const d of paths) {
     const pts = [...d.matchAll(/[ML](-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)].map(([, x, y]) => [+x, +y]);
     assert.ok(pts.length >= 4);
@@ -224,16 +224,15 @@ test("the banner trace uses 45-degree paired PCB lines, circular vias and the Ro
         `banner segment must be 0/45/90 deg, got dx=${dx}, dy=${dy}`);
     }
   }
-  assert.match(html, /\.inlet\s*\{[^}]*mask-image:\s*linear-gradient\(to left,[^;]*32%[^;]*56%[^;]*76%[^;]*90%/);
 });
 
-test("desktop side gutters draw 0/45/90-degree PCB buses, outward narrow routing and staggered pulses", async () => {
+test("desktop side gutters draw asymmetric 0/45/90-degree PCB fans, wide fade and outward narrow routing", async () => {
   const html = await page();
   assert.match(html, /class="gutters" aria-hidden="true"/);
   assert.match(html, /\.gutter-left\s*\{[^}]*radial-gradient\(/);
   assert.match(html, /\.gutter-right\s*\{[^}]*radial-gradient\(/);
-  assert.match(html, /\.gutter-left\s*\{[^}]*mask-image:\s*linear-gradient\(to left,[^;]*32%[^;]*56%[^;]*76%[^;]*90%/);
-  assert.match(html, /\.gutter-right\s*\{[^}]*mask-image:\s*linear-gradient\(to right,[^;]*32%[^;]*56%[^;]*76%[^;]*90%/);
+  assert.match(html, /\.gutter-left\s*\{[^}]*mask-image:\s*linear-gradient\(to left,[^;]*48%[^;]*68%[^;]*84%[^;]*98%/);
+  assert.match(html, /\.gutter-right\s*\{[^}]*mask-image:\s*linear-gradient\(to right,[^;]*48%[^;]*68%[^;]*84%[^;]*98%/);
   assert.match(html, /\.connector-nodes\s*\{[^}]*filter:\s*drop-shadow\(/);
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => code);
   assert.equal(scripts.length, 1);
@@ -244,12 +243,13 @@ test("desktop side gutters draw 0/45/90-degree PCB buses, outward narrow routing
       replaceChildren() { this.children = []; },
       animate(frames, options) { this.frames = frames; this.options = options; return this; } };
   }
-  let gutterWidth = 280;
+  let gutterWidth = 360;
   const frameHeight = 1400;
   let rowOffsets = [320, 760, 1120];
   const left = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 0, width: gutterWidth, height: frameHeight }) });
-  const right = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 1480, width: gutterWidth, height: frameHeight }) });
+  const right = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 1540, width: gutterWidth, height: frameHeight }) });
   const frame = { getBoundingClientRect: () => ({ top: 0, height: frameHeight }) };
+  const inlet = { getBoundingClientRect: () => ({ top: 60, bottom: 280, left: gutterWidth - 86, height: 220 }) };
   const rows = () => rowOffsets.map((top, i) => ({
     getBoundingClientRect: () => ({ top, bottom: top + (i === 2 ? 180 : 380), height: i === 2 ? 180 : 380 }),
   }));
@@ -258,7 +258,7 @@ test("desktop side gutters draw 0/45/90-degree PCB buses, outward narrow routing
   runInNewContext(scripts[0], {
     document: {
       querySelector: selector => selector === ".frame" ? frame : selector === ".gutter-left" ? left
-        : selector === ".gutter-right" ? right : {},
+        : selector === ".gutter-right" ? right : selector === ".spread .inlet" ? inlet : null,
       querySelectorAll: selector => selector === ".row" ? rows() : [],
       createElementNS: element,
     },
@@ -273,7 +273,7 @@ test("desktop side gutters draw 0/45/90-degree PCB buses, outward narrow routing
     assert.match(markup, /r="2\.25"/);
     const polylines = [...markup.matchAll(/<polyline[^>]*points="([^"]+)"/g)].map(([, pts]) =>
       pts.trim().split(/\s+/).map(pair => pair.split(",").map(Number)));
-    assert.ok(polylines.length >= 10, `${side} gutter renders paired PCB buses`);
+    assert.ok(polylines.length >= 10, `${side} gutter renders multi-lane PCB fans`);
     for (const pts of polylines) {
       for (let i = 1; i < pts.length; i++) {
         const dx = Math.abs(pts[i][0] - pts[i - 1][0]);
@@ -289,8 +289,10 @@ test("desktop side gutters draw 0/45/90-degree PCB buses, outward narrow routing
         `${side} anchored line must lead outward from content instead of vertically treading the edge`);
     }
     const pulses = svg.children.filter(child => child.frames);
-    assert.ok(pulses.length >= 6 && pulses.every(p => p.startTime === 0 && p.frames[0].opacity === 0 && p.frames.at(-1).opacity === 0));
+    assert.ok(pulses.length >= 5 && pulses.every(p => p.startTime === 0 && p.frames[0].opacity === 0 && p.frames.at(-1).opacity === 0));
   }
+  // Left conduit aligns vertically with the banner bracket's bottom drop.
+  assert.ok(left.children[0].innerHTML.includes(`points="${gutterWidth - 72}.0,280.0`), "left conduit continues the banner drop");
   const beforeLeft = left.children[0].innerHTML;
   rowOffsets = [320, 960, 1320];
   observeCallback();

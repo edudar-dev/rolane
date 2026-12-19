@@ -1,17 +1,17 @@
-// Banner PCB trace: 45-degree paired traces with circular knockout vias and pure-CSS pulses.
+// Banner PCB bracket: paired 45-degree traces wrapping above the headline and dropping
+// vertically into the left side gutter, with circular knockout vias and pure-CSS pulses.
 const MAST = {
-  placement: "inlet", box: "0 0 320 60", weight: 1.15, trail: 34,
+  placement: "inlet", box: "0 0 260 220", weight: 1.1, trail: 42,
   wires: [
-    { color: "link", delay: 8.5, points: [[0, 14], [96, 14], [110, 28], [218, 28], [226, 20], [268, 20]] },
-    { color: "brand", delay: 0.72, points: [[0, 24], [88, 24], [102, 38], [224, 38], [234, 28], [302, 28]] },
-    { color: "track", delay: 16.7, points: [[0, 38], [64, 38], [76, 50], [174, 50], [184, 40], [236, 40]] },
+    { color: "link", delay: 2.2, points: [[14, 220], [14, 42], [38, 18], [218, 18], [228, 28], [244, 28]] },
+    { color: "brand", delay: 11.4, points: [[24, 220], [24, 46], [42, 28], [206, 28], [214, 36], [230, 36]] },
   ],
 };
 
 function circuit(name, edge) {
   const wires = edge.wires.map((wire, i) => trace(`wire-${name}-${i}`, edge, wire));
   return `<svg class="edge tracks ${edge.placement}" viewBox="${edge.box}"
-  aria-hidden="true">${wires.join("\n")}</svg>`;
+  preserveAspectRatio="xMinYMax meet" aria-hidden="true">${wires.join("\n")}</svg>`;
 }
 
 function trace(id, { weight, trail }, { color, points, delay }) {
@@ -30,16 +30,16 @@ function trace(id, { weight, trail }, { color, points, delay }) {
   return `<path id="${id}" d="${path}" fill="none"
   stroke="var(--wire-color, var(--${color}))" stroke-width="var(--weight, ${weight})" stroke-linecap="round" stroke-linejoin="round"/>
 <g class="pad" transform="translate(${padX} ${padY})">
-  <circle r="2.8" fill="var(--page)" stroke="var(--${color})" stroke-width="1.15"/>
-  <circle r="1.0" fill="var(--${color})"/>
+  <circle r="2.7" fill="var(--page)" stroke="var(--${color})" stroke-width="1.15"/>
+  <circle r="0.95" fill="var(--${color})"/>
 </g>
 <g class="signal" style="--delay:${delay}s; --stop:-${stop}">
   <use class="tail" href="#${id}"/><use class="pulse" href="#${id}"/>
   <use class="halo" href="#${id}"/><use class="tip" href="#${id}"/>
   <g class="landing" transform="translate(${padX} ${padY})">
-    <circle r="5.6" opacity=".18"/>
-    <circle r="2.8"/>
-    <circle r="1.05" fill="var(--head)"/>
+    <circle r="5.4" opacity=".18"/>
+    <circle r="2.7"/>
+    <circle r="1.0" fill="var(--head)"/>
   </g>
 </g>`;
 }
@@ -59,7 +59,6 @@ header, .row, footer { position: relative; }
 .inlet {
   left: 0; bottom: calc(100% + 6px); height: calc(var(--mascot) * .414); width: auto;
   --node-glow: light-dark(oklch(50% .14 var(--hue) / .28), oklch(78% .14 var(--hue) / .42));
-  mask-image: linear-gradient(to left, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 32%, rgb(0 0 0 / 0.22) 56%, rgb(0 0 0 / 0.04) 76%, transparent 90%);
 }
 .inlet .pad { filter: drop-shadow(0 0 1.8px var(--node-glow)); }
 @media (prefers-color-scheme: dark) {
@@ -77,17 +76,17 @@ header:before {
 @media screen and (prefers-reduced-motion: no-preference) {
   .tracks {
     --signal: oklch(53% .215 calc(var(--hue) + 32)); --head: oklch(47% .19 calc(var(--hue) + 12));
-    --entry: 34;
+    --entry: 42;
   }
-  .signal { display: inline; --cycle: 24s; }
+  .signal { display: inline; --cycle: 20s; }
   .signal use, .landing {
     opacity: 0; animation: transmit var(--cycle) linear var(--delay) infinite;
   }
   .signal use { --wire-color: var(--signal); stroke-dasharray: 0 var(--lead) var(--span) 8000; }
-  .inlet .signal .tail { --lead: 0; --span: 34; --weight: 1.3; --alpha: .32; }
-  .inlet .signal .pulse { --lead: 18; --span: 16; --weight: 1.5; --alpha: .85; }
-  .inlet .signal .halo { --lead: 25; --span: 9; --weight: 4.5; --alpha: .18; }
-  .inlet .signal .tip { --lead: 29; --span: 5; --weight: 2.4; --alpha: 1; --wire-color: var(--head); }
+  .inlet .signal .tail { --lead: 0; --span: 42; --weight: 1.25; --alpha: .32; }
+  .inlet .signal .pulse { --lead: 22; --span: 20; --weight: 1.45; --alpha: .85; }
+  .inlet .signal .halo { --lead: 31; --span: 11; --weight: 4.5; --alpha: .18; }
+  .inlet .signal .tip { --lead: 36; --span: 6; --weight: 2.3; --alpha: 1; --wire-color: var(--head); }
   .landing { animation-name: arrive; fill: var(--signal); }
   @keyframes transmit {
     0% { opacity: 0; stroke-dashoffset: var(--entry); }

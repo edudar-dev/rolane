@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
+import { runInNewContext } from "node:vm";
 
-import { edition } from "../../site/edition.js";
-import worker from "../../site/worker.js";
+import { edition } from "./edition.js";
+import worker from "./worker.js";
 
 const SITE = "https://rolane.example";
 const RELEASES = "https://github.com/edudar-dev/rolane/releases";
@@ -197,10 +198,118 @@ test("circuit pulses reference unique paths", async () => {
   assert.equal(new Set(ids).size, ids.length);
   const uses = [...html.matchAll(/<use [^>]*href="#([^"]+)"/g)];
   const wires = [...html.matchAll(/<path id="wire-[^"]+" d="([^"]+)"/g)];
-  assert.equal(wires.length, 12);
+  assert.equal(wires.length, 2);
+  assert.doesNotMatch(html, /class="edge tracks (port|return)/);
   assert.equal(new Set(wires.map(([, path]) => path)).size, wires.length);
   assert.equal(uses.filter(([, id]) => id.startsWith("wire-")).length, wires.length * 4);
   for (const [, id] of uses) assert.ok(ids.includes(id), id);
+});
+
+test("the banner bracket uses paired 45-degree PCB lines and circular vias", async () => {
+  const html = await page();
+  const [inlet] = html.match(/<svg class="edge tracks inlet"[\s\S]*?<\/svg>/);
+  assert.doesNotMatch(inlet, /shape-rendering="crispEdges"/);
+  assert.match(inlet, /stroke-linecap="round" stroke-linejoin="round"/);
+  assert.match(inlet, /<circle r="2\.7" fill="var\(--page\)"/);
+  assert.doesNotMatch(inlet, /<rect /);
+  const paths = [...inlet.matchAll(/<path id="wire-mast-[^"]+" d="([^"]+)"/g)].map(([, d]) => d);
+  assert.equal(paths.length, 2);
+  for (const d of paths) {
+    const pts = [...d.matchAll(/[ML](-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)].map(([, x, y]) => [+x, +y]);
+    assert.ok(pts.length >= 4);
+    for (let i = 1; i < pts.length; i++) {
+      const dx = Math.abs(pts[i][0] - pts[i - 1][0]);
+      const dy = Math.abs(pts[i][1] - pts[i - 1][1]);
+      assert.ok(dx < 0.05 || dy < 0.05 || Math.abs(dx - dy) < 0.05,
+        `banner segment must be 0/45/90 deg, got dx=${dx}, dy=${dy}`);
+    }
+  }
+});
+
+test("desktop side gutters draw traced 0/45/90-degree PCB networks, horizontal fade and outward narrow routing", async () => {
+  const html = await page();
+  assert.match(html, /class="gutters" aria-hidden="true"/);
+  assert.match(html, /\.gutter-left\s*\{[^}]*radial-gradient\(/);
+  assert.match(html, /\.gutter-right\s*\{[^}]*radial-gradient\(/);
+  assert.match(html, /\.gutter-left\s*\{[^}]*mask-image:\s*linear-gradient\(to left,[^;]*46%[^;]*68%[^;]*84%[^;]*96%/);
+  assert.match(html, /\.gutter-right\s*\{[^}]*mask-image:\s*linear-gradient\(to right,[^;]*46%[^;]*68%[^;]*84%[^;]*96%/);
+  assert.match(html, /\.connector-nodes\s*\{[^}]*filter:\s*drop-shadow\(/);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => code);
+  assert.equal(scripts.length, 1);
+  function element() {
+    return { style: {}, children: [], attrs: {},
+      setAttribute(name, value) { this.attrs[name] = String(value); },
+      append(...nodes) { this.children.push(...nodes); },
+      replaceChildren() { this.children = []; },
+      animate(frames, options) { this.frames = frames; this.options = options; return this; } };
+  }
+  let gutterWidth = 620;
+  const frameHeight = 1400;
+  let rowOffsets = [340, 672, 963];
+  const left = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 0, width: gutterWidth, height: frameHeight }) });
+  const right = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 1800, width: gutterWidth, height: frameHeight }) });
+  const frame = { getBoundingClientRect: () => ({ top: 0, height: frameHeight }) };
+  const inlet = { getBoundingClientRect: () => ({ top: 62, bottom: 307, left: gutterWidth - 224, height: 245 }) };
+  const rows = () => rowOffsets.map((top, i) => ({
+    getBoundingClientRect: () => ({ top, bottom: top + (i === 2 ? 216 : i === 1 ? 291 : 332), height: i === 2 ? 216 : i === 1 ? 291 : 332 }),
+  }));
+  let observeCallback;
+  const motion = { matches: true, addEventListener(_, redraw) { this.redraw = redraw; } };
+  runInNewContext(scripts[0], {
+    document: {
+      querySelector: selector => selector === ".frame" ? frame : selector === ".gutter-left" ? left
+        : selector === ".gutter-right" ? right : selector === ".spread .inlet" ? inlet : null,
+      querySelectorAll: selector => selector === ".row" ? rows() : [],
+      createElementNS: element,
+    },
+    matchMedia: () => motion,
+    ResizeObserver: class { constructor(cb) { observeCallback = cb; } observe() {} },
+    window: { addEventListener() {} },
+  });
+  for (const [side, svg, rootX, outward] of [["left", left, gutterWidth - 8, -1], ["right", right, 8, 1]]) {
+    const markup = svg.children.map(child => child.innerHTML || "").join("\n");
+    assert.match(markup, /stroke-linecap="round" stroke-linejoin="round"/);
+    assert.match(markup, /class="connector-nodes"/);
+    const polylines = [...markup.matchAll(/<polyline[^>]*points="([^"]+)"/g)].map(([, pts]) =>
+      pts.trim().split(/\s+/).map(pair => pair.split(",").map(Number)));
+    assert.ok(polylines.length >= 15, `${side} gutter renders traced PCB network`);
+    for (const pts of polylines) {
+      for (let i = 1; i < pts.length; i++) {
+        const dx = Math.abs(pts[i][0] - pts[i - 1][0]);
+        const dy = Math.abs(pts[i][1] - pts[i - 1][1]);
+        assert.ok(dx < 0.05 || dy < 0.05 || Math.abs(dx - dy) < 0.05,
+          `${side} segment must be 0/45/90 deg, got dx=${dx}, dy=${dy}`);
+      }
+    }
+    const anchored = polylines.filter(pts => Math.abs(pts[0][0] - rootX) < 0.05);
+    assert.ok(anchored.length >= 4, `${side} divider bus anchors cleanly at x=${rootX}`);
+    for (const pts of anchored) {
+      assert.ok((pts[1][0] - pts[0][0]) * outward > 0.5,
+        `${side} anchored line must lead outward from content instead of vertically treading the edge`);
+      assert.ok(markup.includes(`cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}"`),
+        `${side} content-side endpoint at (${pts[0][0]}, ${pts[0][1]}) has a circular connector tip`);
+    }
+    const pulses = svg.children.filter(child => child.frames);
+    assert.ok(pulses.length >= 4 && pulses.every(p => p.startTime === 0 && p.frames[0].opacity === 0 && p.frames.at(-1).opacity === 0));
+  }
+  assert.ok(left.children[0].innerHTML.includes(`points="${gutterWidth - 200}.0,306.0`), "left conduit continues the banner drop");
+  const beforeLeft = left.children[0].innerHTML;
+  rowOffsets = [340, 820, 1140];
+  observeCallback();
+  assert.notEqual(left.children[0].innerHTML, beforeLeft, "resize re-anchors gutters to updated row positions");
+  gutterWidth = 80;
+  observeCallback();
+  const narrowPolylines = [...left.children[0].innerHTML.matchAll(/<polyline[^>]*points="([^"]+)"/g)]
+    .map(([, pts]) => pts.trim().split(/\s+/).map(pair => pair.split(",").map(Number)));
+  const narrowAnchored = narrowPolylines.filter(pts => Math.abs(pts[0][0] - (gutterWidth - 8)) < 0.05);
+  assert.ok(narrowAnchored.length >= 4, "narrow left gutter anchors cleanly");
+  for (const pts of narrowAnchored) {
+    assert.ok(pts[1][0] < pts[0][0] - 0.5, "narrow gutter lines lead outward away from content");
+  }
+  motion.matches = false;
+  motion.redraw();
+  assert.equal(left.children.filter(child => child.frames).length, 0);
+  assert.equal(right.children.filter(child => child.frames).length, 0);
 });
 
 test("an app can use the same edition without CLI content or role artwork", () => {
@@ -259,14 +368,14 @@ test("the page names every released target", async () => {
 test("the page loads nothing from another origin", async () => {
   const html = await page();
 
-  assert.doesNotMatch(html, /<script|<iframe|@import|url\(|\ssrc=/);
+  assert.doesNotMatch(html, /<script[^>]+src=|<iframe|\ssrcset=|@import|url\(|\ssrc=/);
   for (const [, href] of html.matchAll(/<link\b[^>]*\shref="([^"]*)"/g)) {
     assert.match(href, /^data:/);
   }
 });
 
 test("the masthead draws the rolane mark from assets/icons", async () => {
-  const svg = readFileSync(new URL("../../assets/icons/rolane.svg", import.meta.url), "utf8");
+  const svg = readFileSync(new URL("../assets/icons/rolane.svg", import.meta.url), "utf8");
   const shapes = svg.match(/<(rect|path)\b[^>]*\/>/g);
   const html = await page();
   assert.ok(shapes.length > 0);

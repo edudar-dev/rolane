@@ -7,7 +7,7 @@ import { circuits } from "./circuits.js";
  * Product artwork, copy, links and additional styles come from the calling site.
  */
 export function edition({ name, hue, icon, tagline, description, mascot = "", links,
-  spread, index, imprint, styles = "", rows, footer }) {
+  spread, gutters = "", script = "", index, imprint, styles = "", rows, footer }) {
   const contents = index.map(([id, title], i) =>
     `<a href="#${id}"><b>${String(i + 1).padStart(2, "0")}</b> ${title}</a>`).join("\n");
   return `<!doctype html>
@@ -27,6 +27,7 @@ ${styles}
 </head>
 <body>
 <div class="frame">
+${gutters}
 <main${spread ? ' class="illustrated"' : ""}>
 <header>
 ${spread ? "" : circuits.header + mascot}
@@ -42,10 +43,10 @@ ${contents}
 ${rows.map(rowMarkup).join("\n")}
 </main>
 <footer>
-${circuits.footer}
 ${footer}
 </footer>
 </div>
+${script}
 </body>
 </html>
 `;
@@ -59,9 +60,8 @@ ${circuits.header}
 </div>`;
 }
 
-function rowMarkup({ id, content }, position) {
+function rowMarkup({ id, content }) {
   return `<div class="row"${id ? ` id="${id}"` : ""}>
-${position ? circuits.divider(position) : ""}
 ${content}
 </div>`;
 }
@@ -217,7 +217,10 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
 }
 .spread h2 { margin: 0; font: bold clamp(36px, 5.22vw, 69px)/.99 var(--serif); letter-spacing: -.05em; }
 .spread em { font-weight: 400; color: var(--link); letter-spacing: -.06em; }
-.spread .inlet { height: clamp(22px, 2.65vw, 36px); bottom: auto; top: 7%; }
+.spread .inlet {
+  height: 100%; width: auto; top: 0; bottom: 0;
+  left: calc(-1 * min(16rem, max(0px, 50vw - min(45.5vw, 37rem) - 0.5rem)));
+}
 @media (max-width: 57rem) {
   .illustrated h1 { font-size: 2.4rem; }
   .illustrated header .icon { width: 2.1rem; }
@@ -228,7 +231,7 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
     min-height: clamp(244px, 65vw, 338px); padding: 0; align-items: start; justify-content: center;
   }
   .spread h2 { font-size: clamp(32px, 8.5vw, 46px); text-align: center; margin-top: 5vw; }
-  .spread .inlet { top: auto; bottom: 37%; height: clamp(22px, 6.3vw, 32px); left: -2%; }
+  .spread .inlet { display: none; }
   .illustrated header { gap: .48rem; padding-block: .8rem; }
   .illustrated h1 { font-size: 2rem; }
   .illustrated header .icon { width: 1.8rem; }

@@ -231,8 +231,8 @@ test("desktop side gutters draw asymmetric 0/45/90-degree PCB fans, wide fade an
   assert.match(html, /class="gutters" aria-hidden="true"/);
   assert.match(html, /\.gutter-left\s*\{[^}]*radial-gradient\(/);
   assert.match(html, /\.gutter-right\s*\{[^}]*radial-gradient\(/);
-  assert.match(html, /\.gutter-left\s*\{[^}]*mask-image:\s*linear-gradient\(to left,[^;]*48%[^;]*68%[^;]*84%[^;]*98%/);
-  assert.match(html, /\.gutter-right\s*\{[^}]*mask-image:\s*linear-gradient\(to right,[^;]*48%[^;]*68%[^;]*84%[^;]*98%/);
+  assert.match(html, /\.gutter-left\s*\{[^}]*mask-image:\s*linear-gradient\(to left,[^;]*55%[^;]*74%[^;]*88%[^;]*100%/);
+  assert.match(html, /\.gutter-right\s*\{[^}]*mask-image:\s*linear-gradient\(to right,[^;]*55%[^;]*74%[^;]*88%[^;]*100%/);
   assert.match(html, /\.connector-nodes\s*\{[^}]*filter:\s*drop-shadow\(/);
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => code);
   assert.equal(scripts.length, 1);
@@ -249,7 +249,7 @@ test("desktop side gutters draw asymmetric 0/45/90-degree PCB fans, wide fade an
   const left = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 0, width: gutterWidth, height: frameHeight }) });
   const right = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 1540, width: gutterWidth, height: frameHeight }) });
   const frame = { getBoundingClientRect: () => ({ top: 0, height: frameHeight }) };
-  const inlet = { getBoundingClientRect: () => ({ top: 60, bottom: 280, left: gutterWidth - 86, height: 220 }) };
+  const inlet = { getBoundingClientRect: () => ({ top: 40, bottom: 280, left: gutterWidth - 152, height: 240 }) };
   const rows = () => rowOffsets.map((top, i) => ({
     getBoundingClientRect: () => ({ top, bottom: top + (i === 2 ? 180 : 380), height: i === 2 ? 180 : 380 }),
   }));
@@ -292,7 +292,7 @@ test("desktop side gutters draw asymmetric 0/45/90-degree PCB fans, wide fade an
     assert.ok(pulses.length >= 5 && pulses.every(p => p.startTime === 0 && p.frames[0].opacity === 0 && p.frames.at(-1).opacity === 0));
   }
   // Left conduit aligns vertically with the banner bracket's bottom drop.
-  assert.ok(left.children[0].innerHTML.includes(`points="${gutterWidth - 72}.0,280.0`), "left conduit continues the banner drop");
+  assert.ok(left.children[0].innerHTML.includes(`points="${gutterWidth - 138}.0,280.0`), "left conduit continues the banner drop");
   const beforeLeft = left.children[0].innerHTML;
   rowOffsets = [320, 960, 1320];
   observeCallback();

@@ -1,10 +1,10 @@
 // Banner PCB bracket: paired 45-degree traces wrapping above the headline and dropping
 // vertically into the left side gutter, with circular knockout vias and pure-CSS pulses.
 const MAST = {
-  placement: "inlet", box: "0 0 260 220", weight: 1.1, trail: 42,
+  placement: "inlet", box: "0 0 320 240", weight: 1.15, trail: 44,
   wires: [
-    { color: "link", delay: 2.2, points: [[14, 220], [14, 42], [38, 18], [218, 18], [228, 28], [244, 28]] },
-    { color: "brand", delay: 11.4, points: [[24, 220], [24, 46], [42, 28], [206, 28], [214, 36], [230, 36]] },
+    { color: "link", delay: 2.2, points: [[14, 240], [14, 42], [38, 18], [268, 18], [278, 28], [298, 28]] },
+    { color: "brand", delay: 11.4, points: [[24, 240], [24, 46], [42, 28], [254, 28], [262, 36], [282, 36]] },
   ],
 };
 
@@ -58,12 +58,12 @@ main { --mascot: clamp(6rem, 9.7vw, 9.7rem); padding-top: calc(1.2rem + var(--ma
 header, .row, footer { position: relative; }
 .inlet {
   left: 0; bottom: calc(100% + 6px); height: calc(var(--mascot) * .414); width: auto;
-  --node-glow: light-dark(oklch(50% .14 var(--hue) / .28), oklch(78% .14 var(--hue) / .42));
+  --node-glow: light-dark(oklch(50% .14 var(--hue) / .28), oklch(80% .14 var(--hue) / .46));
 }
 .inlet .pad { filter: drop-shadow(0 0 1.8px var(--node-glow)); }
 @media (prefers-color-scheme: dark) {
   .frame { --track: oklch(56% .105 var(--hue)); }
-  .tracks { --brand: oklch(68% .13 var(--hue)); --link: oklch(82% .07 var(--hue)); }
+  .tracks { --brand: oklch(72% .11 var(--hue)); --link: oklch(82% .08 var(--hue)); }
 }
 header:before {
   content: ""; height: 5px; background: var(--text); position: absolute; top: -5px; left: -100vw;
@@ -76,17 +76,17 @@ header:before {
 @media screen and (prefers-reduced-motion: no-preference) {
   .tracks {
     --signal: oklch(53% .215 calc(var(--hue) + 32)); --head: oklch(47% .19 calc(var(--hue) + 12));
-    --entry: 42;
+    --entry: 44;
   }
   .signal { display: inline; --cycle: 20s; }
   .signal use, .landing {
     opacity: 0; animation: transmit var(--cycle) linear var(--delay) infinite;
   }
   .signal use { --wire-color: var(--signal); stroke-dasharray: 0 var(--lead) var(--span) 8000; }
-  .inlet .signal .tail { --lead: 0; --span: 42; --weight: 1.25; --alpha: .32; }
-  .inlet .signal .pulse { --lead: 22; --span: 20; --weight: 1.45; --alpha: .85; }
-  .inlet .signal .halo { --lead: 31; --span: 11; --weight: 4.5; --alpha: .18; }
-  .inlet .signal .tip { --lead: 36; --span: 6; --weight: 2.3; --alpha: 1; --wire-color: var(--head); }
+  .inlet .signal .tail { --lead: 0; --span: 44; --weight: 1.25; --alpha: .32; }
+  .inlet .signal .pulse { --lead: 23; --span: 21; --weight: 1.45; --alpha: .85; }
+  .inlet .signal .halo { --lead: 32; --span: 12; --weight: 4.5; --alpha: .18; }
+  .inlet .signal .tip { --lead: 38; --span: 6; --weight: 2.3; --alpha: 1; --wire-color: var(--head); }
   .landing { animation-name: arrive; fill: var(--signal); }
   @keyframes transmit {
     0% { opacity: 0; stroke-dashoffset: var(--entry); }

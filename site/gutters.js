@@ -1,7 +1,7 @@
-// Desktop side gutters: asymmetric motherboard-style PCB buses matching rolane's mockup.
-// Left side continues the banner's paired vertical drop into a wide lower-left fan; right
-// side counterbalances with upper-right diagonals, a mid-right horizontal bus, and a lower
-// return trace. All segments are strict 0/45/90 degrees and project outward in narrow spaces.
+// Desktop side gutters: intricate asymmetric motherboard-style PCB traces matching
+// rolane's reference mockup. Parallel mitered buses extend from row dividers and the
+// banner bracket's vertical drop, branching into multi-tier 0/45/90-degree fans with
+// hollow knockout vias, glowing pin dots, a wide outer fade, and staggered pulses.
 
 // Keep browser code as a source literal because Wrangler rewrites JS functions when bundling.
 const gutterSource = `function renderGutters() {
@@ -16,37 +16,18 @@ const gutterSource = `function renderGutters() {
   const rootGap = 10;
   const cycle = { duration: 14000, iterations: Infinity, easing: "linear" };
   const travelShare = 0.28;
-  const maxPulseOpacity = 0.56;
+  const maxPulseOpacity = 0.58;
 
-  // Route with strict 0/45/90-degree segments, always leaving x0 outward (never vertically along x0).
-  function route45(x0, y0, x1, y1, bias = 0.35) {
-    const r = v => Math.round(v * 10) / 10;
-    x0 = r(x0); y0 = r(y0); x1 = r(x1); y1 = r(y1);
-    const dx = r(x1 - x0), dy = r(y1 - y0);
-    const adx = Math.abs(dx), ady = Math.abs(dy);
-    if (adx < 0.05 || ady < 0.05) return [[x0, y0], [x1, y1]];
-    const sx = Math.sign(dx), sy = Math.sign(dy);
-    if (adx >= ady) {
-      const rawLead = (adx - ady) * bias;
-      const lead = rawLead > 0.5 ? r(rawLead) : 0;
-      const pts = [[x0, y0]];
-      if (lead > 0) pts.push([r(x0 + sx * lead), y0]);
-      const diagX = r(x0 + sx * (lead + ady));
-      pts.push([diagX, y1]);
-      if (Math.abs(x1 - diagX) > 0.5) pts.push([x1, y1]);
-      return pts;
+  // Build exact 0/45/90-degree polylines from relative integer steps.
+  function traceSteps(x0, y0, moves) {
+    let x = Math.round(x0), y = Math.round(y0);
+    const pts = [[x, y]];
+    for (const [dx, dy] of moves) {
+      x += Math.round(dx);
+      y += Math.round(dy);
+      pts.push([x, y]);
     }
-    const pts = [[x0, y0]];
-    const diagY = r(y0 + sy * adx);
-    pts.push([x1, diagY]);
-    if (Math.abs(y1 - diagY) > 0.5) pts.push([x1, y1]);
     return pts;
-  }
-
-  // Exact 45-degree polyline from explicit turns (verifies every segment stays 0/45/90 deg).
-  function poly(pts) {
-    const r = v => Math.round(v * 10) / 10;
-    return pts.map(([x, y]) => [r(x), r(y)]);
   }
 
   function pulseFrames(points, phase) {
@@ -77,19 +58,20 @@ const gutterSource = `function renderGutters() {
   }
 
   function makeBuilder(wires, nodes, pulses) {
-    const wireToken = tier => tier === "inner" ? "var(--wire-inner)"
+    const strokeOf = tier => tier === "inner" ? "var(--wire-inner)"
       : tier === "mid" ? "var(--wire-mid)" : "var(--wire-outer)";
     return {
       wire(pts, tier = "inner", animate = false, alt = false) {
         const coords = pts.map(p => \`\${p[0].toFixed(1)},\${p[1].toFixed(1)}\`).join(" ");
-        wires.push(\`<polyline fill="none" stroke="\${wireToken(tier)}" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" points="\${coords}"/>\`);
+        wires.push(\`<polyline fill="none" stroke="\${strokeOf(tier)}" stroke-width="1.05" stroke-linecap="round" stroke-linejoin="round" points="\${coords}"/>\`);
         if (animate) pulses.push({ points: pts, alt });
+        return pts;
       },
-      via(x, y, r = 2.5) {
+      via(x, y, r = 2.6) {
         nodes.push(\`<circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="\${r}" fill="var(--knockout)" stroke="var(--node-accent)" stroke-width="1.15"/>\`);
       },
-      pin(x, y) {
-        nodes.push(\`<circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="1.45" fill="var(--node-accent)"/>\`);
+      pin(x, y, r = 1.55) {
+        nodes.push(\`<circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="\${r}" fill="var(--node-accent)"/>\`);
       },
       root(x, y) {
         nodes.push(\`<circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="2.25" fill="var(--knockout)" stroke="var(--node-accent)" stroke-width="1.15"/><circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="0.85" fill="var(--node-accent)"/>\`);
@@ -105,65 +87,78 @@ const gutterSource = `function renderGutters() {
     svg.setAttribute("viewBox", \`0 0 \${width} \${frameHeight}\`);
 
     const rootX = width - rootGap;
-    const span = Math.max(width, 520);
-    const xOut = frac => Math.round(rootX - span * frac);
+    const span = Math.max(width, 540);
+    const s = f => Math.round(span * f);
     const rowAt = idx => rowRects[Math.min(idx, rowRects.length - 1)];
-    const rowY = (idx, frac) => Math.round(rowAt(idx).top - frameTop + rowAt(idx).height * frac);
+    const rowTop = idx => Math.round(rowAt(idx).top - frameTop);
+    const rowBot = idx => Math.round(rowAt(idx).bottom - frameTop);
+    const rowY = (idx, f) => Math.round(rowAt(idx).top - frameTop + rowAt(idx).height * f);
 
     const wires = [], nodes = [], pulses = [];
     const b = makeBuilder(wires, nodes, pulses);
 
-    // 1. Continuous paired vertical conduit descending from the banner bracket's bottom edge.
-    const dropTop = inletRect && inletRect.height > 10 ? Math.max(0, Math.round(inletRect.bottom - frameTop)) : Math.max(0, rowY(0, 0) - 44);
-    const scale = inletRect && inletRect.height > 10 ? inletRect.height / 220 : 1;
-    const dropX1 = inletRect && inletRect.height > 10 ? Math.round(inletRect.left - rect.left + 14 * scale) : xOut(0.18);
-    const dropX2 = inletRect && inletRect.height > 10 ? Math.round(inletRect.left - rect.left + 24 * scale) : dropX1 + 10;
-    const bendY = rowY(0, 0.78);
-    const fanMidY = rowY(1, 0.30);
-    const d1 = Math.max(18, Math.round((fanMidY - bendY) * 0.45));
+    // 1. Quiet upper-left: paired vertical conduit continuing the banner bracket drop.
+    const hasInlet = inletRect && inletRect.height > 10;
+    const dropTop = hasInlet ? Math.max(0, Math.round(inletRect.bottom - frameTop)) : Math.max(0, rowTop(0) - 44);
+    const scale = hasInlet ? inletRect.height / 240 : 1;
+    const dropX1 = hasInlet ? Math.round(inletRect.left - rect.left + 14 * scale) : rootX - s(0.24);
+    const dropX2 = hasInlet ? Math.round(inletRect.left - rect.left + 24 * scale) : dropX1 + 10;
+    const dropLen1 = Math.max(80, rowY(0, 0.86) - dropTop);
+    const jog = s(0.08);
+    const midDrop = Math.max(60, rowY(1, 0.42) - (dropTop + dropLen1 + jog));
+    const fanDiag = s(0.11);
 
-    b.wire(poly([[dropX1, dropTop], [dropX1, bendY], [dropX1 - d1, bendY + d1], [dropX1 - d1, fanMidY + 56], [dropX1 - d1 - 42, fanMidY + 98], [xOut(0.76), fanMidY + 98]]), "inner", true, false);
-    b.wire(poly([[dropX2, dropTop], [dropX2, bendY - 6], [dropX2 - d1, bendY - 6 + d1], [dropX2 - d1, fanMidY + 46], [dropX2 - d1 - 36, fanMidY + 82], [xOut(0.68), fanMidY + 82]]), "mid", false);
-    b.via(xOut(0.76), fanMidY + 98);
-    b.pin(xOut(0.68), fanMidY + 82);
+    const c1 = b.wire(traceSteps(dropX1, dropTop, [
+      [0, dropLen1], [jog, jog], [0, midDrop], [-fanDiag, fanDiag], [-s(0.26), 0], [-s(0.07), s(0.07)], [-s(0.14), 0]
+    ]), "inner", true, false);
+    const c2 = b.wire(traceSteps(dropX2, dropTop, [
+      [0, dropLen1 - 6], [jog, jog], [0, midDrop - 4], [-fanDiag, fanDiag], [-s(0.22), 0], [-s(0.06), -s(0.06)], [-s(0.10), 0]
+    ]), "mid", false);
+    b.via(...c1.at(-1));
+    b.pin(...c2.at(-1));
 
-    // Quiet upper-left spur branching up-left from the conduit near How it works.
-    const uSpurY = rowY(0, 0.92);
-    b.wire(route45(dropX1 - d1, uSpurY, xOut(0.56), uSpurY - 48, 0.25), "outer", false);
-    b.via(xOut(0.56), uSpurY - 48, 2.2);
+    // Short upward-left spur branching off the conduit beside How it works / Install.
+    const spurStart = c1[2];
+    const u1 = b.wire(traceSteps(spurStart[0], spurStart[1] + 24, [[-s(0.08), -s(0.08)], [-s(0.14), 0], [-s(0.06), -s(0.06)]]), "outer", false);
+    b.via(spurStart[0], spurStart[1] + 24, 2.0);
+    b.pin(...u1.at(-1));
 
-    // 2. Dense lower-left motherboard bus fanning out beside Install & Supported targets.
-    const busY = rowY(1, 0.68);
-    const lanes = [
-      { dy: -16, out: 0.72, endY: busY - 64, tier: "inner", anim: true, alt: true },
-      { dy: -6,  out: 0.84, endY: busY - 22, tier: "inner", anim: true, alt: false },
-      { dy: 4,   out: 0.88, endY: busY + 18, tier: "mid",   anim: false },
-      { dy: 14,  out: 0.78, endY: busY + 58, tier: "inner", anim: true, alt: false },
-      { dy: 24,  out: 0.62, endY: busY + 96, tier: "mid",   anim: false }
-    ];
-    lanes.forEach((lane, i) => {
-      const y0 = busY + lane.dy;
-      const pts = route45(rootX, y0, xOut(lane.out), lane.endY, 0.34 + i * 0.03);
-      b.wire(pts, lane.tier, lane.anim, lane.alt);
-      b.root(rootX, y0);
-      if (i % 2 === 0) b.via(xOut(lane.out), lane.endY);
-      else b.pin(xOut(lane.out), lane.endY);
-    });
+    // 2. Subtle mid-upper trace leaving the How it works / Install divider rule.
+    const div1Y = rowTop(1);
+    const d1 = b.wire(traceSteps(rootX, div1Y, [[-s(0.10), 0], [-s(0.06), -s(0.06)], [-s(0.14), 0], [-s(0.05), -s(0.05)]]), "mid", false);
+    b.root(rootX, div1Y);
+    b.via(...d1.at(-1), 2.3);
 
-    // Secondary outer fan-out branches splitting off the mid-lower bus.
-    const splitX = xOut(0.36);
-    b.wire(route45(splitX, busY - 22, xOut(0.64), busY - 94, 0.25), "outer", false);
-    b.via(splitX, busY - 22, 2.0);
-    b.pin(xOut(0.64), busY - 94);
+    // 3. Signature lower-left 4-lane parallel motherboard bus extending from Install / Platforms divider.
+    const div2Y = rowTop(2);
+    const b0 = b.wire(traceSteps(rootX, div2Y - 18, [[-s(0.16), 0], [-s(0.12), -s(0.12)], [-s(0.20), 0], [-s(0.09), -s(0.09)], [-s(0.14), 0]]), "inner", true, true);
+    const b1 = b.wire(traceSteps(rootX, div2Y - 8,  [[-s(0.20), 0], [-s(0.10), -s(0.10)], [-s(0.24), 0], [-s(0.08), s(0.08)], [-s(0.18), 0]]), "inner", true, false);
+    const b2 = b.wire(traceSteps(rootX, div2Y + 2,  [[-s(0.24), 0], [-s(0.10), s(0.10)],  [-s(0.22), 0], [-s(0.10), s(0.10)], [-s(0.16), 0]]), "mid", false);
+    const b3 = b.wire(traceSteps(rootX, div2Y + 12, [[-s(0.18), 0], [-s(0.12), s(0.12)],  [-s(0.18), 0], [-s(0.09), s(0.09)], [-s(0.12), 0]]), "inner", true, false);
+    [div2Y - 18, div2Y - 8, div2Y + 2, div2Y + 12].forEach(y => b.root(rootX, y));
+    b.via(...b0.at(-1));
+    b.pin(...b1.at(-1));
+    b.via(...b2.at(-1));
+    b.via(...b3.at(-1), 2.3);
 
-    // 3. Stepped lower-left drop beside Supported targets / footer.
-    const footY = rowY(2, 0.36);
-    b.wire(route45(rootX, footY, xOut(0.46), Math.min(frameHeight - 28, footY + 72), 0.32), "inner", true, true);
-    b.wire(route45(rootX, footY + 10, xOut(0.30), Math.min(frameHeight - 18, footY + 58), 0.38), "mid", false);
-    b.root(rootX, footY);
-    b.root(rootX, footY + 10);
-    b.via(xOut(0.46), Math.min(frameHeight - 28, footY + 72));
-    b.pin(xOut(0.30), Math.min(frameHeight - 18, footY + 58));
+    // Secondary branching spurs peeling off the lower-left bus for motherboard richness.
+    const s1 = b.wire(traceSteps(b0[2][0], b0[2][1], [[-s(0.07), -s(0.07)], [0, -s(0.08)], [-s(0.06), -s(0.06)]]), "outer", false);
+    b.via(...b0[2], 2.0);
+    b.pin(...s1.at(-1));
+    const s2 = b.wire(traceSteps(b1[2][0], b1[2][1], [[-s(0.08), -s(0.08)], [-s(0.12), 0]]), "mid", false);
+    b.pin(...s2.at(-1));
+    const s3 = b.wire(traceSteps(b2[2][0], b2[2][1], [[-s(0.09), s(0.09)], [-s(0.15), 0], [-s(0.06), s(0.06)]]), "outer", false);
+    b.via(...b2[2], 2.0);
+    b.pin(...s3.at(-1));
+
+    // 4. Stepped lower-left drop beside Supported targets & footer.
+    const fY = rowY(2, 0.52);
+    const f1 = b.wire(traceSteps(rootX, fY,      [[-s(0.11), 0], [-s(0.07), s(0.07)], [0, s(0.10)], [-s(0.08), s(0.08)], [-s(0.18), 0]]), "inner", true, true);
+    const f2 = b.wire(traceSteps(rootX, fY + 10, [[-s(0.08), 0], [-s(0.06), s(0.06)], [0, s(0.14)], [-s(0.06), s(0.06)]]), "mid", false);
+    b.root(rootX, fY);
+    b.root(rootX, fY + 10);
+    b.via(...f1.at(-1));
+    b.pin(...f2.at(-1));
 
     mountSide(svg, wires, nodes, pulses, true);
   }
@@ -175,62 +170,61 @@ const gutterSource = `function renderGutters() {
     svg.setAttribute("viewBox", \`0 0 \${width} \${frameHeight}\`);
 
     const rootX = rootGap;
-    const span = Math.max(width, 520);
-    const xOut = frac => Math.round(rootX + span * frac);
+    const span = Math.max(width, 540);
+    const s = f => Math.round(span * f);
     const rowAt = idx => rowRects[Math.min(idx, rowRects.length - 1)];
-    const rowY = (idx, frac) => Math.round(rowAt(idx).top - frameTop + rowAt(idx).height * frac);
+    const rowTop = idx => Math.round(rowAt(idx).top - frameTop);
+    const rowY = (idx, f) => Math.round(rowAt(idx).top - frameTop + rowAt(idx).height * f);
 
     const wires = [], nodes = [], pulses = [];
     const b = makeBuilder(wires, nodes, pulses);
 
-    // 1. Upper-right sweeping 45-degree diagonal fan beside Role presets / badge.
-    const uY = rowY(0, 0.68);
-    b.wire(route45(rootX, uY, xOut(0.62), Math.max(26, rowY(0, 0.08)), 0.24), "inner", true, true);
-    b.wire(route45(rootX, uY + 10, xOut(0.76), Math.max(42, rowY(0, 0.24)), 0.28), "mid", false);
-    b.wire(route45(rootX, uY + 20, xOut(0.52), rowY(0, 0.44), 0.36), "inner", true, false);
-    b.root(rootX, uY);
-    b.root(rootX, uY + 10);
-    b.root(rootX, uY + 20);
-    b.via(xOut(0.62), Math.max(26, rowY(0, 0.08)));
-    b.pin(xOut(0.76), Math.max(42, rowY(0, 0.24)));
-    b.via(xOut(0.52), rowY(0, 0.44), 2.1);
+    // 1. Upper-right sweeping diagonal tree beside Role presets / badge.
+    const uBase = rowY(0, 0.78);
+    const u1 = b.wire(traceSteps(rootX, uBase - 14, [[s(0.12), 0], [s(0.14), -s(0.14)], [s(0.12), 0], [s(0.16), -s(0.16)], [s(0.10), 0]]), "inner", true, true);
+    const u2 = b.wire(traceSteps(rootX, uBase - 4,  [[s(0.16), 0], [s(0.14), -s(0.14)], [s(0.16), 0], [s(0.12), -s(0.12)]]), "mid", false);
+    const u3 = b.wire(traceSteps(rootX, uBase + 6,  [[s(0.20), 0], [s(0.10), -s(0.10)], [s(0.22), 0], [s(0.08), -s(0.08)]]), "inner", true, false);
+    [uBase - 14, uBase - 4, uBase + 6].forEach(y => b.root(rootX, y));
+    b.via(...u1.at(-1));
+    b.pin(...u2.at(-1));
+    b.via(...u3.at(-1), 2.3);
 
-    // Upper-right outer spur angling up-right.
-    b.wire(route45(xOut(0.32), rowY(0, 0.36), xOut(0.48), Math.max(18, rowY(0, 0.02)), 0.2), "outer", false);
-    b.pin(xOut(0.48), Math.max(18, rowY(0, 0.02)));
+    // Upper-right secondary spurs reaching into the upper margin.
+    const us1 = b.wire(traceSteps(u1[2][0], u1[2][1], [[s(0.08), -s(0.08)], [0, -s(0.10)], [s(0.07), -s(0.07)]]), "outer", false);
+    b.via(...u1[2], 2.0);
+    b.pin(...us1.at(-1));
+    const us2 = b.wire(traceSteps(u3[2][0], u3[2][1], [[s(0.09), s(0.09)], [s(0.14), 0]]), "outer", false);
+    b.pin(...us2.at(-1));
 
-    // 2. Dense mid-right horizontal motherboard bus beside Quick start.
-    const mY = rowY(1, 0.22);
-    const lanes = [
-      { dy: -12, out: 0.78, endY: mY - 38, tier: "inner", anim: true, alt: false },
-      { dy: -2,  out: 0.86, endY: mY - 2,  tier: "inner", anim: true, alt: true },
-      { dy: 8,   out: 0.82, endY: mY + 34, tier: "mid",   anim: false },
-      { dy: 18,  out: 0.72, endY: mY + 72, tier: "inner", anim: true, alt: false },
-      { dy: 28,  out: 0.56, endY: mY + 108, tier: "outer", anim: false }
-    ];
-    lanes.forEach((lane, i) => {
-      const y0 = mY + lane.dy;
-      const pts = route45(rootX, y0, xOut(lane.out), lane.endY, 0.38 - i * 0.02);
-      b.wire(pts, lane.tier, lane.anim, lane.alt);
-      b.root(rootX, y0);
-      if (i % 2 === 0) b.via(xOut(lane.out), lane.endY);
-      else b.pin(xOut(lane.out), lane.endY);
-    });
+    // 2. Dense mid-right 4-lane motherboard bus extending from Quick start.
+    const mY = rowTop(1) + 46;
+    const m0 = b.wire(traceSteps(rootX, mY - 14, [[s(0.20), 0], [s(0.10), -s(0.10)], [s(0.22), 0], [s(0.09), -s(0.09)], [s(0.14), 0]]), "inner", true, false);
+    const m1 = b.wire(traceSteps(rootX, mY - 4,  [[s(0.26), 0], [s(0.09), s(0.09)],  [s(0.22), 0], [s(0.08), -s(0.08)], [s(0.14), 0]]), "inner", true, true);
+    const m2 = b.wire(traceSteps(rootX, mY + 6,  [[s(0.22), 0], [s(0.11), s(0.11)],  [s(0.24), 0], [s(0.09), s(0.09)],  [s(0.12), 0]]), "mid", false);
+    const m3 = b.wire(traceSteps(rootX, mY + 16, [[s(0.16), 0], [s(0.13), s(0.13)],  [s(0.18), 0], [s(0.10), s(0.10)],  [s(0.12), 0]]), "inner", true, false);
+    [mY - 14, mY - 4, mY + 6, mY + 16].forEach(y => b.root(rootX, y));
+    b.via(...m0.at(-1));
+    b.pin(...m1.at(-1));
+    b.via(...m2.at(-1));
+    b.via(...m3.at(-1), 2.3);
 
-    // Branching spur off the mid-right bus.
-    b.wire(route45(xOut(0.42), mY + 34, xOut(0.68), mY + 128, 0.25), "mid", false);
-    b.via(xOut(0.42), mY + 34, 2.0);
-    b.via(xOut(0.68), mY + 128, 2.2);
+    // Mid-right branching spurs for multi-tier circuit density.
+    const ms1 = b.wire(traceSteps(m1[2][0], m1[2][1], [[s(0.07), s(0.07)], [s(0.16), 0]]), "mid", false);
+    b.via(...m1[2], 2.0);
+    b.pin(...ms1.at(-1));
+    const ms2 = b.wire(traceSteps(m3[2][0], m3[2][1], [[0, s(0.12)], [s(0.09), s(0.09)], [s(0.14), 0]]), "outer", false);
+    b.via(...m3[2], 2.0);
+    b.pin(...ms2.at(-1));
 
     // 3. Lower-right sweeping return cradle beside Platform notes / footer.
-    const lY = rowY(2, 0.34);
-    const botY = Math.min(frameHeight - 22, rowY(2, 0.96));
-    b.wire(route45(rootX, lY, xOut(0.54), botY - 24, 0.34), "inner", true, true);
-    b.wire(route45(rootX, lY + 12, xOut(0.40), botY - 8, 0.42), "mid", false);
+    const lY = rowTop(2) + 28;
+    const drop = Math.max(54, Math.min(130, frameHeight - lY - 46));
+    const l1 = b.wire(traceSteps(rootX, lY,      [[s(0.16), 0], [s(0.07), s(0.07)], [0, drop - s(0.07)], [s(0.08), -s(0.08)], [s(0.22), 0], [s(0.08), -s(0.08)]]), "inner", true, true);
+    const l2 = b.wire(traceSteps(rootX, lY + 10, [[s(0.12), 0], [s(0.06), s(0.06)], [0, drop - s(0.06) + 10], [s(0.24), 0], [s(0.09), -s(0.09)]]), "mid", false);
     b.root(rootX, lY);
-    b.root(rootX, lY + 12);
-    b.via(xOut(0.54), botY - 24);
-    b.pin(xOut(0.40), botY - 8);
+    b.root(rootX, lY + 10);
+    b.via(...l1.at(-1));
+    b.pin(...l2.at(-1));
 
     mountSide(svg, wires, nodes, pulses, false);
   }
@@ -243,7 +237,7 @@ const gutterSource = `function renderGutters() {
     if (!motion.matches) return;
     const sideOffset = isLeft ? 0 : 0.37;
     pulses.forEach((spec, idx) => {
-      const phase = (sideOffset + idx * 0.17) % (1 - travelShare);
+      const phase = (sideOffset + idx * 0.16) % (1 - travelShare);
       const frames = pulseFrames(spec.points, phase);
       if (!frames) return;
       const pulse = document.createElementNS(ns, "g");
@@ -276,14 +270,14 @@ const STYLES = `
 .gutters {
   position: absolute; inset: 0; pointer-events: none; overflow: hidden;
   --knockout: var(--page);
-  --wash: light-dark(oklch(55% 0.14 var(--hue) / 0.02), oklch(64% 0.14 var(--hue) / 0.028));
-  --wire-inner: light-dark(oklch(48% 0.13 var(--hue) / 0.44), oklch(74% 0.11 var(--hue) / 0.48));
-  --wire-mid: light-dark(oklch(48% 0.12 var(--hue) / 0.32), oklch(68% 0.10 var(--hue) / 0.34));
-  --wire-outer: light-dark(oklch(48% 0.10 var(--hue) / 0.20), oklch(62% 0.09 var(--hue) / 0.22));
-  --node-accent: light-dark(oklch(46% 0.13 var(--hue)), oklch(80% 0.10 var(--hue)));
-  --node-glow: light-dark(oklch(48% 0.14 var(--hue) / 0.30), oklch(78% 0.14 var(--hue) / 0.44));
-  --pulse-main: light-dark(oklch(52% 0.20 calc(var(--hue) + 20)), oklch(84% 0.14 calc(var(--hue) + 20)));
-  --pulse-alt: light-dark(oklch(56% 0.16 var(--hue)), oklch(90% 0.08 var(--hue)));
+  --wash: light-dark(oklch(55% 0.14 var(--hue) / 0.018), oklch(66% 0.14 var(--hue) / 0.025));
+  --wire-inner: light-dark(oklch(46% 0.13 var(--hue) / 0.50), oklch(76% 0.10 var(--hue) / 0.58));
+  --wire-mid: light-dark(oklch(48% 0.12 var(--hue) / 0.36), oklch(70% 0.10 var(--hue) / 0.42));
+  --wire-outer: light-dark(oklch(48% 0.10 var(--hue) / 0.22), oklch(64% 0.09 var(--hue) / 0.26));
+  --node-accent: light-dark(oklch(44% 0.14 var(--hue)), oklch(84% 0.10 var(--hue)));
+  --node-glow: light-dark(oklch(48% 0.14 var(--hue) / 0.30), oklch(80% 0.14 var(--hue) / 0.48));
+  --pulse-main: light-dark(oklch(52% 0.20 calc(var(--hue) + 20)), oklch(86% 0.14 calc(var(--hue) + 20)));
+  --pulse-alt: light-dark(oklch(56% 0.16 var(--hue)), oklch(92% 0.08 var(--hue)));
 }
 .gutter-art {
   position: absolute; top: 0; bottom: 0; height: 100%;
@@ -291,21 +285,21 @@ const STYLES = `
 }
 .gutter-left {
   left: 0;
-  background: radial-gradient(ellipse 46% 26% at 68% 66%, var(--wash) 0%, transparent 100%);
-  mask-image: linear-gradient(to left, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 48%, rgb(0 0 0 / 0.58) 68%, rgb(0 0 0 / 0.22) 84%, transparent 98%);
+  background: radial-gradient(ellipse 48% 28% at 64% 68%, var(--wash) 0%, transparent 100%);
+  mask-image: linear-gradient(to left, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 55%, rgb(0 0 0 / 0.65) 74%, rgb(0 0 0 / 0.25) 88%, transparent 100%);
 }
 .gutter-right {
   right: 0;
-  background: radial-gradient(ellipse 46% 28% at 32% 48%, var(--wash) 0%, transparent 100%);
-  mask-image: linear-gradient(to right, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 48%, rgb(0 0 0 / 0.58) 68%, rgb(0 0 0 / 0.22) 84%, transparent 98%);
+  background: radial-gradient(ellipse 48% 30% at 36% 48%, var(--wash) 0%, transparent 100%);
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 55%, rgb(0 0 0 / 0.65) 74%, rgb(0 0 0 / 0.25) 88%, transparent 100%);
 }
-.connector-nodes { filter: drop-shadow(0 0 1.6px var(--node-glow)); }
+.connector-nodes { filter: drop-shadow(0 0 1.8px var(--node-glow)); }
 @media (max-width: 96rem) {
   .gutter-left {
-    mask-image: linear-gradient(to left, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 62%, rgb(0 0 0 / 0.42) 84%, transparent 100%);
+    mask-image: linear-gradient(to left, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 66%, rgb(0 0 0 / 0.45) 86%, transparent 100%);
   }
   .gutter-right {
-    mask-image: linear-gradient(to right, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 62%, rgb(0 0 0 / 0.42) 84%, transparent 100%);
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 66%, rgb(0 0 0 / 0.45) 86%, transparent 100%);
   }
 }
 @media (max-width: 64rem) { .gutters { display: none; } }

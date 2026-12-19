@@ -168,9 +168,9 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
   lists only unresolved threads, filtering client-side on `isResolved`.
 - `reviewer` verifies fixes on re-review and passes `resolve_thread_ids` to
   `submit-review`; threads are resolved only after the review POST succeeds.
-- Without Contents write (D5, the default) the app does not try. The review body ends
+- Without Contents write (D5, the default), the app does not try. The review body ends
   with a note listing the verified threads (`path:line` and comment URL) for the
-  maintainer to resolve, the output names them as `left_to_resolve` with a notice saying
+  maintainer to resolve; the output names them as `left_to_resolve` with a notice saying
   why, and the command succeeds. This holds for every event, and the note counts as body
   text. The `gh` fallback (D11) resolves as the person, as before.
 - Open threads stop a merge on GitHub only where the branch rules require conversation
@@ -239,7 +239,7 @@ always analyzes, and one of another branch does nothing. CodeQL default setup st
   interfaces for tests (`publish = false`), and `src/main.rs` is a thin binary entry
   point.
 - All tests and test doubles live under `tests/`:
-  - `tests/cli.rs` covers black-box CLI subprocess behaviour via `CARGO_BIN_EXE_rolane`.
+  - `tests/cli.rs` covers black-box CLI subprocess behavior via `CARGO_BIN_EXE_rolane`.
   - `tests/suite/main.rs` is a single integration test harness hosting module test suites
     and shared test doubles under `tests/suite/support/`, so Cargo compiles one test
     binary instead of one per module.
@@ -251,5 +251,5 @@ always analyzes, and one of another branch does nothing. CodeQL default setup st
   - `tests/codeql/test_codeql_due.py` covers the scheduled skip rule with
     `python3 -B -m unittest discover -s tests/codeql`
     ([code scanning](#code-scanning-d16)).
-- Test the behaviour available through each module's public interface. Add a narrow seam
-  when needed to exercise a behaviour without a real keyring, network or process.
+- Test the behavior available through each module's public interface. Add a narrow seam
+  when needed to exercise a behavior without a real keyring, network or process.

@@ -275,7 +275,7 @@ const gutterSource = `function renderGutters() {
     const retStartY = div1Y + u(152);
     const retDrop = Math.max(u(80), footY - retStartY - (u(96) + u(80) + u(42)));
     const ret = b.wire(traceSteps(rx(256), retStartY, [
-      [0, u(96)], [u(80), u(80)], [0, retDrop], [-u(42), u(42)], [-(rx(256) + u(38) - tipX), 0]
+      [0, u(96)], [u(80), u(80)], [0, retDrop], [-u(42), u(42)], [tipX - (rx(256) + u(80) - u(42)), 0]
     ]), "inner", true, false);
     b.via(...ret[0]); b.via(...ret.at(-1), tipRadius);
 

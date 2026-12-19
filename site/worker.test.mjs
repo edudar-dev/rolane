@@ -318,9 +318,11 @@ test("desktop side gutters draw traced 0/45/90-degree PCB networks, horizontal f
   rowOffsets = [340, 820, 1140];
   observeCallback();
   assert.notEqual(left.children[0].innerHTML, beforeLeft, "resize re-anchors gutters to updated row positions");
-  gutterWidth = 80;
-  observeCallback();
-  checkGeometry();
+  for (const width of [80, 720]) {
+    gutterWidth = width;
+    observeCallback();
+    checkGeometry();
+  }
   motion.matches = false;
   motion.redraw();
   assert.equal(left.children.filter(child => child.frames).length, 0);

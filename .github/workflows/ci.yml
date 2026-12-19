@@ -41,7 +41,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
-      - run: node --test site/worker.test.mjs
+      - run: node --test tests/site/worker.test.mjs
 
   packaging:
     # The release build of one static Linux target, checked against packaging.toml, run

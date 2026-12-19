@@ -9,6 +9,7 @@ const RELEASES = "https://github.com/edudar-dev/rolane/releases";
 // Served when the latest release cannot be fetched, so it has to be a published one.
 const PINNED_TAG = "v0.1.0";
 const CACHE_SECONDS = 300;
+const RELEASE_LOOKUP_TIMEOUT_MS = 2000;
 const INSTALLER_PATHS = new Set(["/install.sh", "/install.ps1"]);
 const EDGE_CACHE = { cf: { cacheTtl: CACHE_SECONDS, cacheEverything: true } };
 const TAG_IN_DOWNLOAD_URL = /\/releases\/download\/(v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\//;
@@ -34,7 +35,7 @@ const PLATFORM_STYLES = `
 `;
 
 const guide = roleGuide();
-const PAGE = edition({
+const PAGE_CONTENT = {
   name: "rolane",
   hue: 320,
   icon: ROLANE_ICON,
@@ -45,17 +46,18 @@ const PAGE = edition({
   script: gutters.script,
   styles: guide.styles + landscapeStyles + PLATFORM_STYLES + gutters.styles,
   links: `
-<a href="https://github.com/edudar-dev/rolane#readme">Docs</a>
-<a href="https://github.com/edudar-dev/rolane/releases">Releases</a>
-<a href="https://github.com/edudar-dev/rolane">
+<a href="https://github.com/edudar-dev/rolane#readme" aria-label="Docs" title="Docs">
+<svg class="mobile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg><span>Docs</span></a>
+<a href="https://github.com/edudar-dev/rolane/releases" aria-label="Releases" title="Releases">
+<svg class="mobile-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h9l9 9a2 2 0 0 1 0 2.8L14.8 21a2 2 0 0 1-2.8 0l-9-9z M8 7a1 1 0 1 0 0 2 1 1 0 1 0 0-2"/></svg><span>Releases</span></a>
+<a href="https://github.com/edudar-dev/rolane" aria-label="GitHub" title="GitHub">
 <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
 <path d="M12 0a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.3c-3.34.72-4.04-1.42-4.04-1.42-.55-1.39-1.34-1.76-1.34-1.76-1.09-.74.08-.73.08-.73 1.21.08 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5.99.1-.78.41-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.12-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6.01 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.24 2.88.12 3.18a4.63 4.63 0 0 1 1.24 3.22c0 4.61-2.81 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.38c0 .32.22.71.83.59A12 12 0 0 0 12 0Z"/>
-</svg>GitHub</a>`,
+</svg><span>GitHub</span></a>`,
   index: [
     ["how", "How it works"], ["presets", "Presets"], ["install", "Install"],
     ["quick-start", "Quick start"], ["platforms", "Platforms"],
   ],
-  imprint: "edudar.dev &nbsp; / &nbsp; v0.1",
   rows: [
     { content: guide.overview },
     { content: `
@@ -144,7 +146,7 @@ that need a key fail there.</p>
 </section>` },
   ],
   footer: 'MIT license. <a href="https://github.com/edudar-dev/rolane">edudar-dev/rolane</a>',
-});
+};
 
 export default {
   /**
@@ -161,13 +163,33 @@ export default {
   },
 };
 
-function pageResponse() {
-  return new Response(PAGE, {
+async function pageResponse() {
+  const tag = await latestPageTag();
+  const version = tag ? `<a class="version" href="${RELEASES}/tag/${tag}">${tag}</a>` : "";
+  return new Response(edition({ ...PAGE_CONTENT, version }), {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": `public, max-age=${CACHE_SECONDS}`,
     },
   });
+}
+
+// Return the validated latest release tag, or an empty string if unavailable.
+async function latestPageTag() {
+  try {
+    const response = await fetch(`${RELEASES}/latest`, {
+      ...EDGE_CACHE, redirect: "manual", signal: AbortSignal.timeout(RELEASE_LOOKUP_TIMEOUT_MS),
+    });
+    const location = response.headers.get("location") ?? "";
+    const prefix = `${RELEASES}/tag/`;
+    const tag = location.slice(prefix.length);
+    if (response.status >= 300 && response.status < 400 && location.startsWith(prefix) &&
+        /^v\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(tag)) return tag;
+    console.warn(`no valid latest release redirect: HTTP ${response.status}`);
+  } catch (error) {
+    console.warn(`cannot look up latest release: ${error}`);
+  }
+  return "";
 }
 
 async function installer(file) {

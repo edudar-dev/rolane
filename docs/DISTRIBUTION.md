@@ -113,8 +113,11 @@ npm trust github "@edudar.dev/rolane-<target>" --repo edudar-dev/rolane \
 ## Website
 
 - One zero-dependency Worker, `rolane-site`, serves `rolane.edudar.dev`. Its entry point
-  is `site/worker.js`. The Worker renders the page once when its modules load.
-- `/` and `/index.html` serve the same page. Selecting a v0.1 preset changes the bot in
+  is `site/worker.js`. The Worker renders the page per request using static page content.
+- `/` and `/index.html` serve the same page. The header links to the latest published
+  release using a validated GitHub redirect cached for five minutes. If the two-second
+  lookup fails, the page omits the link. Mobile navigation uses labelled icons.
+  Selecting a v0.1 preset changes the bot in
   the illustrated headline, example, badge, permissions and setup command together.
   Both pickers use native radio buttons and CSS. An inline script draws the desktop
   side gutters as circuit artwork, adapting to row geometry with `ResizeObserver` and

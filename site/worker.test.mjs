@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { edition } from "edition.js";
-import worker from "worker.js";
+import { edition } from "./edition.js";
+import worker from "./worker.js";
 
 const SITE = "https://rolane.example";
 const RELEASES = "https://github.com/edudar-dev/rolane/releases";

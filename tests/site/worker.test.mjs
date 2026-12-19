@@ -203,6 +203,28 @@ test("circuit pulses reference unique paths", async () => {
   for (const [, id] of uses) assert.ok(ids.includes(id), id);
 });
 
+test("the banner trace uses 45-degree paired PCB lines, circular vias and the Rolane left fade", async () => {
+  const html = await page();
+  const [inlet] = html.match(/<svg class="edge tracks inlet"[\s\S]*?<\/svg>/);
+  assert.doesNotMatch(inlet, /shape-rendering="crispEdges"/);
+  assert.match(inlet, /stroke-linecap="round" stroke-linejoin="round"/);
+  assert.match(inlet, /<circle r="2\.8" fill="var\(--page\)"/);
+  assert.doesNotMatch(inlet, /<rect /);
+  const paths = [...inlet.matchAll(/<path id="wire-mast-[^"]+" d="([^"]+)"/g)].map(([, d]) => d);
+  assert.equal(paths.length, 3);
+  for (const d of paths) {
+    const pts = [...d.matchAll(/[ML](-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g)].map(([, x, y]) => [+x, +y]);
+    assert.ok(pts.length >= 4);
+    for (let i = 1; i < pts.length; i++) {
+      const dx = Math.abs(pts[i][0] - pts[i - 1][0]);
+      const dy = Math.abs(pts[i][1] - pts[i - 1][1]);
+      assert.ok(dx < 0.05 || dy < 0.05 || Math.abs(dx - dy) < 0.05,
+        `banner segment must be 0/45/90 deg, got dx=${dx}, dy=${dy}`);
+    }
+  }
+  assert.match(html, /\.inlet\s*\{[^}]*mask-image:\s*linear-gradient\(to left,[^;]*32%[^;]*56%[^;]*76%[^;]*90%/);
+});
+
 test("an app can use the same edition without CLI content or role artwork", () => {
   const html = edition({
     name: "Example App", hue: 245, tagline: "A file manager", description: "Manage files.",

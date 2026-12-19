@@ -217,7 +217,7 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
 }
 .spread h2 { margin: 0; font: bold clamp(36px, 5.22vw, 69px)/.99 var(--serif); letter-spacing: -.05em; }
 .spread em { font-weight: 400; color: var(--link); letter-spacing: -.06em; }
-.spread .inlet { height: clamp(22px, 2.65vw, 36px); bottom: auto; top: 7%; }
+.spread .inlet { height: clamp(32px, 3.6vw, 48px); bottom: auto; top: 8%; left: -4.5rem; }
 @media (max-width: 57rem) {
   .illustrated h1 { font-size: 2.4rem; }
   .illustrated header .icon { width: 2.1rem; }

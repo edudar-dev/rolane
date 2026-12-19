@@ -3,12 +3,11 @@
 const OFFSCREEN_LEAD = 5000;
 
 const MAST = {
-  placement: "inlet", box: "0 -64 272 64", weight: 3, trail: 38,
-  startX: 0 - OFFSCREEN_LEAD,
+  placement: "inlet", box: "0 0 320 60", weight: 1.15, trail: 34, smooth: true,
   wires: [
-    { color: "link", delay: 8.5, y: -34, turns: [20, -27, 27, -20, 34, -13, 107] },
-    { color: "brand", delay: 0.72, y: -47, turns: [65, -41, 71, -35, 145, -29, 151, -23, 237] },
-    { color: "track", delay: 16.7, y: -60, turns: [104, -49, 151, -58, 190] },
+    { color: "link", delay: 8.5, points: [[0, 14], [96, 14], [110, 28], [218, 28], [226, 20], [268, 20]] },
+    { color: "brand", delay: 0.72, points: [[0, 24], [88, 24], [102, 38], [224, 38], [234, 28], [302, 28]] },
+    { color: "track", delay: 16.7, points: [[0, 38], [64, 38], [76, 50], [174, 50], [184, 40], [236, 40]] },
   ],
 };
 const BASE = {
@@ -41,40 +40,65 @@ const LEFT = {
 
 function circuit(name, edge) {
   const wires = edge.wires.map((wire, i) => trace(`wire-${name}-${i}`, edge, wire));
+  const rendering = edge.smooth ? "" : ' shape-rendering="crispEdges"';
   return `<svg class="edge tracks ${edge.placement}" viewBox="${edge.box}"
-  aria-hidden="true" shape-rendering="crispEdges">${wires.join("\n")}</svg>`;
+  aria-hidden="true"${rendering}>${wires.join("\n")}</svg>`;
 }
 
-function trace(id, { startX, weight, trail }, { color, y, turns, delay }) {
+function trace(id, { startX, weight, trail, smooth }, { color, y, turns, points, delay }) {
   let padX = startX;
   let padY = y;
   let length = 0;
-  let path = `M${startX} ${y}`;
+  let path = "";
   // Measure the same segments used for drawing so the signal always stops at the pad.
-  turns.forEach((coordinate, index) => {
-    if (index % 2 === 0) {
-      length += Math.abs(coordinate - padX);
-      padX = coordinate;
-      path += `H${coordinate}`;
-    } else {
-      length += Math.abs(coordinate - padY);
-      padY = coordinate;
-      path += `V${coordinate}`;
+  if (points) {
+    [padX, padY] = points[0];
+    path = `M${padX} ${padY}`;
+    for (let i = 1; i < points.length; i++) {
+      const [x, nextY] = points[i];
+      length += Math.hypot(x - padX, nextY - padY);
+      path += `L${x} ${nextY}`;
+      padX = x;
+      padY = nextY;
     }
-  });
+  } else {
+    path = `M${startX} ${y}`;
+    turns.forEach((coordinate, index) => {
+      if (index % 2 === 0) {
+        length += Math.abs(coordinate - padX);
+        padX = coordinate;
+        path += `H${coordinate}`;
+      } else {
+        length += Math.abs(coordinate - padY);
+        padY = coordinate;
+        path += `V${coordinate}`;
+      }
+    });
+  }
+  const strokeCaps = smooth ? ' stroke-linecap="round" stroke-linejoin="round"' : "";
+  const pad = smooth
+    ? `<circle r="2.8" fill="var(--page)" stroke="var(--${color})" stroke-width="1.15"/>
+  <circle r="1.0" fill="var(--${color})"/>`
+    : `<rect x="-5" y="-5" width="11" height="11" fill="var(--${color})"/>
+  <rect x="-2" y="-2" width="5" height="5" fill="var(--page)"/>`;
+  const landing = smooth
+    ? `<circle r="5.6" opacity=".18"/>
+    <circle r="2.8"/>
+    <circle r="1.05" fill="var(--head)"/>`
+    : `<rect x="-8" y="-8" width="17" height="17" opacity=".16"/>
+    <rect x="-5" y="-5" width="11" height="11"/>
+    <rect x="-2" y="-2" width="5" height="5" fill="var(--head)"/>`;
+  const stop = (length - trail).toFixed(1);
   return `<path id="${id}" d="${path}" fill="none"
-  stroke="var(--wire-color, var(--${color}))" stroke-width="var(--weight, ${weight})"/>
+  stroke="var(--wire-color, var(--${color}))" stroke-width="var(--weight, ${weight})"${strokeCaps}/>
 <g class="pad" transform="translate(${padX} ${padY})">
-  <rect x="-5" y="-5" width="11" height="11" fill="var(--${color})"/>
-  <rect x="-2" y="-2" width="5" height="5" fill="var(--page)"/>
+  ${pad}
 </g>
-<g class="signal" style="--delay:${delay}s; --stop:-${length - trail}">
+<g class="signal" style="--delay:${delay}s; --stop:-${stop}">
   <use class="tail" href="#${id}"/><use class="pulse" href="#${id}"/>
   <use class="halo" href="#${id}"/><use class="tip" href="#${id}"/>
   <g class="landing" transform="translate(${padX} ${padY})">
-    <rect x="-8" y="-8" width="17" height="17" opacity=".16"/>
-    <rect x="-5" y="-5" width="11" height="11"/>
-    <rect x="-2" y="-2" width="5" height="5" fill="var(--head)"/>
+    ${landing}
   </g>
 </g>`;
 }
@@ -91,7 +115,12 @@ main { --mascot: clamp(6rem, 9.7vw, 9.7rem); padding-top: calc(1.2rem + var(--ma
 }
 .frame { overflow: clip; --track: color-mix(in oklch, var(--brand) 60%, var(--link)); }
 header, .row, footer { position: relative; }
-.inlet { left: 0; bottom: calc(100% + 6px); height: calc(var(--mascot) * .414); width: auto; }
+.inlet {
+  left: 0; bottom: calc(100% + 6px); height: calc(var(--mascot) * .414); width: auto;
+  --node-glow: light-dark(oklch(50% .14 var(--hue) / .28), oklch(78% .14 var(--hue) / .42));
+  mask-image: linear-gradient(to left, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 32%, rgb(0 0 0 / 0.22) 56%, rgb(0 0 0 / 0.04) 76%, transparent 90%);
+}
+.inlet .pad { filter: drop-shadow(0 0 1.8px var(--node-glow)); }
 @media (prefers-color-scheme: dark) {
   .frame { --track: oklch(56% .105 var(--hue)); }
   .tracks { --brand: oklch(68% .13 var(--hue)); --link: oklch(82% .07 var(--hue)); }
@@ -143,6 +172,11 @@ header:before {
   .signal .pulse { --lead: 20; --span: 18; --weight: 3; --alpha: .88; }
   .signal .halo { --lead: 28; --span: 10; --weight: 11; --alpha: .16; }
   .signal .tip { --lead: 31; --span: 7; --weight: 7; --alpha: 1; --wire-color: var(--head); }
+  .inlet { --entry: 34; }
+  .inlet .signal .tail { --lead: 0; --span: 34; --weight: 1.3; --alpha: .32; }
+  .inlet .signal .pulse { --lead: 18; --span: 16; --weight: 1.5; --alpha: .85; }
+  .inlet .signal .halo { --lead: 25; --span: 9; --weight: 4.5; --alpha: .18; }
+  .inlet .signal .tip { --lead: 29; --span: 5; --weight: 2.4; --alpha: 1; --wire-color: var(--head); }
   .landing { animation-name: arrive; fill: var(--signal); }
   .port .signal .tip { --weight: 5; --span: 5; --lead: 12; }
   .port .signal .pulse { --weight: 2; --span: 10; --lead: 7; }
@@ -168,31 +202,20 @@ header:before {
   .port.tracks { --entry: max(-4983px, calc(-5055px + max(4.5vw, 50vw - 37rem) / .75)); }
 }
 @media (min-width: 82rem) {
-  :is(.inlet, .return) { --entry: -4770; }
+  .return { --entry: -4770; }
 }
 @media (min-width: 95rem) {
-  :is(.inlet, .return) { --entry: -4570; }
+  .return { --entry: -4570; }
 }
 @media (min-width: 126rem) {
-  :is(.inlet, .return) { --entry: -4150; }
+  .return { --entry: -4150; }
 }
 @media (max-width: 47rem) {
-  :is(.inlet, .return) { --entry: -4920; }
+  .return { --entry: -4920; }
 }
 @media (min-width: 48rem) and (max-width: 57rem) {
-  :is(.inlet, .return) { --entry: -4790; }
+  .return { --entry: -4790; }
   .port.tracks { --entry: max(-4983px, calc(-5055px + (50vw - 21rem) / .75)); }
-}
-/* The headline trace starts at the page margin, so add that margin, in trace units, to the
-   lead less its 38-unit trail. A unit is 1/64 of the trace's height: 108.7px is the 4.5vw
-   margin while the height follows 2.65vw, .5625 and .34375 are the tallest and shortest
-   scales, and narrow screens pull the trace 2% left. */
-.spread .inlet { --entry: calc(-4962px + max(108.7px, (50vw - 37rem) / .5625)); }
-@media (max-width: 57rem) {
-  .spread .inlet { --entry: calc(-4962px + max(5vw, 50vw - 21rem) / .34375); }
-}
-@media (max-width: 39rem) {
-  .spread .inlet { --entry: calc(-4962px + max(33px, 6.4vw)); }
 }
 `;
 

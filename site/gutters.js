@@ -1,7 +1,8 @@
-// Desktop side gutters: intricate asymmetric motherboard-style PCB traces matching
-// rolane's reference mockup. Parallel mitered buses extend from row dividers and the
-// banner bracket's vertical drop, branching into multi-tier 0/45/90-degree fans with
-// hollow knockout vias, glowing pin dots, a wide outer fade, and staggered pulses.
+// Desktop side gutters: traced directly from rolane's reference mockup.
+// Coordinates are authored in mockup units relative to <main>'s edge and scaled to the
+// live row dividers (Row 0/1, Row 1/2, Row 2/Footer) via ResizeObserver. Left side
+// continues the banner's vertical drop into a wide lower-left PCB field; right side
+// fans from the Row 0/1 divider up-right and mid-right, returning cleanly into the footer.
 
 // Keep browser code as a source literal because Wrangler rewrites JS functions when bundling.
 const gutterSource = `function renderGutters() {
@@ -13,7 +14,6 @@ const gutterSource = `function renderGutters() {
   if (!frame || !leftSvg || !rightSvg) return;
 
   const minGutterWidth = 36;
-  const rootGap = 10;
   const cycle = { duration: 14000, iterations: Infinity, easing: "linear" };
   const travelShare = 0.28;
   const maxPulseOpacity = 0.58;
@@ -70,11 +70,8 @@ const gutterSource = `function renderGutters() {
       via(x, y, r = 2.6) {
         nodes.push(\`<circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="\${r}" fill="var(--knockout)" stroke="var(--node-accent)" stroke-width="1.15"/>\`);
       },
-      pin(x, y, r = 1.55) {
+      pin(x, y, r = 1.6) {
         nodes.push(\`<circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="\${r}" fill="var(--node-accent)"/>\`);
-      },
-      root(x, y) {
-        nodes.push(\`<circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="2.25" fill="var(--knockout)" stroke="var(--node-accent)" stroke-width="1.15"/><circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="0.85" fill="var(--node-accent)"/>\`);
       }
     };
   }
@@ -86,79 +83,98 @@ const gutterSource = `function renderGutters() {
     if (width < minGutterWidth || !rowRects.length) return;
     svg.setAttribute("viewBox", \`0 0 \${width} \${frameHeight}\`);
 
-    const rootX = width - rootGap;
-    const span = Math.max(width, 540);
-    const s = f => Math.round(span * f);
     const rowAt = idx => rowRects[Math.min(idx, rowRects.length - 1)];
-    const rowTop = idx => Math.round(rowAt(idx).top - frameTop);
-    const rowBot = idx => Math.round(rowAt(idx).bottom - frameTop);
-    const rowY = (idx, f) => Math.round(rowAt(idx).top - frameTop + rowAt(idx).height * f);
+    const row0Top = Math.round(rowAt(0).top - frameTop);
+    const div1Y = Math.round(rowAt(1).top - frameTop);
+    const div2Y = Math.round(rowAt(2).top - frameTop);
+    const footY = Math.round(rowAt(2).bottom - frameTop);
+    // Scale mockup pixel units (gutter ~1000u, row height ~300u) to live layout cleanly.
+    const k = Math.max(0.58, Math.min(1.0, Math.max(width, 560) / 960));
+    const u = v => Math.round(v * k);
+    const lx = dist => Math.round(width - dist * k);
 
     const wires = [], nodes = [], pulses = [];
     const b = makeBuilder(wires, nodes, pulses);
 
-    // 1. Quiet upper-left: paired vertical conduit continuing the banner bracket drop.
+    // 1. Banner-to-gutter vertical conduit (quiet upper-left, matching mockup x=-330).
     const hasInlet = inletRect && inletRect.height > 10;
-    const dropTop = hasInlet ? Math.max(0, Math.round(inletRect.bottom - frameTop)) : Math.max(0, rowTop(0) - 44);
-    const scale = hasInlet ? inletRect.height / 240 : 1;
-    const dropX1 = hasInlet ? Math.round(inletRect.left - rect.left + 14 * scale) : rootX - s(0.24);
-    const dropX2 = hasInlet ? Math.round(inletRect.left - rect.left + 24 * scale) : dropX1 + 10;
-    const dropLen1 = Math.max(80, rowY(0, 0.86) - dropTop);
-    const jog = s(0.08);
-    const midDrop = Math.max(60, rowY(1, 0.42) - (dropTop + dropLen1 + jog));
-    const fanDiag = s(0.11);
-
-    const c1 = b.wire(traceSteps(dropX1, dropTop, [
-      [0, dropLen1], [jog, jog], [0, midDrop], [-fanDiag, fanDiag], [-s(0.26), 0], [-s(0.07), s(0.07)], [-s(0.14), 0]
+    const dropTop = hasInlet ? Math.max(0, Math.round(inletRect.bottom - frameTop)) : Math.max(0, row0Top - 44);
+    const scale = hasInlet ? inletRect.height / 245 : 1;
+    const rawDropX = hasInlet ? Math.round(inletRect.left - rect.left + 24 * scale) : lx(330);
+    const dropX = Math.max(8, Math.min(width - 24, rawDropX));
+    const elbowY = Math.max(dropTop + u(140), div1Y - u(16));
+    const jog1 = width < 140 ? -Math.min(20, dropX - 6) : Math.min(u(80), Math.max(0, width - dropX - 72));
+    const jog2 = width < 140 ? 0 : Math.min(u(40), Math.max(0, width - (dropX + jog1) - 36));
+    const conduit = b.wire(traceSteps(dropX, dropTop, [
+      [0, elbowY - dropTop], [jog1, Math.abs(jog1)], [0, u(86)], [jog2, Math.abs(jog2)]
     ]), "inner", true, false);
-    const c2 = b.wire(traceSteps(dropX2, dropTop, [
-      [0, dropLen1 - 6], [jog, jog], [0, midDrop - 4], [-fanDiag, fanDiag], [-s(0.22), 0], [-s(0.06), -s(0.06)], [-s(0.10), 0]
-    ]), "mid", false);
-    b.via(...c1.at(-1));
-    b.pin(...c2.at(-1));
+    b.via(...conduit.at(-1));
 
-    // Short upward-left spur branching off the conduit beside How it works / Install.
-    const spurStart = c1[2];
-    const u1 = b.wire(traceSteps(spurStart[0], spurStart[1] + 24, [[-s(0.08), -s(0.08)], [-s(0.14), 0], [-s(0.06), -s(0.06)]]), "outer", false);
-    b.via(spurStart[0], spurStart[1] + 24, 2.0);
-    b.pin(...u1.at(-1));
+    // Upper-mid vertical PCB islands beside Install (matching mockup x=-170..-236).
+    const v1 = b.wire(traceSteps(lx(236), div1Y - u(24), [[0, u(180)], [u(24), u(24)]]), "mid", false);
+    b.via(...v1[0]); b.via(...v1.at(-1));
+    const v2 = b.wire(traceSteps(lx(174), div1Y + u(30), [[-u(34), u(34)], [0, u(104)], [u(20), u(20)]]), "inner", false);
+    b.via(...v2[0]); b.via(...v2.at(-1));
 
-    // 2. Subtle mid-upper trace leaving the How it works / Install divider rule.
-    const div1Y = rowTop(1);
-    const d1 = b.wire(traceSteps(rootX, div1Y, [[-s(0.10), 0], [-s(0.06), -s(0.06)], [-s(0.14), 0], [-s(0.05), -s(0.05)]]), "mid", false);
-    b.root(rootX, div1Y);
-    b.via(...d1.at(-1), 2.3);
+    // 2. Primary Row 1/2 divider bus (mockup y=963) — fans left, up-left and down-left.
+    const m0 = b.wire(traceSteps(width - 4, div2Y - u(6), [
+      [-u(104), 0], [-u(48), -u(48)], [-u(110), 0], [-u(28), -u(28)], [0, -u(70)], [-u(18), -u(18)], [-u(86), 0], [-u(22), -u(22)], [-u(76), 0]
+    ]), "inner", true, true);
+    b.via(...m0.at(-1));
 
-    // 3. Signature lower-left 4-lane parallel motherboard bus extending from Install / Platforms divider.
-    const div2Y = rowTop(2);
-    const b0 = b.wire(traceSteps(rootX, div2Y - 18, [[-s(0.16), 0], [-s(0.12), -s(0.12)], [-s(0.20), 0], [-s(0.09), -s(0.09)], [-s(0.14), 0]]), "inner", true, true);
-    const b1 = b.wire(traceSteps(rootX, div2Y - 8,  [[-s(0.20), 0], [-s(0.10), -s(0.10)], [-s(0.24), 0], [-s(0.08), s(0.08)], [-s(0.18), 0]]), "inner", true, false);
-    const b2 = b.wire(traceSteps(rootX, div2Y + 2,  [[-s(0.24), 0], [-s(0.10), s(0.10)],  [-s(0.22), 0], [-s(0.10), s(0.10)], [-s(0.16), 0]]), "mid", false);
-    const b3 = b.wire(traceSteps(rootX, div2Y + 12, [[-s(0.18), 0], [-s(0.12), s(0.12)],  [-s(0.18), 0], [-s(0.09), s(0.09)], [-s(0.12), 0]]), "inner", true, false);
-    [div2Y - 18, div2Y - 8, div2Y + 2, div2Y + 12].forEach(y => b.root(rootX, y));
-    b.via(...b0.at(-1));
-    b.pin(...b1.at(-1));
-    b.via(...b2.at(-1));
-    b.via(...b3.at(-1), 2.3);
+    const m1 = b.wire(traceSteps(width - 4, div2Y + u(2), [
+      [-u(108), 0], [-u(44), -u(44)], [-u(240), 0], [-u(46), -u(46)], [-u(184), 0], [-u(28), -u(28)]
+    ]), "inner", true, false);
+    b.via(...m1.at(-1));
 
-    // Secondary branching spurs peeling off the lower-left bus for motherboard richness.
-    const s1 = b.wire(traceSteps(b0[2][0], b0[2][1], [[-s(0.07), -s(0.07)], [0, -s(0.08)], [-s(0.06), -s(0.06)]]), "outer", false);
-    b.via(...b0[2], 2.0);
-    b.pin(...s1.at(-1));
-    const s2 = b.wire(traceSteps(b1[2][0], b1[2][1], [[-s(0.08), -s(0.08)], [-s(0.12), 0]]), "mid", false);
-    b.pin(...s2.at(-1));
-    const s3 = b.wire(traceSteps(b2[2][0], b2[2][1], [[-s(0.09), s(0.09)], [-s(0.15), 0], [-s(0.06), s(0.06)]]), "outer", false);
-    b.via(...b2[2], 2.0);
-    b.pin(...s3.at(-1));
+    const m2 = b.wire(traceSteps(width - 4, div2Y + u(10), [
+      [-u(112), 0], [-u(48), u(48)], [-u(106), 0]
+    ]), "inner", false);
+    b.via(...m2.at(-1));
 
-    // 4. Stepped lower-left drop beside Supported targets & footer.
-    const fY = rowY(2, 0.52);
-    const f1 = b.wire(traceSteps(rootX, fY,      [[-s(0.11), 0], [-s(0.07), s(0.07)], [0, s(0.10)], [-s(0.08), s(0.08)], [-s(0.18), 0]]), "inner", true, true);
-    const f2 = b.wire(traceSteps(rootX, fY + 10, [[-s(0.08), 0], [-s(0.06), s(0.06)], [0, s(0.14)], [-s(0.06), s(0.06)]]), "mid", false);
-    b.root(rootX, fY);
-    b.root(rootX, fY + 10);
-    b.via(...f1.at(-1));
-    b.pin(...f2.at(-1));
+    const m3 = b.wire(traceSteps(width - 4, div2Y + u(20), [
+      [-u(108), 0], [-u(50), u(50)], [-u(58), 0], [-u(46), u(46)], [0, u(54)]
+    ]), "mid", true, false);
+    b.via(...m3.at(-1));
+
+    // Secondary branch dropping straight down near Supported targets / footer (mockup x=-154).
+    const dDrop = b.wire(traceSteps(lx(154), div2Y + u(78), [[0, Math.min(u(148), Math.max(u(80), footY - div2Y - u(70)))]]), "mid", false);
+    b.via(...dDrop[0]); b.via(...dDrop.at(-1));
+    b.via(lx(154), div2Y + u(122), 2.3);
+
+    // 3. Mid-left floating PCB buses & islands (matching mockup x=-300..-890, y=740..1240).
+    const f1 = b.wire(traceSteps(lx(608), div1Y + u(74), [[u(32), 0], [u(68), u(68)], [u(84), 0], [u(20), u(20)]]), "mid", false);
+    b.via(...f1[0]); b.via(...f1.at(-1));
+
+    const f2 = b.wire(traceSteps(lx(824), div1Y + u(78), [[u(58), u(58)]]), "outer", false);
+    b.via(...f2[0]); b.via(...f2.at(-1));
+
+    const f3 = b.wire(traceSteps(lx(878), div1Y + u(140), [[u(74), 0], [u(32), u(32)], [u(78), 0], [u(26), u(26)]]), "outer", false);
+    b.via(...f3[0]); b.via(...f3.at(-1));
+
+    const f4 = b.wire(traceSteps(lx(830), div1Y + u(220), [[u(24), -u(24)], [u(122), 0]]), "outer", false);
+    b.via(...f4[0]); b.via(...f4.at(-1));
+
+    const f5 = b.wire(traceSteps(lx(636), div2Y - u(26), [[u(32), -u(32)], [u(104), 0], [u(12), u(12)], [u(48), 0]]), "mid", true, false);
+    b.via(...f5[0]); b.via(...f5.at(-1));
+
+    const f6 = b.wire(traceSteps(lx(342), div2Y - u(28), [[0, u(22)], [-u(40), u(40)], [-u(94), 0], [-u(42), u(42)], [-u(110), 0], [-u(22), -u(22)], [-u(156), 0], [-u(42), -u(42)], [-u(54), 0]]), "mid", true, true);
+    b.via(...f6[0]); b.via(...f6.at(-1));
+
+    const f7 = b.wire(traceSteps(lx(776), div2Y + u(142), [[u(144), 0], [u(74), -u(74)]]), "outer", false);
+    b.via(...f7[0]); b.via(...f7.at(-1));
+
+    // Lower-left sweeping return island beside Supported targets (kept cleanly above page bottom).
+    const f8BaseY = Math.min(footY + u(24), div2Y + u(248));
+    const f8 = b.wire(traceSteps(lx(676), f8BaseY, [[u(46), -u(46)], [0, -u(48)], [u(84), -u(84)], [u(102), 0], [u(16), u(16)], [0, u(82)]]), "mid", false);
+    b.via(...f8[0]); b.via(...f8.at(-1));
+
+    const f9 = b.wire(traceSteps(lx(354), div2Y + u(108), [[u(28), -u(28)], [u(102), 0], [u(22), -u(22)], [u(32), 0]]), "inner", false);
+    b.via(...f9[0]); b.via(...f9.at(-1));
+
+    // Lower-left horizontal fade stub (mockup x=-520..-840, y=1140).
+    const f10 = b.wire(traceSteps(lx(840), div2Y + u(198), [[u(148), 0], [u(38), -u(38)], [u(96), 0]]), "outer", false);
+    b.via(...f10[0]); b.via(...f10.at(-1));
 
     mountSide(svg, wires, nodes, pulses, true);
   }
@@ -169,62 +185,95 @@ const gutterSource = `function renderGutters() {
     if (width < minGutterWidth || !rowRects.length) return;
     svg.setAttribute("viewBox", \`0 0 \${width} \${frameHeight}\`);
 
-    const rootX = rootGap;
-    const span = Math.max(width, 540);
-    const s = f => Math.round(span * f);
     const rowAt = idx => rowRects[Math.min(idx, rowRects.length - 1)];
-    const rowTop = idx => Math.round(rowAt(idx).top - frameTop);
-    const rowY = (idx, f) => Math.round(rowAt(idx).top - frameTop + rowAt(idx).height * f);
+    const row0Top = Math.round(rowAt(0).top - frameTop);
+    const div1Y = Math.round(rowAt(1).top - frameTop);
+    const footY = Math.round(rowAt(2).bottom - frameTop);
+    const row0H = Math.max(240, div1Y - row0Top);
+    const k = Math.max(0.58, Math.min(1.0, Math.max(width, 560) / 960));
+    const u = v => Math.round(v * k);
+    const rx = dist => Math.round(dist * k);
 
     const wires = [], nodes = [], pulses = [];
     const b = makeBuilder(wires, nodes, pulses);
 
-    // 1. Upper-right sweeping diagonal tree beside Role presets / badge.
-    const uBase = rowY(0, 0.78);
-    const u1 = b.wire(traceSteps(rootX, uBase - 14, [[s(0.12), 0], [s(0.14), -s(0.14)], [s(0.12), 0], [s(0.16), -s(0.16)], [s(0.10), 0]]), "inner", true, true);
-    const u2 = b.wire(traceSteps(rootX, uBase - 4,  [[s(0.16), 0], [s(0.14), -s(0.14)], [s(0.16), 0], [s(0.12), -s(0.12)]]), "mid", false);
-    const u3 = b.wire(traceSteps(rootX, uBase + 6,  [[s(0.20), 0], [s(0.10), -s(0.10)], [s(0.22), 0], [s(0.08), -s(0.08)]]), "inner", true, false);
-    [uBase - 14, uBase - 4, uBase + 6].forEach(y => b.root(rootX, y));
-    b.via(...u1.at(-1));
-    b.pin(...u2.at(-1));
-    b.via(...u3.at(-1), 2.3);
+    // 1. Primary Row 0/1 divider bundle (mockup y=672) — fans up-right, mid-right, down-right.
+    const r0 = b.wire(traceSteps(4, div1Y - u(6), [[u(110), 0], [u(48), -u(48)], [0, -Math.round(row0H * 0.28)]]), "inner", true, false);
+    b.via(...r0.at(-1));
+    const r0TopY = r0.at(-1)[1] - u(26);
+    const r0Top = b.wire(traceSteps(rx(162), r0TopY, [[0, -Math.round(row0H * 0.28)]]), "mid", false);
+    b.via(...r0Top[0]); b.via(...r0Top.at(-1));
 
-    // Upper-right secondary spurs reaching into the upper margin.
-    const us1 = b.wire(traceSteps(u1[2][0], u1[2][1], [[s(0.08), -s(0.08)], [0, -s(0.10)], [s(0.07), -s(0.07)]]), "outer", false);
-    b.via(...u1[2], 2.0);
-    b.pin(...us1.at(-1));
-    const us2 = b.wire(traceSteps(u3[2][0], u3[2][1], [[s(0.09), s(0.09)], [s(0.14), 0]]), "outer", false);
-    b.pin(...us2.at(-1));
+    const r1 = b.wire(traceSteps(4, div1Y + u(2), [[u(112), 0], [u(56), -u(56)], [u(94), 0]]), "inner", true, true);
+    b.via(...r1.at(-1));
 
-    // 2. Dense mid-right 4-lane motherboard bus extending from Quick start.
-    const mY = rowTop(1) + 46;
-    const m0 = b.wire(traceSteps(rootX, mY - 14, [[s(0.20), 0], [s(0.10), -s(0.10)], [s(0.22), 0], [s(0.09), -s(0.09)], [s(0.14), 0]]), "inner", true, false);
-    const m1 = b.wire(traceSteps(rootX, mY - 4,  [[s(0.26), 0], [s(0.09), s(0.09)],  [s(0.22), 0], [s(0.08), -s(0.08)], [s(0.14), 0]]), "inner", true, true);
-    const m2 = b.wire(traceSteps(rootX, mY + 6,  [[s(0.22), 0], [s(0.11), s(0.11)],  [s(0.24), 0], [s(0.09), s(0.09)],  [s(0.12), 0]]), "mid", false);
-    const m3 = b.wire(traceSteps(rootX, mY + 16, [[s(0.16), 0], [s(0.13), s(0.13)],  [s(0.18), 0], [s(0.10), s(0.10)],  [s(0.12), 0]]), "inner", true, false);
-    [mY - 14, mY - 4, mY + 6, mY + 16].forEach(y => b.root(rootX, y));
-    b.via(...m0.at(-1));
-    b.pin(...m1.at(-1));
-    b.via(...m2.at(-1));
-    b.via(...m3.at(-1), 2.3);
+    const r2 = b.wire(traceSteps(4, div1Y + u(10), [[u(112), 0], [u(46), u(46)], [u(238), 0], [u(48), u(48)]]), "inner", true, false);
+    b.via(...r2.at(-1));
+    b.via(rx(242), div1Y + u(56), 2.2);
 
-    // Mid-right branching spurs for multi-tier circuit density.
-    const ms1 = b.wire(traceSteps(m1[2][0], m1[2][1], [[s(0.07), s(0.07)], [s(0.16), 0]]), "mid", false);
-    b.via(...m1[2], 2.0);
-    b.pin(...ms1.at(-1));
-    const ms2 = b.wire(traceSteps(m3[2][0], m3[2][1], [[0, s(0.12)], [s(0.09), s(0.09)], [s(0.14), 0]]), "outer", false);
-    b.via(...m3[2], 2.0);
-    b.pin(...ms2.at(-1));
+    const r3 = b.wire(traceSteps(4, div1Y + u(18), [[u(108), 0], [u(48), u(48)], [u(102), 0], [u(28), u(28)], [0, u(88)], [u(18), u(18)], [u(78), 0], [u(24), u(24)], [u(78), 0]]), "mid", true, true);
+    b.via(...r3.at(-1));
 
-    // 3. Lower-right sweeping return cradle beside Platform notes / footer.
-    const lY = rowTop(2) + 28;
-    const drop = Math.max(54, Math.min(130, frameHeight - lY - 46));
-    const l1 = b.wire(traceSteps(rootX, lY,      [[s(0.16), 0], [s(0.07), s(0.07)], [0, drop - s(0.07)], [s(0.08), -s(0.08)], [s(0.22), 0], [s(0.08), -s(0.08)]]), "inner", true, true);
-    const l2 = b.wire(traceSteps(rootX, lY + 10, [[s(0.12), 0], [s(0.06), s(0.06)], [0, drop - s(0.06) + 10], [s(0.24), 0], [s(0.09), -s(0.09)]]), "mid", false);
-    b.root(rootX, lY);
-    b.root(rootX, lY + 10);
-    b.via(...l1.at(-1));
-    b.pin(...l2.at(-1));
+    // 2. Upper-right sweeping diagonal tree (scales up beside Role presets to match mockup y=368..692).
+    const u1 = b.wire(traceSteps(rx(182), div1Y - u(92), [[u(40), 0], [u(48), -u(48)], [0, -Math.round(row0H * 0.22)]]), "mid", false);
+    b.via(...u1[0]); b.via(...u1.at(-1));
+    const u1b = b.wire(traceSteps(rx(242), div1Y - u(116), [[u(94), 0], [u(32), -u(32)]]), "mid", false);
+    b.via(...u1b.at(-1));
+
+    const u2 = b.wire(traceSteps(rx(346), div1Y + u(20), [
+      [0, -u(24)], [u(34), -u(34)], [u(96), 0], [u(34), -u(34)], [u(120), 0], [u(20), u(20)], [u(148), 0], [u(48), u(48)], [u(56), 0]
+    ]), "mid", true, false);
+    b.via(...u2[0]); b.via(...u2.at(-1));
+
+    const u3StartY = Math.max(row0Top + u(46), div1Y - Math.round(row0H * 0.66));
+    const u3Drop = Math.round(row0H * 0.30);
+    const u3 = b.wire(traceSteps(rx(422), u3StartY, [
+      [0, u3Drop], [u(14), u(14)], [u(106), 0], [u(92), -u(92)], [0, -Math.round(row0H * 0.22)], [u(58), -u(58)]
+    ]), "outer", true, true);
+    b.via(...u3[0]); b.via(...u3.at(-1));
+
+    const u4 = b.wire(traceSteps(rx(564), div1Y - Math.round(row0H * 0.34), [[u(74), -u(74)], [u(148), 0]]), "outer", false);
+    b.via(...u4[0]); b.via(...u4.at(-1));
+
+    // Upper-right crown branch reaching near top of Role presets (matching mockup x=+480..+760, y=380..480).
+    const u5 = b.wire(traceSteps(rx(284), row0Top + u(76), [[u(64), -u(64)], [u(84), 0]]), "outer", false);
+    b.via(...u5[0]); b.via(...u5.at(-1));
+
+    // 3. Mid-right floating horizontal & 45-degree PCB clusters (mockup x=+444..+880, y=710..910).
+    const c1 = b.wire(traceSteps(rx(446), div1Y + u(54), [[u(54), 0], [u(14), u(14)], [u(98), 0], [u(28), -u(28)]]), "mid", false);
+    b.via(...c1[0]); b.via(...c1.at(-1));
+
+    const c2 = b.wire(traceSteps(rx(472), div1Y + u(108), [[u(160), 0], [u(32), u(32)]]), "mid", false);
+    b.via(...c2[0]); b.via(...c2.at(-1));
+
+    const c3 = b.wire(traceSteps(rx(662), div1Y + u(110), [[u(26), u(26)], [u(76), 0], [u(30), u(30)], [u(84), 0]]), "outer", false);
+    b.via(...c3[0]); b.via(...c3.at(-1));
+
+    const c4 = b.wire(traceSteps(rx(690), div1Y + u(106), [[u(122), 0], [u(24), -u(24)]]), "outer", false);
+    b.via(...c4[0]); b.via(...c4.at(-1));
+
+    const c5 = b.wire(traceSteps(rx(408), div1Y + u(148), [[u(20), u(20)], [u(82), 0], [u(72), u(72)], [u(32), 0]]), "mid", false);
+    b.via(...c5[0]); b.via(...c5.at(-1));
+
+    const c6 = b.wire(traceSteps(rx(768), div1Y + u(172), [[u(58), u(58)]]), "outer", false);
+    b.via(...c6[0]); b.via(...c6.at(-1));
+
+    // 4. Lower-right vertical drops & iconic bottom-right return cradle into Row 2/Footer divider.
+    const d1 = b.wire(traceSteps(rx(194), div1Y + u(120), [[u(18), u(18)], [0, u(104)], [-u(36), u(36)]]), "mid", false);
+    b.via(...d1[0]); b.via(...d1.at(-1));
+    const d2 = b.wire(traceSteps(rx(216), div1Y + u(120), [[u(26), u(26)], [0, u(186)]]), "mid", false);
+    b.via(...d2[0]); b.via(...d2.at(-1));
+
+    const retStartY = div1Y + u(152);
+    const retDrop = Math.max(u(80), footY - retStartY - (u(96) + u(80) + u(42)));
+    const ret = b.wire(traceSteps(rx(256), retStartY, [
+      [0, u(96)], [u(80), u(80)], [0, retDrop], [-u(42), u(42)], [-(rx(256) + u(38) - 4), 0]
+    ]), "inner", true, false);
+    b.via(...ret[0]);
+
+    // Companion parallel stub sitting cleanly below the footer return (never crossing it).
+    const retSub = b.wire(traceSteps(4, footY + u(22), [[u(116), 0], [u(12), -u(12)]]), "mid", false);
+    b.via(...retSub.at(-1), 2.1);
 
     mountSide(svg, wires, nodes, pulses, false);
   }
@@ -271,10 +320,10 @@ const STYLES = `
   position: absolute; inset: 0; pointer-events: none; overflow: hidden;
   --knockout: var(--page);
   --wash: light-dark(oklch(55% 0.14 var(--hue) / 0.018), oklch(66% 0.14 var(--hue) / 0.025));
-  --wire-inner: light-dark(oklch(46% 0.13 var(--hue) / 0.50), oklch(76% 0.10 var(--hue) / 0.58));
-  --wire-mid: light-dark(oklch(48% 0.12 var(--hue) / 0.36), oklch(70% 0.10 var(--hue) / 0.42));
-  --wire-outer: light-dark(oklch(48% 0.10 var(--hue) / 0.22), oklch(64% 0.09 var(--hue) / 0.26));
-  --node-accent: light-dark(oklch(44% 0.14 var(--hue)), oklch(84% 0.10 var(--hue)));
+  --wire-inner: light-dark(oklch(46% 0.13 var(--hue) / 0.56), oklch(78% 0.10 var(--hue) / 0.68));
+  --wire-mid: light-dark(oklch(48% 0.12 var(--hue) / 0.42), oklch(72% 0.10 var(--hue) / 0.52));
+  --wire-outer: light-dark(oklch(48% 0.10 var(--hue) / 0.26), oklch(66% 0.09 var(--hue) / 0.34));
+  --node-accent: light-dark(oklch(44% 0.14 var(--hue)), oklch(85% 0.09 var(--hue)));
   --node-glow: light-dark(oklch(48% 0.14 var(--hue) / 0.30), oklch(80% 0.14 var(--hue) / 0.48));
   --pulse-main: light-dark(oklch(52% 0.20 calc(var(--hue) + 20)), oklch(86% 0.14 calc(var(--hue) + 20)));
   --pulse-alt: light-dark(oklch(56% 0.16 var(--hue)), oklch(92% 0.08 var(--hue)));
@@ -286,20 +335,20 @@ const STYLES = `
 .gutter-left {
   left: 0;
   background: radial-gradient(ellipse 48% 28% at 64% 68%, var(--wash) 0%, transparent 100%);
-  mask-image: linear-gradient(to left, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 55%, rgb(0 0 0 / 0.65) 74%, rgb(0 0 0 / 0.25) 88%, transparent 100%);
+  mask-image: linear-gradient(to left, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 46%, rgb(0 0 0 / 0.55) 68%, rgb(0 0 0 / 0.16) 84%, transparent 96%);
 }
 .gutter-right {
   right: 0;
   background: radial-gradient(ellipse 48% 30% at 36% 48%, var(--wash) 0%, transparent 100%);
-  mask-image: linear-gradient(to right, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 55%, rgb(0 0 0 / 0.65) 74%, rgb(0 0 0 / 0.25) 88%, transparent 100%);
+  mask-image: linear-gradient(to right, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 46%, rgb(0 0 0 / 0.55) 68%, rgb(0 0 0 / 0.16) 84%, transparent 96%);
 }
 .connector-nodes { filter: drop-shadow(0 0 1.8px var(--node-glow)); }
 @media (max-width: 96rem) {
   .gutter-left {
-    mask-image: linear-gradient(to left, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 66%, rgb(0 0 0 / 0.45) 86%, transparent 100%);
+    mask-image: linear-gradient(to left, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 58%, rgb(0 0 0 / 0.38) 82%, transparent 100%);
   }
   .gutter-right {
-    mask-image: linear-gradient(to right, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 66%, rgb(0 0 0 / 0.45) 86%, transparent 100%);
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 58%, rgb(0 0 0 / 0.38) 82%, transparent 100%);
   }
 }
 @media (max-width: 64rem) { .gutters { display: none; } }

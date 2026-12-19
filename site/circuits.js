@@ -1,10 +1,11 @@
-// Banner PCB bracket: paired 45-degree traces wrapping above the headline and dropping
-// vertically into the left side gutter, with circular knockout vias and pure-CSS pulses.
+// Banner PCB bracket traced from rolane's reference mockup: paired 45-degree traces
+// wrapping above the headline with circular knockout vias, the outer trace dropping
+// vertically into the left side gutter.
 const MAST = {
-  placement: "inlet", box: "0 0 320 240", weight: 1.15, trail: 44,
+  placement: "inlet", box: "0 0 460 245", weight: 1.15, trail: 48,
   wires: [
-    { color: "link", delay: 2.2, points: [[14, 240], [14, 42], [38, 18], [268, 18], [278, 28], [298, 28]] },
-    { color: "brand", delay: 11.4, points: [[24, 240], [24, 46], [42, 28], [254, 28], [262, 36], [282, 36]] },
+    { color: "link", delay: 2.2, points: [[24, 245], [24, 132], [0, 108], [0, 64], [54, 10], [384, 10], [400, 26], [442, 26]] },
+    { color: "brand", delay: 11.4, points: [[22, 100], [22, 64], [66, 20], [370, 20], [386, 36], [454, 36]], startVia: true },
   ],
 };
 
@@ -14,8 +15,9 @@ function circuit(name, edge) {
   preserveAspectRatio="xMinYMax meet" aria-hidden="true">${wires.join("\n")}</svg>`;
 }
 
-function trace(id, { weight, trail }, { color, points, delay }) {
+function trace(id, { weight, trail }, { color, points, delay, startVia }) {
   let [padX, padY] = points[0];
+  const [startX, startY] = points[0];
   let length = 0;
   let path = `M${padX} ${padY}`;
   // Measure the same segments used for drawing so the signal always stops at the pad.
@@ -27,9 +29,12 @@ function trace(id, { weight, trail }, { color, points, delay }) {
     padY = y;
   }
   const stop = (length - trail).toFixed(1);
+  const originPad = startVia
+    ? `<g class="pad" transform="translate(${startX} ${startY})"><circle r="2.7" fill="var(--page)" stroke="var(--${color})" stroke-width="1.15"/></g>`
+    : "";
   return `<path id="${id}" d="${path}" fill="none"
   stroke="var(--wire-color, var(--${color}))" stroke-width="var(--weight, ${weight})" stroke-linecap="round" stroke-linejoin="round"/>
-<g class="pad" transform="translate(${padX} ${padY})">
+${originPad}<g class="pad" transform="translate(${padX} ${padY})">
   <circle r="2.7" fill="var(--page)" stroke="var(--${color})" stroke-width="1.15"/>
   <circle r="0.95" fill="var(--${color})"/>
 </g>
@@ -76,17 +81,17 @@ header:before {
 @media screen and (prefers-reduced-motion: no-preference) {
   .tracks {
     --signal: oklch(53% .215 calc(var(--hue) + 32)); --head: oklch(47% .19 calc(var(--hue) + 12));
-    --entry: 44;
+    --entry: 48;
   }
   .signal { display: inline; --cycle: 20s; }
   .signal use, .landing {
     opacity: 0; animation: transmit var(--cycle) linear var(--delay) infinite;
   }
   .signal use { --wire-color: var(--signal); stroke-dasharray: 0 var(--lead) var(--span) 8000; }
-  .inlet .signal .tail { --lead: 0; --span: 44; --weight: 1.25; --alpha: .32; }
-  .inlet .signal .pulse { --lead: 23; --span: 21; --weight: 1.45; --alpha: .85; }
-  .inlet .signal .halo { --lead: 32; --span: 12; --weight: 4.5; --alpha: .18; }
-  .inlet .signal .tip { --lead: 38; --span: 6; --weight: 2.3; --alpha: 1; --wire-color: var(--head); }
+  .inlet .signal .tail { --lead: 0; --span: 48; --weight: 1.25; --alpha: .32; }
+  .inlet .signal .pulse { --lead: 25; --span: 23; --weight: 1.45; --alpha: .85; }
+  .inlet .signal .halo { --lead: 35; --span: 13; --weight: 4.5; --alpha: .18; }
+  .inlet .signal .tip { --lead: 42; --span: 6; --weight: 2.3; --alpha: 1; --wire-color: var(--head); }
   .landing { animation-name: arrive; fill: var(--signal); }
   @keyframes transmit {
     0% { opacity: 0; stroke-dashoffset: var(--entry); }

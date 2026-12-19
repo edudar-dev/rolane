@@ -217,7 +217,10 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
 }
 .spread h2 { margin: 0; font: bold clamp(36px, 5.22vw, 69px)/.99 var(--serif); letter-spacing: -.05em; }
 .spread em { font-weight: 400; color: var(--link); letter-spacing: -.06em; }
-.spread .inlet { height: 96%; width: auto; top: auto; bottom: 0; left: -9.5rem; }
+.spread .inlet {
+  height: 100%; width: auto; top: 0; bottom: 0;
+  left: calc(-1 * min(16rem, max(0px, 50vw - min(45.5vw, 37rem) - 0.75rem)));
+}
 @media (max-width: 57rem) {
   .illustrated h1 { font-size: 2.4rem; }
   .illustrated header .icon { width: 2.1rem; }

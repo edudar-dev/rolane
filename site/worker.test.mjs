@@ -226,13 +226,13 @@ test("the banner bracket uses paired 45-degree PCB lines and circular vias", asy
   }
 });
 
-test("desktop side gutters draw asymmetric 0/45/90-degree PCB fans, wide fade and outward narrow routing", async () => {
+test("desktop side gutters draw traced 0/45/90-degree PCB networks, horizontal fade and outward narrow routing", async () => {
   const html = await page();
   assert.match(html, /class="gutters" aria-hidden="true"/);
   assert.match(html, /\.gutter-left\s*\{[^}]*radial-gradient\(/);
   assert.match(html, /\.gutter-right\s*\{[^}]*radial-gradient\(/);
-  assert.match(html, /\.gutter-left\s*\{[^}]*mask-image:\s*linear-gradient\(to left,[^;]*55%[^;]*74%[^;]*88%[^;]*100%/);
-  assert.match(html, /\.gutter-right\s*\{[^}]*mask-image:\s*linear-gradient\(to right,[^;]*55%[^;]*74%[^;]*88%[^;]*100%/);
+  assert.match(html, /\.gutter-left\s*\{[^}]*mask-image:\s*linear-gradient\(to left,[^;]*46%[^;]*68%[^;]*84%[^;]*96%/);
+  assert.match(html, /\.gutter-right\s*\{[^}]*mask-image:\s*linear-gradient\(to right,[^;]*46%[^;]*68%[^;]*84%[^;]*96%/);
   assert.match(html, /\.connector-nodes\s*\{[^}]*filter:\s*drop-shadow\(/);
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => code);
   assert.equal(scripts.length, 1);
@@ -243,15 +243,15 @@ test("desktop side gutters draw asymmetric 0/45/90-degree PCB fans, wide fade an
       replaceChildren() { this.children = []; },
       animate(frames, options) { this.frames = frames; this.options = options; return this; } };
   }
-  let gutterWidth = 360;
+  let gutterWidth = 620;
   const frameHeight = 1400;
-  let rowOffsets = [320, 760, 1120];
+  let rowOffsets = [340, 672, 963];
   const left = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 0, width: gutterWidth, height: frameHeight }) });
-  const right = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 1540, width: gutterWidth, height: frameHeight }) });
+  const right = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 1800, width: gutterWidth, height: frameHeight }) });
   const frame = { getBoundingClientRect: () => ({ top: 0, height: frameHeight }) };
-  const inlet = { getBoundingClientRect: () => ({ top: 40, bottom: 280, left: gutterWidth - 152, height: 240 }) };
+  const inlet = { getBoundingClientRect: () => ({ top: 62, bottom: 307, left: gutterWidth - 224, height: 245 }) };
   const rows = () => rowOffsets.map((top, i) => ({
-    getBoundingClientRect: () => ({ top, bottom: top + (i === 2 ? 180 : 380), height: i === 2 ? 180 : 380 }),
+    getBoundingClientRect: () => ({ top, bottom: top + (i === 2 ? 216 : i === 1 ? 291 : 332), height: i === 2 ? 216 : i === 1 ? 291 : 332 }),
   }));
   let observeCallback;
   const motion = { matches: true, addEventListener(_, redraw) { this.redraw = redraw; } };
@@ -266,14 +266,13 @@ test("desktop side gutters draw asymmetric 0/45/90-degree PCB fans, wide fade an
     ResizeObserver: class { constructor(cb) { observeCallback = cb; } observe() {} },
     window: { addEventListener() {} },
   });
-  for (const [side, svg, rootX, outward] of [["left", left, gutterWidth - 10, -1], ["right", right, 10, 1]]) {
+  for (const [side, svg, rootX, outward] of [["left", left, gutterWidth - 4, -1], ["right", right, 4, 1]]) {
     const markup = svg.children.map(child => child.innerHTML || "").join("\n");
     assert.match(markup, /stroke-linecap="round" stroke-linejoin="round"/);
     assert.match(markup, /class="connector-nodes"/);
-    assert.match(markup, /r="2\.25"/);
     const polylines = [...markup.matchAll(/<polyline[^>]*points="([^"]+)"/g)].map(([, pts]) =>
       pts.trim().split(/\s+/).map(pair => pair.split(",").map(Number)));
-    assert.ok(polylines.length >= 10, `${side} gutter renders multi-lane PCB fans`);
+    assert.ok(polylines.length >= 15, `${side} gutter renders traced PCB network`);
     for (const pts of polylines) {
       for (let i = 1; i < pts.length; i++) {
         const dx = Math.abs(pts[i][0] - pts[i - 1][0]);
@@ -283,26 +282,25 @@ test("desktop side gutters draw asymmetric 0/45/90-degree PCB fans, wide fade an
       }
     }
     const anchored = polylines.filter(pts => Math.abs(pts[0][0] - rootX) < 0.05);
-    assert.ok(anchored.length >= 6, `${side} connectors anchor with a 10px breathing gap at x=${rootX}`);
+    assert.ok(anchored.length >= 4, `${side} divider bus anchors cleanly at x=${rootX}`);
     for (const pts of anchored) {
       assert.ok((pts[1][0] - pts[0][0]) * outward > 0.5,
         `${side} anchored line must lead outward from content instead of vertically treading the edge`);
     }
     const pulses = svg.children.filter(child => child.frames);
-    assert.ok(pulses.length >= 5 && pulses.every(p => p.startTime === 0 && p.frames[0].opacity === 0 && p.frames.at(-1).opacity === 0));
+    assert.ok(pulses.length >= 4 && pulses.every(p => p.startTime === 0 && p.frames[0].opacity === 0 && p.frames.at(-1).opacity === 0));
   }
-  // Left conduit aligns vertically with the banner bracket's bottom drop.
-  assert.ok(left.children[0].innerHTML.includes(`points="${gutterWidth - 138}.0,280.0`), "left conduit continues the banner drop");
+  assert.ok(left.children[0].innerHTML.includes(`points="${gutterWidth - 200}.0,307.0`), "left conduit continues the banner drop");
   const beforeLeft = left.children[0].innerHTML;
-  rowOffsets = [320, 960, 1320];
+  rowOffsets = [340, 820, 1140];
   observeCallback();
   assert.notEqual(left.children[0].innerHTML, beforeLeft, "resize re-anchors gutters to updated row positions");
   gutterWidth = 80;
   observeCallback();
   const narrowPolylines = [...left.children[0].innerHTML.matchAll(/<polyline[^>]*points="([^"]+)"/g)]
     .map(([, pts]) => pts.trim().split(/\s+/).map(pair => pair.split(",").map(Number)));
-  const narrowAnchored = narrowPolylines.filter(pts => Math.abs(pts[0][0] - (gutterWidth - 10)) < 0.05);
-  assert.ok(narrowAnchored.length >= 6, "narrow left gutter anchors cleanly");
+  const narrowAnchored = narrowPolylines.filter(pts => Math.abs(pts[0][0] - (gutterWidth - 4)) < 0.05);
+  assert.ok(narrowAnchored.length >= 4, "narrow left gutter anchors cleanly");
   for (const pts of narrowAnchored) {
     assert.ok(pts[1][0] < pts[0][0] - 0.5, "narrow gutter lines lead outward away from content");
   }

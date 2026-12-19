@@ -7,7 +7,7 @@ import { circuits } from "./circuits.js";
  * Product artwork, copy, links and additional styles come from the calling site.
  */
 export function edition({ name, hue, icon, tagline, description, mascot = "", links,
-  spread, gutters = "", script = "", index, imprint, styles = "", rows, footer }) {
+  spread, gutters = "", script = "", index, version = "", styles = "", rows, footer }) {
   const contents = index.map(([id, title], i) =>
     `<a href="#${id}"><b>${String(i + 1).padStart(2, "0")}</b> ${title}</a>`).join("\n");
   return `<!doctype html>
@@ -32,13 +32,12 @@ ${gutters}
 <header>
 ${spread ? "" : circuits.header + mascot}
 ${icon}
-<h1>${name}</h1>${spread ? "" : `<span>${tagline}</span>`}
+<h1>${name}</h1>${version}${spread ? "" : `<span>${tagline}</span>`}
 <nav aria-label="Product">${links}</nav>
 </header>
 ${spread ? spreadMarkup(spread) : ""}
 <div class="index" role="navigation" aria-label="On this page">
 ${contents}
-<span>${imprint}</span>
 </div>
 ${rows.map(rowMarkup).join("\n")}
 </main>
@@ -118,6 +117,7 @@ nav {
   flex-wrap: wrap; margin-left: auto; gap: clamp(1rem, 2.4vw, 2rem); font-weight: 570;
   font-size: .94rem;
 }
+nav .mobile-icon { display: none; }
 nav a { gap: .42rem; text-decoration: none; color: var(--text); }
 nav a:hover, .index a:hover { text-decoration: underline; }
 .index {
@@ -125,7 +125,6 @@ nav a:hover, .index a:hover { text-decoration: underline; }
   font: 600 .77rem/1.45 var(--mono); text-transform: uppercase; letter-spacing: .085em;
 }
 .index a { gap: .52rem; text-decoration: none; }
-.index span { color: var(--muted); margin-left: auto; }
 h2 {
   margin: 0 0 .9rem; font: normal clamp(1.75rem, 2.45vw, 2.15rem)/1.1 var(--serif);
   letter-spacing: -.035em;
@@ -178,7 +177,6 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
   .row > section { padding: 1.55rem 0; }
   .row > section + section { border-left: none; border-top: 1px solid var(--border); padding: 1.55rem 0; }
   .index { gap: 1rem; font-size: .71rem; }
-  .index span { display: none; }
 }
 @media (max-width: 39rem) {
   header { gap: .5rem; padding: .9rem 0; }
@@ -202,10 +200,12 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
   input:checked + label { text-decoration: underline; }
 }
 .illustrated { padding-top: 0; }
-.illustrated header { border: 0; padding-block: 1.1rem; gap: .75rem; }
+.illustrated header { border: 0; padding-block: 1rem; }
 .illustrated header::before { display: none; }
-.illustrated header .icon { width: 2.4rem; height: auto; }
-.illustrated h1 { font-size: 2.8rem; }
+.illustrated header .icon { flex: none; width: 2.35rem; height: auto; }
+.illustrated h1 { font-size: 2.65rem; }
+.version { font: 600 .83rem var(--mono); text-decoration: none; overflow-wrap: anywhere; min-width: 0; }
+.version:hover { text-decoration: underline; }
 .illustrated .index { padding-block: .9rem; }
 .spread {
   position: relative; isolation: isolate; min-height: clamp(200px, 26vw, 345px);
@@ -222,9 +222,7 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
   left: calc(-1 * min(16rem, max(0px, 50vw - min(45.5vw, 37rem) - 0.5rem)));
 }
 @media (max-width: 57rem) {
-  .illustrated h1 { font-size: 2.4rem; }
-  .illustrated header .icon { width: 2.1rem; }
-  .illustrated header { padding-block: .85rem; }
+  .illustrated h1 { font-size: 2rem; }
 }
 @media (max-width: 39rem) {
   .spread {
@@ -232,14 +230,19 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
   }
   .spread h2 { font-size: clamp(32px, 8.5vw, 46px); text-align: center; margin-top: 5vw; }
   .spread .inlet { display: none; }
-  .illustrated header { gap: .48rem; padding-block: .8rem; }
-  .illustrated h1 { font-size: 2rem; }
-  .illustrated header .icon { width: 1.8rem; }
-  .illustrated nav { font-size: .81rem; gap: clamp(.55rem, 3vw, 1rem); }
-}
-@media (max-width: 22.5rem) {
+  .illustrated header { justify-content: flex-start; gap: .45rem; padding-block: .6rem; }
   .illustrated h1 { font-size: 1.8rem; }
-  .illustrated header .icon { width: 1.52rem; }
-  .illustrated nav { font-size: .76rem; }
+  .illustrated header .icon { width: 1.7rem; }
+  .version { font-size: .7rem; }
+  .illustrated nav { margin-right: -12px; gap: 0; flex-wrap: nowrap; }
+  .illustrated nav a { justify-content: center; width: 44px; height: 44px; }
+  .illustrated nav a:hover { color: var(--link); }
+  .illustrated nav a span { display: none; }
+  .illustrated nav .mobile-icon, .illustrated nav a svg { display: block; width: 20px; height: 20px; }
+}
+@media (max-width: 22rem) {
+  .illustrated header { gap: .32rem; }
+  .illustrated h1 { font-size: 1.55rem; }
+  .illustrated nav a { width: 42px; }
 }
 `;

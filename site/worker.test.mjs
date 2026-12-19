@@ -22,6 +22,7 @@ const realFetch = globalThis.fetch;
 beforeEach(() => {
   // The Worker logs why it falls back; the tests assert what it serves instead.
   mock.method(console, "warn", () => {});
+  serveGitHub({});
 });
 afterEach(() => {
   globalThis.fetch = realFetch;
@@ -144,6 +145,48 @@ for (const path of ["/", "/index.html"]) {
     assert.match(await response.text(), /<h1>rolane<\/h1>/);
   });
 }
+
+test("the masthead links the current release and drops the fixed imprint", async () => {
+  const location = `${RELEASES}/tag/${NEWER_TAG}`;
+  const requests = serveGitHub({ [`${RELEASES}/latest`]: () =>
+    new Response(null, { status: 302, headers: { location } }) });
+
+  const html = await page();
+  assert.ok(html.includes(`<a class="version" href="${location}">${NEWER_TAG}</a>`));
+  assert.doesNotMatch(html, /edudar\.dev &nbsp; \/ &nbsp; v0\.1/);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].init.redirect, "manual");
+  assert.deepEqual(requests[0].init.cf, { cacheTtl: CACHE_SECONDS, cacheEverything: true });
+  assert.ok(requests[0].init.signal instanceof AbortSignal);
+});
+
+for (const [name, answer] of Object.entries({
+  "network failure": new TypeError("network down"),
+  "timeout": new DOMException("timed out", "TimeoutError"),
+  "missing redirect": () => new Response(null, { status: 503 }),
+  "malformed tag": () => new Response(null, { status: 302,
+    headers: { location: `${RELEASES}/tag/<bad>` } }),
+  "other repository": () => new Response(null, { status: 302,
+    headers: { location: `https://github.com/other/rolane/releases/tag/${NEWER_TAG}` } }),
+  "non-redirect status": () => new Response(null, { status: 200,
+    headers: { location: `${RELEASES}/tag/${NEWER_TAG}` } }),
+})) {
+  test(`the landing page omits the version after ${name}`, async () => {
+    serveGitHub({ [`${RELEASES}/latest`]: answer });
+    const response = await get("/");
+    assert.equal(response.status, 200);
+    assert.doesNotMatch(await response.text(), /class="version"|<bad>/);
+  });
+}
+
+test("the product navigation has accessible labels and mobile icons", async () => {
+  const header = (await page()).split("</header>")[0];
+  for (const label of ["Docs", "Releases", "GitHub"]) {
+    assert.ok(header.includes(`aria-label="${label}" title="${label}"`));
+    assert.ok(header.includes(`<span>${label}</span>`));
+  }
+  assert.equal((header.match(/class="mobile-icon"/g) ?? []).length, 2);
+});
 
 test("an illustrated headline sits between the masthead and index", async () => {
   const html = await page();
@@ -333,7 +376,7 @@ test("an app can use the same edition without CLI content or role artwork", () =
   const html = edition({
     name: "Example App", hue: 245, tagline: "A file manager", description: "Manage files.",
     icon: "<svg></svg>", links: '<a href="/docs">Docs</a>', index: [["files", "Files"]],
-    imprint: "macOS", rows: [{ content: '<section id="files">Browse files</section>' }],
+    rows: [{ content: '<section id="files">Browse files</section>' }],
     footer: "Example license",
   });
   assert.ok(html.includes("<h1>Example App</h1>"));

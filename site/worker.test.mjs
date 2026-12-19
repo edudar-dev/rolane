@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { edition } from "../../site/edition.js";
-import worker from "../../site/worker.js";
+import { edition } from "./edition.js";
+import worker from "./worker.js";
 
 const SITE = "https://rolane.example";
 const RELEASES = "https://github.com/edudar-dev/rolane/releases";
@@ -14,7 +14,7 @@ const NEWER_TAG = "v9.8.7";
 const CACHE_SECONDS = 300;
 
 test("Worker configuration targets the deployed Worker", () => {
-  const config = JSON.parse(readFileSync(new URL("../../site/wrangler.json", import.meta.url), "utf8"));
+  const config = JSON.parse(readFileSync(new URL("./wrangler.json", import.meta.url), "utf8"));
   assert.equal(config.name, "rolane-site");
 });
 
@@ -390,7 +390,7 @@ test("the page loads nothing from another origin", async () => {
 });
 
 test("the masthead draws the rolane mark from assets/icons", async () => {
-  const svg = readFileSync(new URL("../../assets/icons/rolane.svg", import.meta.url), "utf8");
+  const svg = readFileSync(new URL("../assets/icons/rolane.svg", import.meta.url), "utf8");
   const shapes = svg.match(/<(rect|path)\b[^>]*\/>/g);
   const html = await page();
   assert.ok(shapes.length > 0);

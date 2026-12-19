@@ -128,7 +128,8 @@ npm trust github "@edudar.dev/rolane-<target>" --repo edudar-dev/rolane \
   Workers share. When that fails, the release pinned in `PINNED_TAG` is served, and `502`
   when it cannot be fetched either.
 - Other paths return 404.
-- `node --test tests/site/worker.test.mjs` checks the routes; CI runs it.
+- `node --test site/worker.test.mjs` checks the routes and artwork; CI and the Cloudflare
+  build run it.
 
 ### Reusing the page
 

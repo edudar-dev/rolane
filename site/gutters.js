@@ -14,6 +14,11 @@ const gutterSource = `function renderGutters() {
   if (!frame || !leftSvg || !rightSvg) return;
 
   const minGutterWidth = 36;
+  const contentGap = 10;
+  const tipRadius = 2.1;
+  const viaStroke = 1.15;
+  // Round outward so even the painted via edge clears main.
+  const tipInset = Math.ceil(contentGap + tipRadius + viaStroke / 2);
   const cycle = { duration: 14000, iterations: Infinity, easing: "linear" };
   const travelShare = 0.28;
   const maxPulseOpacity = 0.58;
@@ -68,7 +73,7 @@ const gutterSource = `function renderGutters() {
         return pts;
       },
       via(x, y, r = 2.6) {
-        nodes.push(\`<circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="\${r}" fill="var(--knockout)" stroke="var(--node-accent)" stroke-width="1.15"/>\`);
+        nodes.push(\`<circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="\${r}" fill="var(--knockout)" stroke="var(--node-accent)" stroke-width="\${viaStroke}"/>\`);
       },
       pin(x, y, r = 1.6) {
         nodes.push(\`<circle cx="\${x.toFixed(1)}" cy="\${y.toFixed(1)}" r="\${r}" fill="var(--node-accent)"/>\`);
@@ -118,26 +123,26 @@ const gutterSource = `function renderGutters() {
     b.via(...v2[0]); b.via(...v2.at(-1));
 
     // 2. Primary Row 1/2 divider bus (mockup y=963) — 4 lanes with circular content-side tips.
-    const tipX = width - 8;
+    const tipX = width - tipInset;
     const m0 = b.wire(traceSteps(tipX, div2Y - 12, [
       [-u(100), 0], [-u(48), -u(48)], [-u(110), 0], [-u(28), -u(28)], [0, -u(70)], [-u(18), -u(18)], [-u(86), 0], [-u(22), -u(22)], [-u(76), 0]
     ]), "inner", true, true);
-    b.via(...m0[0], 2.1); b.via(...m0.at(-1));
+    b.via(...m0[0], tipRadius); b.via(...m0.at(-1));
 
     const m1 = b.wire(traceSteps(tipX, div2Y - 4, [
       [-u(104), 0], [-u(44), -u(44)], [-u(240), 0], [-u(46), -u(46)], [-u(184), 0], [-u(28), -u(28)]
     ]), "inner", true, false);
-    b.via(...m1[0], 2.1); b.via(...m1.at(-1));
+    b.via(...m1[0], tipRadius); b.via(...m1.at(-1));
 
     const m2 = b.wire(traceSteps(tipX, div2Y + 4, [
       [-u(108), 0], [-u(48), u(48)], [-u(106), 0]
     ]), "inner", false);
-    b.via(...m2[0], 2.1); b.via(...m2.at(-1));
+    b.via(...m2[0], tipRadius); b.via(...m2.at(-1));
 
     const m3 = b.wire(traceSteps(tipX, div2Y + 12, [
       [-u(104), 0], [-u(50), u(50)], [-u(58), 0], [-u(46), u(46)], [0, u(54)]
     ]), "mid", true, false);
-    b.via(...m3[0], 2.1); b.via(...m3.at(-1));
+    b.via(...m3[0], tipRadius); b.via(...m3.at(-1));
 
     // Secondary branch dropping straight down near Supported targets / footer (mockup x=-154).
     const dDrop = b.wire(traceSteps(lx(154), div2Y + u(78), [[0, Math.min(u(148), Math.max(u(80), footY - div2Y - u(70)))]]), "mid", false);
@@ -200,22 +205,22 @@ const gutterSource = `function renderGutters() {
     const b = makeBuilder(wires, nodes, pulses);
 
     // 1. Primary Row 0/1 divider bundle (mockup y=672) — 4 lanes with circular content-side tips.
-    const tipX = 8;
+    const tipX = tipInset;
     const r0 = b.wire(traceSteps(tipX, div1Y - 12, [[u(106), 0], [u(48), -u(48)], [0, -Math.round(row0H * 0.28)]]), "inner", true, false);
-    b.via(...r0[0], 2.1); b.via(...r0.at(-1));
+    b.via(...r0[0], tipRadius); b.via(...r0.at(-1));
     const r0TopY = r0.at(-1)[1] - u(26);
     const r0Top = b.wire(traceSteps(rx(162), r0TopY, [[0, -Math.round(row0H * 0.28)]]), "mid", false);
     b.via(...r0Top[0]); b.via(...r0Top.at(-1));
 
     const r1 = b.wire(traceSteps(tipX, div1Y - 4, [[u(108), 0], [u(56), -u(56)], [u(94), 0]]), "inner", true, true);
-    b.via(...r1[0], 2.1); b.via(...r1.at(-1));
+    b.via(...r1[0], tipRadius); b.via(...r1.at(-1));
 
     const r2 = b.wire(traceSteps(tipX, div1Y + 4, [[u(108), 0], [u(46), u(46)], [u(238), 0], [u(48), u(48)]]), "inner", true, false);
-    b.via(...r2[0], 2.1); b.via(...r2.at(-1));
+    b.via(...r2[0], tipRadius); b.via(...r2.at(-1));
     b.via(rx(242), div1Y + 4 + u(46), 2.2);
 
     const r3 = b.wire(traceSteps(tipX, div1Y + 12, [[u(104), 0], [u(48), u(48)], [u(102), 0], [u(28), u(28)], [0, u(88)], [u(18), u(18)], [u(78), 0], [u(24), u(24)], [u(78), 0]]), "mid", true, true);
-    b.via(...r3[0], 2.1); b.via(...r3.at(-1));
+    b.via(...r3[0], tipRadius); b.via(...r3.at(-1));
 
     // 2. Upper-right sweeping diagonal tree (scales up beside Role presets to match mockup y=368..692).
     const u1 = b.wire(traceSteps(rx(182), div1Y - u(92), [[u(40), 0], [u(48), -u(48)], [0, -Math.round(row0H * 0.22)]]), "mid", false);
@@ -270,9 +275,9 @@ const gutterSource = `function renderGutters() {
     const retStartY = div1Y + u(152);
     const retDrop = Math.max(u(80), footY - retStartY - (u(96) + u(80) + u(42)));
     const ret = b.wire(traceSteps(rx(256), retStartY, [
-      [0, u(96)], [u(80), u(80)], [0, retDrop], [-u(42), u(42)], [-(rx(256) + u(38) - tipX), 0]
+      [0, u(96)], [u(80), u(80)], [0, retDrop], [-u(42), u(42)], [tipX - (rx(256) + u(80) - u(42)), 0]
     ]), "inner", true, false);
-    b.via(...ret[0]); b.via(...ret.at(-1), 2.1);
+    b.via(...ret[0]); b.via(...ret.at(-1), tipRadius);
 
     // Paired outer return lane running cleanly parallel 10px outside/below the main cradle.
     const ret2X = rx(256) + u(80) + 10;
@@ -281,13 +286,13 @@ const gutterSource = `function renderGutters() {
     const ret2 = b.wire(traceSteps(ret2X, ret2StartY, [
       [0, ret2Drop], [-u(42), u(42)], [-(ret2X - u(42) - tipX), 0]
     ]), "mid", true, true);
-    b.via(...ret2[0]); b.via(...ret2.at(-1), 2.1);
+    b.via(...ret2[0]); b.via(...ret2.at(-1), tipRadius);
 
     // Stepped footer accent trace below the paired cradle fanning cleanly toward the outer fade.
     const ret3 = b.wire(traceSteps(tipX, footY + 20, [
       [u(112), 0], [u(18), u(18)], [u(96), 0], [u(22), -u(22)], [u(68), 0]
     ]), "mid", false);
-    b.via(...ret3[0], 2.1); b.via(...ret3.at(-1));
+    b.via(...ret3[0], tipRadius); b.via(...ret3.at(-1));
 
     // Outer bottom-right fade branch balancing the lower-right corner.
     const retOut = b.wire(traceSteps(ret2X + u(26), footY - u(18), [
@@ -362,8 +367,23 @@ const STYLES = `
   background: radial-gradient(ellipse 48% 30% at 36% 48%, var(--wash) 0%, transparent 100%);
   mask-image: linear-gradient(to right, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 46%, rgb(0 0 0 / 0.55) 68%, rgb(0 0 0 / 0.16) 84%, transparent 96%);
 }
+/* Align the inlet fade to the same viewport x coordinates as the left gutter.
+   The banner extends into main, beyond the opaque end of the gutter fade. */
+.spread .inlet {
+  --side-width: calc(50vw - min(45.5vw, 37rem));
+  --inlet-start: max(0.5rem, var(--side-width) - 16rem);
+  mask-image: linear-gradient(to right, transparent calc(var(--side-width) * .04),
+    rgb(0 0 0 / .16) calc(var(--side-width) * .16),
+    rgb(0 0 0 / .55) calc(var(--side-width) * .32), black calc(var(--side-width) * .54));
+  mask-size: 100vw 100%; mask-position: calc(-1 * var(--inlet-start)) 0;
+  mask-repeat: no-repeat;
+}
 .connector-nodes { filter: drop-shadow(0 0 1.8px var(--node-glow)); }
 @media (max-width: 96rem) {
+  .spread .inlet {
+    mask-image: linear-gradient(to right, transparent 0, rgb(0 0 0 / .38) calc(var(--side-width) * .18),
+      black calc(var(--side-width) * .42));
+  }
   .gutter-left {
     mask-image: linear-gradient(to left, rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 1) 58%, rgb(0 0 0 / 0.38) 82%, transparent 100%);
   }

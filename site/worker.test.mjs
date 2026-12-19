@@ -13,6 +13,11 @@ const PINNED_TAG = "v0.1.0";
 const NEWER_TAG = "v9.8.7";
 const CACHE_SECONDS = 300;
 
+test("Worker configuration targets the deployed Worker", () => {
+  const config = JSON.parse(readFileSync(new URL("./wrangler.json", import.meta.url), "utf8"));
+  assert.equal(config.name, "rolane-site");
+});
+
 const realFetch = globalThis.fetch;
 beforeEach(() => {
   // The Worker logs why it falls back; the tests assert what it serves instead.
@@ -209,6 +214,7 @@ test("the banner bracket uses paired 45-degree PCB lines and circular vias", asy
   const html = await page();
   const [inlet] = html.match(/<svg class="edge tracks inlet"[\s\S]*?<\/svg>/);
   assert.doesNotMatch(inlet, /shape-rendering="crispEdges"/);
+  assert.match(html, /\.spread \.inlet\s*\{[^}]*mask-image:\s*linear-gradient\(to right,/);
   assert.match(inlet, /stroke-linecap="round" stroke-linejoin="round"/);
   assert.match(inlet, /<circle r="2\.7" fill="var\(--page\)"/);
   assert.doesNotMatch(inlet, /<rect /);
@@ -266,45 +272,56 @@ test("desktop side gutters draw traced 0/45/90-degree PCB networks, horizontal f
     ResizeObserver: class { constructor(cb) { observeCallback = cb; } observe() {} },
     window: { addEventListener() {} },
   });
-  for (const [side, svg, rootX, outward] of [["left", left, gutterWidth - 8, -1], ["right", right, 8, 1]]) {
-    const markup = svg.children.map(child => child.innerHTML || "").join("\n");
-    assert.match(markup, /stroke-linecap="round" stroke-linejoin="round"/);
-    assert.match(markup, /class="connector-nodes"/);
-    const polylines = [...markup.matchAll(/<polyline[^>]*points="([^"]+)"/g)].map(([, pts]) =>
-      pts.trim().split(/\s+/).map(pair => pair.split(",").map(Number)));
-    assert.ok(polylines.length >= 15, `${side} gutter renders traced PCB network`);
-    for (const pts of polylines) {
-      for (let i = 1; i < pts.length; i++) {
-        const dx = Math.abs(pts[i][0] - pts[i - 1][0]);
-        const dy = Math.abs(pts[i][1] - pts[i - 1][1]);
-        assert.ok(dx < 0.05 || dy < 0.05 || Math.abs(dx - dy) < 0.05,
-          `${side} segment must be 0/45/90 deg, got dx=${dx}, dy=${dy}`);
+  function checkGeometry() {
+    const phases = [];
+    for (const [side, svg, contentX, outward] of [["left", left, gutterWidth, -1], ["right", right, 0, 1]]) {
+      const markup = svg.children.map(child => child.innerHTML || "").join("\n");
+      assert.match(markup, /stroke-linecap="round" stroke-linejoin="round"/);
+      assert.match(markup, /class="connector-nodes"/);
+      const polylines = [...markup.matchAll(/<polyline[^>]*points="([^"]+)"/g)].map(([, pts]) =>
+        pts.trim().split(/\s+/).map(pair => pair.split(",").map(Number)));
+      assert.ok(polylines.length >= 15, `${side} gutter renders traced PCB network`);
+      for (const pts of polylines) {
+        for (let i = 1; i < pts.length; i++) {
+          const dx = Math.abs(pts[i][0] - pts[i - 1][0]);
+          const dy = Math.abs(pts[i][1] - pts[i - 1][1]);
+          assert.ok(dx < 0.05 || dy < 0.05 || Math.abs(dx - dy) < 0.05,
+            `${side} segment must be 0/45/90 deg, got dx=${dx}, dy=${dy}`);
+        }
       }
+      const vias = [...markup.matchAll(/<circle cx="([^"]+)" cy="([^"]+)" r="2\.1"[^>]*stroke-width="([^"]+)"/g)];
+      assert.equal(vias.length, side === "left" ? 4 : 7, `${side} divider and footer via count`);
+      for (const [, x, y, stroke] of vias) {
+        const clearance = (Number(x) - contentX) * outward - 2.1 - Number(stroke) / 2;
+        assert.ok(clearance >= 10, `${side} via painted clearance: ${clearance}px`);
+        const atVia = point => point[0] === Number(x) && point[1] === Number(y);
+        const trace = polylines.find(pts => atVia(pts[0]) || atVia(pts.at(-1)));
+        assert.ok(trace, `${side} via joins a trace`);
+        const next = atVia(trace[0]) ? trace[1] : trace.at(-2);
+        assert.ok((next[0] - Number(x)) * outward > 0.5, `${side} trace leads outward`);
+      }
+      const pulses = svg.children.filter(child => child.frames);
+      assert.ok(pulses.length >= 4 && pulses.every(p => p.startTime === 0 && p.frames[0].opacity === 0 && p.frames.at(-1).opacity === 0));
+      const starts = pulses.map(({ frames }) => {
+        const firstTravel = frames.findIndex(frame => frame.transform !== frames[0].transform);
+        assert.ok(firstTravel > 0, "pulse travels along its trace");
+        return frames[firstTravel - 1].offset;
+      });
+      assert.equal(new Set(starts).size, starts.length, `${side} pulses start at distinct offsets`);
+      phases.push(starts[0]);
     }
-    const anchored = polylines.filter(pts => Math.abs(pts[0][0] - rootX) < 0.05);
-    assert.ok(anchored.length >= 4, `${side} divider bus anchors cleanly at x=${rootX}`);
-    for (const pts of anchored) {
-      assert.ok((pts[1][0] - pts[0][0]) * outward > 0.5,
-        `${side} anchored line must lead outward from content instead of vertically treading the edge`);
-      assert.ok(markup.includes(`cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}"`),
-        `${side} content-side endpoint at (${pts[0][0]}, ${pts[0][1]}) has a circular connector tip`);
-    }
-    const pulses = svg.children.filter(child => child.frames);
-    assert.ok(pulses.length >= 4 && pulses.every(p => p.startTime === 0 && p.frames[0].opacity === 0 && p.frames.at(-1).opacity === 0));
+    assert.notEqual(...phases, "left and right pulse phases differ");
   }
+  checkGeometry();
   assert.ok(left.children[0].innerHTML.includes(`points="${gutterWidth - 200}.0,306.0`), "left conduit continues the banner drop");
   const beforeLeft = left.children[0].innerHTML;
   rowOffsets = [340, 820, 1140];
   observeCallback();
   assert.notEqual(left.children[0].innerHTML, beforeLeft, "resize re-anchors gutters to updated row positions");
-  gutterWidth = 80;
-  observeCallback();
-  const narrowPolylines = [...left.children[0].innerHTML.matchAll(/<polyline[^>]*points="([^"]+)"/g)]
-    .map(([, pts]) => pts.trim().split(/\s+/).map(pair => pair.split(",").map(Number)));
-  const narrowAnchored = narrowPolylines.filter(pts => Math.abs(pts[0][0] - (gutterWidth - 8)) < 0.05);
-  assert.ok(narrowAnchored.length >= 4, "narrow left gutter anchors cleanly");
-  for (const pts of narrowAnchored) {
-    assert.ok(pts[1][0] < pts[0][0] - 0.5, "narrow gutter lines lead outward away from content");
+  for (const width of [80, 720]) {
+    gutterWidth = width;
+    observeCallback();
+    checkGeometry();
   }
   motion.matches = false;
   motion.redraw();

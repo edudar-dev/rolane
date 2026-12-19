@@ -234,17 +234,18 @@ always analyzes, and one of another branch does nothing. CodeQL default setup st
 
 ## Test layout (D13)
 
-- Production code lives exclusively in `src/` with no `#[cfg(test)]` blocks, `#[path]`
+- Rust production code lives exclusively in `src/` with no `#[cfg(test)]` blocks, `#[path]`
   test declarations, or test-support files. `src/lib.rs` exposes the crate's module
   interfaces for tests (`publish = false`), and `src/main.rs` is a thin binary entry
   point.
-- All tests and test doubles live under `tests/`:
+- Rust tests and test doubles live under `tests/`:
   - `tests/cli.rs` covers black-box CLI subprocess behavior via `CARGO_BIN_EXE_rolane`.
   - `tests/suite/main.rs` is a single integration test harness hosting module test suites
     and shared test doubles under `tests/suite/support/`, so Cargo compiles one test
     binary instead of one per module.
-  - `tests/site/worker.test.mjs` covers the website Worker's routes with `node --test`
-    ([distribution](DISTRIBUTION.md#website)).
+- JavaScript tests may live alongside their source modules. `site/worker.test.mjs` covers
+  the website Worker with `node --test` ([distribution](DISTRIBUTION.md#website)).
+- Python tests live under `tests/`:
   - `tests/release/test_validate_release.py` covers the rules a manual publish must pass
     with `python3 -B -m unittest discover -s tests/release`
     ([distribution](DISTRIBUTION.md#publishing-an-existing-release)).

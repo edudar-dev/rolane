@@ -116,16 +116,20 @@ npm trust github "@edudar.dev/rolane-<target>" --repo edudar-dev/rolane \
   is `site/worker.js`. The Worker renders the page once when its modules load.
 - `/` and `/index.html` serve the same page. Selecting a v0.1 preset changes the bot in
   the illustrated headline, example, badge, permissions and setup command together.
-  Both pickers use native radio buttons and CSS. The page needs no client script or
-  external resources. Reduced motion keeps the artwork still. Add a channel only when
-  its command works.
+  Both pickers use native radio buttons and CSS. An inline script draws the desktop
+  side gutters as circuit artwork, adapting to row geometry with `ResizeObserver` and
+  animating pulses with the Web Animations API. Reduced motion keeps the artwork still.
+  Without JavaScript, navigation, content, pickers and the illustrated banner remain
+  available, with no side-gutter traces. The page loads no external resources. Add a
+  channel only when its command works.
 - `/install.sh` and `/install.ps1` proxy the latest release's assets, cached for five
   minutes, and name the served tag in `x-rolane-release`. The tag comes from GitHub's
   redirect for a latest download, not from the REST API, whose anonymous hourly limit
   Workers share. When that fails, the release pinned in `PINNED_TAG` is served, and `502`
   when it cannot be fetched either.
 - Other paths return 404.
-- `node --test tests/site/worker.test.mjs` checks the routes; CI runs it.
+- `node --test site/worker.test.mjs` checks the routes and artwork; CI and the Cloudflare
+  build run it.
 
 ### Reusing the page
 
@@ -139,7 +143,11 @@ The shared modules handle light and dark themes, responsive columns and circuit 
 The rolane entry point supplies hue 320°, installation and platform instructions.
 `site/landscape.js` supplies the illustrated headline. `site/roles.js` supplies the bot,
 diagram and role guide. Its `PRESETS` list drives both the controls and the content.
-An app can supply its own artwork and sections and omit these modules.
+`site/gutters.js` supplies the decorative side gutters via the optional `gutters` and
+`script` slots of `edition()`. Include `gutters.markup`, `gutters.script` and append
+`gutters.styles` to the supplied `styles`. Likewise include `landscapeStyles` with the
+illustrated spread and the role guide styles with the role guide. An app can supply its
+own artwork and sections and omit these modules and optional slots.
 
 ### Deploying
 

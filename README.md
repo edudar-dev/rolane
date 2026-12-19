@@ -387,7 +387,7 @@ The [website Worker](https://github.com/edudar-dev/rolane/blob/main/docs/DISTRIB
 in `site/` has its own tests, which need Node.js 22.12 or newer:
 
 ```bash
-node --test tests/site/worker.test.mjs
+node --test site/worker.test.mjs
 ```
 
 ## License

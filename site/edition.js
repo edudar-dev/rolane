@@ -7,7 +7,7 @@ import { circuits } from "./circuits.js";
  * Product artwork, copy, links and additional styles come from the calling site.
  */
 export function edition({ name, hue, icon, tagline, description, mascot = "", links,
-  spread, index, imprint, styles = "", rows, footer }) {
+  spread, gutters = "", script = "", index, imprint, styles = "", rows, footer }) {
   const contents = index.map(([id, title], i) =>
     `<a href="#${id}"><b>${String(i + 1).padStart(2, "0")}</b> ${title}</a>`).join("\n");
   return `<!doctype html>
@@ -27,6 +27,7 @@ ${styles}
 </head>
 <body>
 <div class="frame">
+${gutters}
 <main${spread ? ' class="illustrated"' : ""}>
 <header>
 ${spread ? "" : circuits.header + mascot}
@@ -42,10 +43,10 @@ ${contents}
 ${rows.map(rowMarkup).join("\n")}
 </main>
 <footer>
-${circuits.footer}
 ${footer}
 </footer>
 </div>
+${script}
 </body>
 </html>
 `;
@@ -59,9 +60,8 @@ ${circuits.header}
 </div>`;
 }
 
-function rowMarkup({ id, content }, position) {
+function rowMarkup({ id, content }) {
   return `<div class="row"${id ? ` id="${id}"` : ""}>
-${position ? circuits.divider(position) : ""}
 ${content}
 </div>`;
 }

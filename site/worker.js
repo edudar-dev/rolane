@@ -1,6 +1,7 @@
 // The rolane.edudar.dev Worker (D15). Deployed by hand: see docs/DISTRIBUTION.md.
 
 import { edition } from "./edition.js";
+import { gutters } from "./gutters.js";
 import { landscape, landscapeStyles } from "./landscape.js";
 import { roleGuide } from "./roles.js";
 
@@ -40,7 +41,9 @@ const PAGE = edition({
   tagline: "Role identities for coding agents",
   description: "A CLI that gives coding agents a separate identity and scoped permissions for each role.",
   spread: landscape(guide.landscapeBot),
-  styles: guide.styles + landscapeStyles + PLATFORM_STYLES,
+  gutters: gutters.markup,
+  script: gutters.script,
+  styles: guide.styles + landscapeStyles + PLATFORM_STYLES + gutters.styles,
   links: `
 <a href="https://github.com/edudar-dev/rolane#readme">Docs</a>
 <a href="https://github.com/edudar-dev/rolane/releases">Releases</a>

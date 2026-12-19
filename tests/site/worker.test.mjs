@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, mock, test } from "node:test";
+import { runInNewContext } from "node:vm";
 
 import { edition } from "../../site/edition.js";
 import worker from "../../site/worker.js";
@@ -197,7 +198,8 @@ test("circuit pulses reference unique paths", async () => {
   assert.equal(new Set(ids).size, ids.length);
   const uses = [...html.matchAll(/<use [^>]*href="#([^"]+)"/g)];
   const wires = [...html.matchAll(/<path id="wire-[^"]+" d="([^"]+)"/g)];
-  assert.equal(wires.length, 12);
+  assert.equal(wires.length, 3);
+  assert.doesNotMatch(html, /class="edge tracks (port|return)/);
   assert.equal(new Set(wires.map(([, path]) => path)).size, wires.length);
   assert.equal(uses.filter(([, id]) => id.startsWith("wire-")).length, wires.length * 4);
   for (const [, id] of uses) assert.ok(ids.includes(id), id);
@@ -223,6 +225,89 @@ test("the banner trace uses 45-degree paired PCB lines, circular vias and the Ro
     }
   }
   assert.match(html, /\.inlet\s*\{[^}]*mask-image:\s*linear-gradient\(to left,[^;]*32%[^;]*56%[^;]*76%[^;]*90%/);
+});
+
+test("desktop side gutters draw 0/45/90-degree PCB buses, outward narrow routing and staggered pulses", async () => {
+  const html = await page();
+  assert.match(html, /class="gutters" aria-hidden="true"/);
+  assert.match(html, /\.gutter-left\s*\{[^}]*radial-gradient\(/);
+  assert.match(html, /\.gutter-right\s*\{[^}]*radial-gradient\(/);
+  assert.match(html, /\.gutter-left\s*\{[^}]*mask-image:\s*linear-gradient\(to left,[^;]*32%[^;]*56%[^;]*76%[^;]*90%/);
+  assert.match(html, /\.gutter-right\s*\{[^}]*mask-image:\s*linear-gradient\(to right,[^;]*32%[^;]*56%[^;]*76%[^;]*90%/);
+  assert.match(html, /\.connector-nodes\s*\{[^}]*filter:\s*drop-shadow\(/);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => code);
+  assert.equal(scripts.length, 1);
+  function element() {
+    return { style: {}, children: [], attrs: {},
+      setAttribute(name, value) { this.attrs[name] = String(value); },
+      append(...nodes) { this.children.push(...nodes); },
+      replaceChildren() { this.children = []; },
+      animate(frames, options) { this.frames = frames; this.options = options; return this; } };
+  }
+  let gutterWidth = 280;
+  const frameHeight = 1400;
+  let rowOffsets = [320, 760, 1120];
+  const left = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 0, width: gutterWidth, height: frameHeight }) });
+  const right = Object.assign(element(), { getBoundingClientRect: () => ({ top: 0, left: 1480, width: gutterWidth, height: frameHeight }) });
+  const frame = { getBoundingClientRect: () => ({ top: 0, height: frameHeight }) };
+  const rows = () => rowOffsets.map((top, i) => ({
+    getBoundingClientRect: () => ({ top, bottom: top + (i === 2 ? 180 : 380), height: i === 2 ? 180 : 380 }),
+  }));
+  let observeCallback;
+  const motion = { matches: true, addEventListener(_, redraw) { this.redraw = redraw; } };
+  runInNewContext(scripts[0], {
+    document: {
+      querySelector: selector => selector === ".frame" ? frame : selector === ".gutter-left" ? left
+        : selector === ".gutter-right" ? right : {},
+      querySelectorAll: selector => selector === ".row" ? rows() : [],
+      createElementNS: element,
+    },
+    matchMedia: () => motion,
+    ResizeObserver: class { constructor(cb) { observeCallback = cb; } observe() {} },
+    window: { addEventListener() {} },
+  });
+  for (const [side, svg, rootX, outward] of [["left", left, gutterWidth - 10, -1], ["right", right, 10, 1]]) {
+    const markup = svg.children.map(child => child.innerHTML || "").join("\n");
+    assert.match(markup, /stroke-linecap="round" stroke-linejoin="round"/);
+    assert.match(markup, /class="connector-nodes"/);
+    assert.match(markup, /r="2\.25"/);
+    const polylines = [...markup.matchAll(/<polyline[^>]*points="([^"]+)"/g)].map(([, pts]) =>
+      pts.trim().split(/\s+/).map(pair => pair.split(",").map(Number)));
+    assert.ok(polylines.length >= 10, `${side} gutter renders paired PCB buses`);
+    for (const pts of polylines) {
+      for (let i = 1; i < pts.length; i++) {
+        const dx = Math.abs(pts[i][0] - pts[i - 1][0]);
+        const dy = Math.abs(pts[i][1] - pts[i - 1][1]);
+        assert.ok(dx < 0.05 || dy < 0.05 || Math.abs(dx - dy) < 0.05,
+          `${side} segment must be 0/45/90 deg, got dx=${dx}, dy=${dy}`);
+      }
+    }
+    const anchored = polylines.filter(pts => Math.abs(pts[0][0] - rootX) < 0.05);
+    assert.ok(anchored.length >= 6, `${side} connectors anchor with a 10px breathing gap at x=${rootX}`);
+    for (const pts of anchored) {
+      assert.ok((pts[1][0] - pts[0][0]) * outward > 0.5,
+        `${side} anchored line must lead outward from content instead of vertically treading the edge`);
+    }
+    const pulses = svg.children.filter(child => child.frames);
+    assert.ok(pulses.length >= 6 && pulses.every(p => p.startTime === 0 && p.frames[0].opacity === 0 && p.frames.at(-1).opacity === 0));
+  }
+  const beforeLeft = left.children[0].innerHTML;
+  rowOffsets = [320, 960, 1320];
+  observeCallback();
+  assert.notEqual(left.children[0].innerHTML, beforeLeft, "resize re-anchors gutters to updated row positions");
+  gutterWidth = 80;
+  observeCallback();
+  const narrowPolylines = [...left.children[0].innerHTML.matchAll(/<polyline[^>]*points="([^"]+)"/g)]
+    .map(([, pts]) => pts.trim().split(/\s+/).map(pair => pair.split(",").map(Number)));
+  const narrowAnchored = narrowPolylines.filter(pts => Math.abs(pts[0][0] - (gutterWidth - 10)) < 0.05);
+  assert.ok(narrowAnchored.length >= 6, "narrow left gutter anchors cleanly");
+  for (const pts of narrowAnchored) {
+    assert.ok(pts[1][0] < pts[0][0] - 0.5, "narrow gutter lines lead outward away from content");
+  }
+  motion.matches = false;
+  motion.redraw();
+  assert.equal(left.children.filter(child => child.frames).length, 0);
+  assert.equal(right.children.filter(child => child.frames).length, 0);
 });
 
 test("an app can use the same edition without CLI content or role artwork", () => {
@@ -281,7 +366,7 @@ test("the page names every released target", async () => {
 test("the page loads nothing from another origin", async () => {
   const html = await page();
 
-  assert.doesNotMatch(html, /<script|<iframe|@import|url\(|\ssrc=/);
+  assert.doesNotMatch(html, /<script[^>]+src=|<iframe|\ssrcset=|@import|url\(|\ssrc=/);
   for (const [, href] of html.matchAll(/<link\b[^>]*\shref="([^"]*)"/g)) {
     assert.match(href, /^data:/);
   }

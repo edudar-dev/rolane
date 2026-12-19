@@ -373,7 +373,7 @@ test("the page loads nothing from another origin", async () => {
 });
 
 test("the masthead draws the rolane mark from assets/icons", async () => {
-  const svg = readFileSync(new URL("../../assets/icons/rolane.svg", import.meta.url), "utf8");
+  const svg = readFileSync(new URL("../assets/icons/rolane.svg", import.meta.url), "utf8");
   const shapes = svg.match(/<(rect|path)\b[^>]*\/>/g);
   const html = await page();
   assert.ok(shapes.length > 0);

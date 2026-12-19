@@ -266,7 +266,7 @@ test("desktop side gutters draw traced 0/45/90-degree PCB networks, horizontal f
     ResizeObserver: class { constructor(cb) { observeCallback = cb; } observe() {} },
     window: { addEventListener() {} },
   });
-  for (const [side, svg, rootX, outward] of [["left", left, gutterWidth - 4, -1], ["right", right, 4, 1]]) {
+  for (const [side, svg, rootX, outward] of [["left", left, gutterWidth - 8, -1], ["right", right, 8, 1]]) {
     const markup = svg.children.map(child => child.innerHTML || "").join("\n");
     assert.match(markup, /stroke-linecap="round" stroke-linejoin="round"/);
     assert.match(markup, /class="connector-nodes"/);
@@ -286,11 +286,13 @@ test("desktop side gutters draw traced 0/45/90-degree PCB networks, horizontal f
     for (const pts of anchored) {
       assert.ok((pts[1][0] - pts[0][0]) * outward > 0.5,
         `${side} anchored line must lead outward from content instead of vertically treading the edge`);
+      assert.ok(markup.includes(`cx="${pts[0][0].toFixed(1)}" cy="${pts[0][1].toFixed(1)}"`),
+        `${side} content-side endpoint at (${pts[0][0]}, ${pts[0][1]}) has a circular connector tip`);
     }
     const pulses = svg.children.filter(child => child.frames);
     assert.ok(pulses.length >= 4 && pulses.every(p => p.startTime === 0 && p.frames[0].opacity === 0 && p.frames.at(-1).opacity === 0));
   }
-  assert.ok(left.children[0].innerHTML.includes(`points="${gutterWidth - 200}.0,307.0`), "left conduit continues the banner drop");
+  assert.ok(left.children[0].innerHTML.includes(`points="${gutterWidth - 200}.0,306.0`), "left conduit continues the banner drop");
   const beforeLeft = left.children[0].innerHTML;
   rowOffsets = [340, 820, 1140];
   observeCallback();
@@ -299,7 +301,7 @@ test("desktop side gutters draw traced 0/45/90-degree PCB networks, horizontal f
   observeCallback();
   const narrowPolylines = [...left.children[0].innerHTML.matchAll(/<polyline[^>]*points="([^"]+)"/g)]
     .map(([, pts]) => pts.trim().split(/\s+/).map(pair => pair.split(",").map(Number)));
-  const narrowAnchored = narrowPolylines.filter(pts => Math.abs(pts[0][0] - (gutterWidth - 4)) < 0.05);
+  const narrowAnchored = narrowPolylines.filter(pts => Math.abs(pts[0][0] - (gutterWidth - 8)) < 0.05);
   assert.ok(narrowAnchored.length >= 4, "narrow left gutter anchors cleanly");
   for (const pts of narrowAnchored) {
     assert.ok(pts[1][0] < pts[0][0] - 0.5, "narrow gutter lines lead outward away from content");

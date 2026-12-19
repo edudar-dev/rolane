@@ -219,7 +219,7 @@ footer { padding: 1.5rem 0 2.5rem; font-size: .88rem; color: var(--muted); }
 .spread em { font-weight: 400; color: var(--link); letter-spacing: -.06em; }
 .spread .inlet {
   height: 100%; width: auto; top: 0; bottom: 0;
-  left: calc(-1 * min(16rem, max(0px, 50vw - min(45.5vw, 37rem) - 0.75rem)));
+  left: calc(-1 * min(16rem, max(0px, 50vw - min(45.5vw, 37rem) - 0.5rem)));
 }
 @media (max-width: 57rem) {
   .illustrated h1 { font-size: 2.4rem; }

@@ -18,9 +18,9 @@ const gutterSource = `function renderGutters() {
   const travelShare = 0.28;
   const maxPulseOpacity = 0.58;
 
-  // Build exact 0/45/90-degree polylines from relative integer steps.
+  // Build exact 0/45/90-degree polylines from relative steps while preserving exact start coords.
   function traceSteps(x0, y0, moves) {
-    let x = Math.round(x0), y = Math.round(y0);
+    let x = x0, y = y0;
     const pts = [[x, y]];
     for (const [dx, dy] of moves) {
       x += Math.round(dx);
@@ -96,15 +96,16 @@ const gutterSource = `function renderGutters() {
     const wires = [], nodes = [], pulses = [];
     const b = makeBuilder(wires, nodes, pulses);
 
-    // 1. Banner-to-gutter vertical conduit (quiet upper-left, matching mockup x=-330).
+    // 1. Banner-to-gutter vertical conduit: align to exact sub-pixel x=24 exit of .spread .inlet.
     const hasInlet = inletRect && inletRect.height > 10;
-    const dropTop = hasInlet ? Math.max(0, Math.round(inletRect.bottom - frameTop)) : Math.max(0, row0Top - 44);
-    const scale = hasInlet ? inletRect.height / 245 : 1;
-    const rawDropX = hasInlet ? Math.round(inletRect.left - rect.left + 24 * scale) : lx(330);
-    const dropX = Math.max(8, Math.min(width - 24, rawDropX));
+    const dropTop = hasInlet ? Math.max(0, inletRect.bottom - frameTop - 1) : Math.max(0, row0Top - 44);
+    const scale = hasInlet
+      ? (inletRect.width ? Math.min(inletRect.width / 460, inletRect.height / 245) : inletRect.height / 245)
+      : 1;
+    const dropX = hasInlet ? (inletRect.left - rect.left + 24 * scale) : lx(330);
     const elbowY = Math.max(dropTop + u(140), div1Y - u(16));
-    const jog1 = width < 140 ? -Math.min(20, dropX - 6) : Math.min(u(80), Math.max(0, width - dropX - 72));
-    const jog2 = width < 140 ? 0 : Math.min(u(40), Math.max(0, width - (dropX + jog1) - 36));
+    const jog1 = width < 150 ? -Math.min(24, Math.max(8, dropX - 6)) : Math.min(u(80), Math.max(0, width - dropX - 72));
+    const jog2 = width < 150 ? 0 : Math.min(u(40), Math.max(0, width - (dropX + jog1) - 36));
     const conduit = b.wire(traceSteps(dropX, dropTop, [
       [0, elbowY - dropTop], [jog1, Math.abs(jog1)], [0, u(86)], [jog2, Math.abs(jog2)]
     ]), "inner", true, false);
@@ -116,26 +117,27 @@ const gutterSource = `function renderGutters() {
     const v2 = b.wire(traceSteps(lx(174), div1Y + u(30), [[-u(34), u(34)], [0, u(104)], [u(20), u(20)]]), "inner", false);
     b.via(...v2[0]); b.via(...v2.at(-1));
 
-    // 2. Primary Row 1/2 divider bus (mockup y=963) — fans left, up-left and down-left.
-    const m0 = b.wire(traceSteps(width - 4, div2Y - u(6), [
-      [-u(104), 0], [-u(48), -u(48)], [-u(110), 0], [-u(28), -u(28)], [0, -u(70)], [-u(18), -u(18)], [-u(86), 0], [-u(22), -u(22)], [-u(76), 0]
+    // 2. Primary Row 1/2 divider bus (mockup y=963) — 4 lanes with circular content-side tips.
+    const tipX = width - 8;
+    const m0 = b.wire(traceSteps(tipX, div2Y - 12, [
+      [-u(100), 0], [-u(48), -u(48)], [-u(110), 0], [-u(28), -u(28)], [0, -u(70)], [-u(18), -u(18)], [-u(86), 0], [-u(22), -u(22)], [-u(76), 0]
     ]), "inner", true, true);
-    b.via(...m0.at(-1));
+    b.via(...m0[0], 2.1); b.via(...m0.at(-1));
 
-    const m1 = b.wire(traceSteps(width - 4, div2Y + u(2), [
-      [-u(108), 0], [-u(44), -u(44)], [-u(240), 0], [-u(46), -u(46)], [-u(184), 0], [-u(28), -u(28)]
+    const m1 = b.wire(traceSteps(tipX, div2Y - 4, [
+      [-u(104), 0], [-u(44), -u(44)], [-u(240), 0], [-u(46), -u(46)], [-u(184), 0], [-u(28), -u(28)]
     ]), "inner", true, false);
-    b.via(...m1.at(-1));
+    b.via(...m1[0], 2.1); b.via(...m1.at(-1));
 
-    const m2 = b.wire(traceSteps(width - 4, div2Y + u(10), [
-      [-u(112), 0], [-u(48), u(48)], [-u(106), 0]
+    const m2 = b.wire(traceSteps(tipX, div2Y + 4, [
+      [-u(108), 0], [-u(48), u(48)], [-u(106), 0]
     ]), "inner", false);
-    b.via(...m2.at(-1));
+    b.via(...m2[0], 2.1); b.via(...m2.at(-1));
 
-    const m3 = b.wire(traceSteps(width - 4, div2Y + u(20), [
-      [-u(108), 0], [-u(50), u(50)], [-u(58), 0], [-u(46), u(46)], [0, u(54)]
+    const m3 = b.wire(traceSteps(tipX, div2Y + 12, [
+      [-u(104), 0], [-u(50), u(50)], [-u(58), 0], [-u(46), u(46)], [0, u(54)]
     ]), "mid", true, false);
-    b.via(...m3.at(-1));
+    b.via(...m3[0], 2.1); b.via(...m3.at(-1));
 
     // Secondary branch dropping straight down near Supported targets / footer (mockup x=-154).
     const dDrop = b.wire(traceSteps(lx(154), div2Y + u(78), [[0, Math.min(u(148), Math.max(u(80), footY - div2Y - u(70)))]]), "mid", false);
@@ -197,22 +199,23 @@ const gutterSource = `function renderGutters() {
     const wires = [], nodes = [], pulses = [];
     const b = makeBuilder(wires, nodes, pulses);
 
-    // 1. Primary Row 0/1 divider bundle (mockup y=672) — fans up-right, mid-right, down-right.
-    const r0 = b.wire(traceSteps(4, div1Y - u(6), [[u(110), 0], [u(48), -u(48)], [0, -Math.round(row0H * 0.28)]]), "inner", true, false);
-    b.via(...r0.at(-1));
+    // 1. Primary Row 0/1 divider bundle (mockup y=672) — 4 lanes with circular content-side tips.
+    const tipX = 8;
+    const r0 = b.wire(traceSteps(tipX, div1Y - 12, [[u(106), 0], [u(48), -u(48)], [0, -Math.round(row0H * 0.28)]]), "inner", true, false);
+    b.via(...r0[0], 2.1); b.via(...r0.at(-1));
     const r0TopY = r0.at(-1)[1] - u(26);
     const r0Top = b.wire(traceSteps(rx(162), r0TopY, [[0, -Math.round(row0H * 0.28)]]), "mid", false);
     b.via(...r0Top[0]); b.via(...r0Top.at(-1));
 
-    const r1 = b.wire(traceSteps(4, div1Y + u(2), [[u(112), 0], [u(56), -u(56)], [u(94), 0]]), "inner", true, true);
-    b.via(...r1.at(-1));
+    const r1 = b.wire(traceSteps(tipX, div1Y - 4, [[u(108), 0], [u(56), -u(56)], [u(94), 0]]), "inner", true, true);
+    b.via(...r1[0], 2.1); b.via(...r1.at(-1));
 
-    const r2 = b.wire(traceSteps(4, div1Y + u(10), [[u(112), 0], [u(46), u(46)], [u(238), 0], [u(48), u(48)]]), "inner", true, false);
-    b.via(...r2.at(-1));
-    b.via(rx(242), div1Y + u(56), 2.2);
+    const r2 = b.wire(traceSteps(tipX, div1Y + 4, [[u(108), 0], [u(46), u(46)], [u(238), 0], [u(48), u(48)]]), "inner", true, false);
+    b.via(...r2[0], 2.1); b.via(...r2.at(-1));
+    b.via(rx(242), div1Y + 4 + u(46), 2.2);
 
-    const r3 = b.wire(traceSteps(4, div1Y + u(18), [[u(108), 0], [u(48), u(48)], [u(102), 0], [u(28), u(28)], [0, u(88)], [u(18), u(18)], [u(78), 0], [u(24), u(24)], [u(78), 0]]), "mid", true, true);
-    b.via(...r3.at(-1));
+    const r3 = b.wire(traceSteps(tipX, div1Y + 12, [[u(104), 0], [u(48), u(48)], [u(102), 0], [u(28), u(28)], [0, u(88)], [u(18), u(18)], [u(78), 0], [u(24), u(24)], [u(78), 0]]), "mid", true, true);
+    b.via(...r3[0], 2.1); b.via(...r3.at(-1));
 
     // 2. Upper-right sweeping diagonal tree (scales up beside Role presets to match mockup y=368..692).
     const u1 = b.wire(traceSteps(rx(182), div1Y - u(92), [[u(40), 0], [u(48), -u(48)], [0, -Math.round(row0H * 0.22)]]), "mid", false);
@@ -258,7 +261,7 @@ const gutterSource = `function renderGutters() {
     const c6 = b.wire(traceSteps(rx(768), div1Y + u(172), [[u(58), u(58)]]), "outer", false);
     b.via(...c6[0]); b.via(...c6.at(-1));
 
-    // 4. Lower-right vertical drops & iconic bottom-right return cradle into Row 2/Footer divider.
+    // 4. Lower-right vertical drops & paired bottom-right return cradle into Row 2/Footer divider.
     const d1 = b.wire(traceSteps(rx(194), div1Y + u(120), [[u(18), u(18)], [0, u(104)], [-u(36), u(36)]]), "mid", false);
     b.via(...d1[0]); b.via(...d1.at(-1));
     const d2 = b.wire(traceSteps(rx(216), div1Y + u(120), [[u(26), u(26)], [0, u(186)]]), "mid", false);
@@ -267,13 +270,30 @@ const gutterSource = `function renderGutters() {
     const retStartY = div1Y + u(152);
     const retDrop = Math.max(u(80), footY - retStartY - (u(96) + u(80) + u(42)));
     const ret = b.wire(traceSteps(rx(256), retStartY, [
-      [0, u(96)], [u(80), u(80)], [0, retDrop], [-u(42), u(42)], [-(rx(256) + u(38) - 4), 0]
+      [0, u(96)], [u(80), u(80)], [0, retDrop], [-u(42), u(42)], [-(rx(256) + u(38) - tipX), 0]
     ]), "inner", true, false);
-    b.via(...ret[0]);
+    b.via(...ret[0]); b.via(...ret.at(-1), 2.1);
 
-    // Companion parallel stub sitting cleanly below the footer return (never crossing it).
-    const retSub = b.wire(traceSteps(4, footY + u(22), [[u(116), 0], [u(12), -u(12)]]), "mid", false);
-    b.via(...retSub.at(-1), 2.1);
+    // Paired outer return lane running cleanly parallel 10px outside/below the main cradle.
+    const ret2X = rx(256) + u(80) + 10;
+    const ret2StartY = retStartY + u(96) + u(80) + u(28);
+    const ret2Drop = Math.max(u(48), (footY + 10) - ret2StartY - u(42));
+    const ret2 = b.wire(traceSteps(ret2X, ret2StartY, [
+      [0, ret2Drop], [-u(42), u(42)], [-(ret2X - u(42) - tipX), 0]
+    ]), "mid", true, true);
+    b.via(...ret2[0]); b.via(...ret2.at(-1), 2.1);
+
+    // Stepped footer accent trace below the paired cradle fanning cleanly toward the outer fade.
+    const ret3 = b.wire(traceSteps(tipX, footY + 20, [
+      [u(112), 0], [u(18), u(18)], [u(96), 0], [u(22), -u(22)], [u(68), 0]
+    ]), "mid", false);
+    b.via(...ret3[0], 2.1); b.via(...ret3.at(-1));
+
+    // Outer bottom-right fade branch balancing the lower-right corner.
+    const retOut = b.wire(traceSteps(ret2X + u(26), footY - u(18), [
+      [u(54), 0], [u(28), u(28)], [u(86), 0]
+    ]), "outer", false);
+    b.via(...retOut[0]); b.via(...retOut.at(-1));
 
     mountSide(svg, wires, nodes, pulses, false);
   }

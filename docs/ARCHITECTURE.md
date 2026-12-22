@@ -232,6 +232,19 @@ commit of the workflow's last successful run there; `.github/scripts/codeql_due.
 decides, and fails the run if it cannot read the earlier runs. A manual run of `main`
 always analyzes, and one of another branch does nothing. CodeQL default setup stays off.
 
+## Coverage (D17)
+
+The Linux x64 CI check runs the tests with `cargo llvm-cov nextest` in place of
+`cargo test`; the other platforms run `cargo test`. [Covane](https://covane.edudar.dev)
+turns the coverage and JUnit results into the job summary and the `covane-report`
+artifact. `.config/nextest.toml` holds the `ci` profile that writes the JUnit file, and
+`.covane.json` sets the report's hue and icon.
+
+On pushes to `main`, once every platform's check has finished, a separate job stores the
+run on the `covane-data` branch and deploys the report to GitHub Pages. A failed check is
+published too. Only that job can write to the repository or to Pages. Coverage has no
+minimum and never fails a check.
+
 ## Test layout (D13)
 
 - Rust production code lives exclusively in `src/` with no `#[cfg(test)]` blocks, `#[path]`

@@ -18,6 +18,7 @@ jobs:
         include:
           - name: Linux x64
             os: ubuntu-latest
+            coverage: true
           - name: Linux arm64
             os: ubuntu-26.04-arm
           - name: macOS arm64
@@ -31,7 +32,39 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
-      - run: cargo test
+      - name: Run tests
+        if: ${{ !matrix.coverage }}
+        run: cargo test
+      - name: Install coverage tools
+        if: ${{ matrix.coverage }}
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov,cargo-nextest
+      - name: Run tests with coverage
+        id: tests
+        if: ${{ matrix.coverage }}
+        run: |
+          rustup component add llvm-tools
+          cargo llvm-cov nextest --locked --profile ci --json --output-path coverage.json
+      - name: Coverage report
+        if: ${{ !cancelled() && matrix.coverage }}
+        uses: edudar-dev/covane@v0.11.0
+        with:
+          export: coverage.json
+          sources: src
+          junit: target/nextest/ci/junit.xml
+          tests-outcome: ${{ steps.tests.outcome }}
+
+  publish-coverage:
+    # Also after a failed check, so the report shows the failing run.
+    name: Publish coverage report
+    needs: check
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: edudar-dev/covane/.github/workflows/publish.yml@v0.11.0
 
   site:
     name: Site

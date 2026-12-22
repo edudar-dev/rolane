@@ -17,13 +17,13 @@ jobs:
       matrix:
         include:
           - name: Linux x64
-            os: ubuntu-26.04
+            os: ubuntu-latest
           - name: Linux arm64
             os: ubuntu-26.04-arm
           - name: macOS arm64
             os: macos-latest
           - name: Windows x64
-            os: windows-2025
+            os: windows-latest
     steps:
       - uses: actions/checkout@v7
       - name: Install Rust toolchain
@@ -35,7 +35,7 @@ jobs:
 
   site:
     name: Site
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,7 +48,7 @@ jobs:
     # from a staged npm package and wheel and installed with a generated install.sh.
     # Nothing is published.
     name: Packaging
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - name: Install Rust toolchain

@@ -56,7 +56,7 @@ jobs:
             binary: rolane
             cross: true
           - target: linux-x64
-            runner: ubuntu-26.04
+            runner: ubuntu-latest
             triple: x86_64-unknown-linux-musl
             binary: rolane
           - target: linux-arm64
@@ -64,7 +64,7 @@ jobs:
             triple: aarch64-unknown-linux-musl
             binary: rolane
           - target: windows-x64
-            runner: windows-2025
+            runner: windows-latest
             triple: x86_64-pc-windows-msvc
             binary: rolane.exe
     steps:
@@ -97,7 +97,7 @@ jobs:
   package:
     name: Package
     needs: build
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -141,7 +141,7 @@ jobs:
     needs: package
     # The event is checked too: a dispatch run on a tag must not publish.
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
@@ -159,7 +159,7 @@ jobs:
   existing-release:
     name: Check the existing release
     if: github.event_name == 'workflow_dispatch' && inputs.release_tag != ''
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -187,7 +187,7 @@ jobs:
       !cancelled() &&
       ((needs.publish.result == 'success' && vars.PUBLISH_HOMEBREW == 'true') ||
       (needs.existing-release.result == 'success' && inputs.channel == 'homebrew'))
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -209,7 +209,7 @@ jobs:
       !cancelled() &&
       ((needs.publish.result == 'success' && vars.PUBLISH_NPM == 'true') ||
       (needs.existing-release.result == 'success' && inputs.channel == 'npm'))
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
@@ -239,7 +239,7 @@ jobs:
       !cancelled() &&
       ((needs.publish.result == 'success' && vars.PUBLISH_PYPI == 'true') ||
       (needs.existing-release.result == 'success' && inputs.channel == 'pypi'))
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read

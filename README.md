@@ -2,6 +2,8 @@
 
 # rolane
 
+[![rolane line and region coverage](https://edudar-dev.github.io/rolane/badge.svg)](https://edudar-dev.github.io/rolane/)
+
 `rolane` is a small, forge-agnostic command-line tool that gives coding agents scoped
 SDLC role identities. Instead of every agent sharing your personal credentials, each
 role (for example `reviewer` or `implementer`) acts as its own bot account with only the

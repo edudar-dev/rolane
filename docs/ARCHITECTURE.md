@@ -240,6 +240,10 @@ turns the coverage and JUnit results into the job summary and the `covane-report
 artifact. `.config/nextest.toml` holds the `ci` profile that writes the JUnit file, and
 `.covane.json` sets the report's hue and icon.
 
+The coverage export is a separate step that also runs after failed tests, so a failing
+check still gets its summary. If the tests do not compile, there is nothing to export and
+the check fails without a summary.
+
 On pushes to `main`, once every platform's check has finished, a separate job stores the
 run on the `covane-data` branch and deploys the report to GitHub Pages. A failed check is
 published too. Only that job can write to the repository or to Pages. Coverage has no

@@ -45,7 +45,12 @@ jobs:
         if: ${{ matrix.coverage }}
         run: |
           rustup component add llvm-tools
-          cargo llvm-cov nextest --locked --profile ci --json --output-path coverage.json
+          cargo llvm-cov nextest --no-report --locked --profile ci
+      - name: Export coverage
+        # Also after failed tests, so the job summary shows them. The JUnit file exists only
+        # if the tests ran; after a compile failure there is no coverage to export.
+        if: ${{ !cancelled() && matrix.coverage && hashFiles('target/nextest/ci/junit.xml') != '' }}
+        run: cargo llvm-cov report --json --output-path coverage.json
       - name: Coverage report
         if: ${{ !cancelled() && matrix.coverage }}
         uses: edudar-dev/covane@v0.11.0

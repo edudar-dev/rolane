@@ -1,0 +1,2011 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>forge/threads.rs · Coverage · 63c49b0 · CI: Run macOS jobs on macos-latest (#89) · rolane</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJvbGFuZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMyQjFBMkYiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjY0IiBmaWxsPSIjNDEzMTQ1IiAvPgogIDxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjYiIGhlaWdodD0iMTQiIGZpbGw9IiNDNjk3RDAiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjM2IiB3aWR0aD0iNiIgaGVpZ2h0PSIxNCIgZmlsbD0iI0M2OTdEMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMTciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjE3IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMzkiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjM5IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KPC9zdmc+">
+    <link rel="stylesheet" href="../../report.css">
+  </head>
+  <body class="source-page has-gaps">
+    <div class="page">
+      <header class="page-header">
+        
+          <div class="identity">
+  <img class="covane-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJvbGFuZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMyQjFBMkYiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjY0IiBmaWxsPSIjNDEzMTQ1IiAvPgogIDxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjYiIGhlaWdodD0iMTQiIGZpbGw9IiNDNjk3RDAiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjM2IiB3aWR0aD0iNiIgaGVpZ2h0PSIxNCIgZmlsbD0iI0M2OTdEMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMTciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjE3IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMzkiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjM5IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KPC9zdmc+" alt="" width="64" height="64">
+  
+  <h1 class="site-title">rolane</h1>
+  <span class="subtitle">Test &amp; coverage report</span>
+</div>
+<nav class="tabs" aria-label="Report">
+  <a href="../../index.html" aria-current="page"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8Z M10.5 1.8a5 5 0 0 1 3.7 3.7h-3.7Z"/></svg><span class="tab-label">Coverage</span></a><a href="../../tests.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z M5.3 8.2l1.9 1.9 3.6-3.9"/></svg><span class="tab-label">Tests</span></a><a href="../../../index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1 M2.5 2v2.5H5 M8 5v3.2l2.2 1.4"/></svg><span class="tab-label">History</span></a>
+</nav>
+        
+      </header>
+      
+        <script>// Keeps the name and tabs on one line: the subtitle gives way first, then a long
+// name wraps between its words, and only then do icons replace the tab words.
+// Measured here because it depends on the project's name and on which tabs there are.
+(() => {
+  const header = document.querySelector(".page-header");
+  const title = header.querySelector(".site-title");
+  const overflows = () =>
+    header.scrollWidth > header.clientWidth || title.scrollWidth > title.clientWidth;
+  const fit = () => {
+    for (const level of ["full", "compact", "wrapped", "icons"]) {
+      header.dataset.fit = level;
+      if (!overflows()) break;
+    }
+  };
+  addEventListener("resize", fit);
+  addEventListener("pageshow", fit);
+  fit();
+})();</script>
+      
+      
+        
+  <div class="byline">
+    <span class="revision">63c49b0</span>
+    <span class="subject">CI: Run macOS jobs on macos-latest (#89)</span>
+    <time class="stamp" datetime="2026-12-22T23:42:46Z">22 Dec 2026 · 23:42 UTC</time>
+  </div>
+
+      
+      
+        <div class="file-heading">
+          <div class="file-head">
+  <a class="back" href="../../index.html">&larr; All files</a>
+  <h2 class="path"><span class="dir">forge/</span><span class="file">threads.rs</span></h2>
+</div>
+<section class="file-totals" aria-label="File coverage">
+  <div class="total">
+    <h3>Lines</h3>
+    <p class="value percent high">100.0%</p>
+    <p class="detail">112 of 112 lines · 0 missed · 1 partly covered</p>
+  </div>
+  
+    <div class="total">
+      <h3>Regions</h3>
+      <p class="value percent high">99.2%</p>
+      <p class="detail">118 of 119 regions · 1 missed</p>
+    </div>
+  
+</section>
+        </div>
+      
+      
+        <div class="gap-bar" role="group" aria-label="Gaps in this file">
+  <p class="gap-count">1 gap</p>
+  
+    <button type="button" class="gap-button" data-gap="previous" aria-keyshortcuts="p" hidden>Previous <kbd>P</kbd></button>
+    <button type="button" class="gap-button" data-gap="next" aria-keyshortcuts="n" hidden>Next <kbd>N</kbd></button>
+  
+</div>
+      
+      <main>
+        <table class="source" style="--line-digits: 3">
+  <tbody>
+    
+      <tr id="L1" class="plain">
+        <td class="number"><a href="#L1">1</a></td>
+        <td class="count"></td>
+        <td class="code"><code>//! Review threads over GitHub's GraphQL API: the requests to send and what the answers</code></td>
+      </tr>
+    
+      <tr id="L2" class="plain">
+        <td class="number"><a href="#L2">2</a></td>
+        <td class="count"></td>
+        <td class="code"><code>//! mean. Pure: no I/O.</code></td>
+      </tr>
+    
+      <tr id="L3" class="plain">
+        <td class="number"><a href="#L3">3</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L4" class="plain">
+        <td class="number"><a href="#L4">4</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use serde::Deserialize;</code></td>
+      </tr>
+    
+      <tr id="L5" class="plain">
+        <td class="number"><a href="#L5">5</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use serde::de::DeserializeOwned;</code></td>
+      </tr>
+    
+      <tr id="L6" class="plain">
+        <td class="number"><a href="#L6">6</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use serde_json::json;</code></td>
+      </tr>
+    
+      <tr id="L7" class="plain">
+        <td class="number"><a href="#L7">7</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L8" class="plain">
+        <td class="number"><a href="#L8">8</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use super::answers::{body, refusal};</code></td>
+      </tr>
+    
+      <tr id="L9" class="plain">
+        <td class="number"><a href="#L9">9</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use super::http::Response;</code></td>
+      </tr>
+    
+      <tr id="L10" class="plain">
+        <td class="number"><a href="#L10">10</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use crate::config::Repo;</code></td>
+      </tr>
+    
+      <tr id="L11" class="plain">
+        <td class="number"><a href="#L11">11</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L12" class="plain">
+        <td class="number"><a href="#L12">12</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// GitHub's largest page for a connection.</code></td>
+      </tr>
+    
+      <tr id="L13" class="plain">
+        <td class="number"><a href="#L13">13</a></td>
+        <td class="count"></td>
+        <td class="code"><code>const PAGE_SIZE: u32 = 100;</code></td>
+      </tr>
+    
+      <tr id="L14" class="plain">
+        <td class="number"><a href="#L14">14</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L15" class="plain">
+        <td class="number"><a href="#L15">15</a></td>
+        <td class="count"></td>
+        <td class="code"><code>const THREADS_QUERY: &amp;str = &quot;query($owner: String!, $name: String!, $number: Int!, \</code></td>
+      </tr>
+    
+      <tr id="L16" class="plain">
+        <td class="number"><a href="#L16">16</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    $after: String, $pageSize: Int!) { repository(owner: $owner, name: $name) { \</code></td>
+      </tr>
+    
+      <tr id="L17" class="plain">
+        <td class="number"><a href="#L17">17</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pullRequest(number: $number) { reviewThreads(first: $pageSize, after: $after) { \</code></td>
+      </tr>
+    
+      <tr id="L18" class="plain">
+        <td class="number"><a href="#L18">18</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pageInfo { hasNextPage endCursor } nodes { id isResolved isOutdated path line \</code></td>
+      </tr>
+    
+      <tr id="L19" class="plain">
+        <td class="number"><a href="#L19">19</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    originalLine comments(last: 1) { nodes { url body author { login } } } \</code></td>
+      </tr>
+    
+      <tr id="L20" class="plain">
+        <td class="number"><a href="#L20">20</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    opening: comments(first: 1) { nodes { author { login } } } } } } } }&quot;;</code></td>
+      </tr>
+    
+      <tr id="L21" class="plain">
+        <td class="number"><a href="#L21">21</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L22" class="plain">
+        <td class="number"><a href="#L22">22</a></td>
+        <td class="count"></td>
+        <td class="code"><code>const REPLY_MUTATION: &amp;str = &quot;mutation($thread: ID!, $body: String!) { \</code></td>
+      </tr>
+    
+      <tr id="L23" class="plain">
+        <td class="number"><a href="#L23">23</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    addPullRequestReviewThreadReply(input: {pullRequestReviewThreadId: $thread, \</code></td>
+      </tr>
+    
+      <tr id="L24" class="plain">
+        <td class="number"><a href="#L24">24</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    body: $body}) { comment { id url } } }&quot;;</code></td>
+      </tr>
+    
+      <tr id="L25" class="plain">
+        <td class="number"><a href="#L25">25</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L26" class="plain">
+        <td class="number"><a href="#L26">26</a></td>
+        <td class="count"></td>
+        <td class="code"><code>const RESOLVE_MUTATION: &amp;str = &quot;mutation($thread: ID!) { \</code></td>
+      </tr>
+    
+      <tr id="L27" class="plain">
+        <td class="number"><a href="#L27">27</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    resolveReviewThread(input: {threadId: $thread}) { thread { id isResolved } } }&quot;;</code></td>
+      </tr>
+    
+      <tr id="L28" class="plain">
+        <td class="number"><a href="#L28">28</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L29" class="plain">
+        <td class="number"><a href="#L29">29</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// An open review thread: its latest comment, and who opened it.</code></td>
+      </tr>
+    
+      <tr id="L30" class="plain">
+        <td class="number"><a href="#L30">30</a></td>
+        <td class="count"></td>
+        <td class="code"><code>#[derive(Debug, Clone, PartialEq, Eq)]</code></td>
+      </tr>
+    
+      <tr id="L31" class="plain">
+        <td class="number"><a href="#L31">31</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub struct ReviewThread {</code></td>
+      </tr>
+    
+      <tr id="L32" class="plain">
+        <td class="number"><a href="#L32">32</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The GraphQL node ID, which `reply` takes.</code></td>
+      </tr>
+    
+      <tr id="L33" class="plain">
+        <td class="number"><a href="#L33">33</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub thread_id: String,</code></td>
+      </tr>
+    
+      <tr id="L34" class="plain">
+        <td class="number"><a href="#L34">34</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub path: String,</code></td>
+      </tr>
+    
+      <tr id="L35" class="plain">
+        <td class="number"><a href="#L35">35</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// `None` when the thread no longer maps onto the current diff, or covers a file.</code></td>
+      </tr>
+    
+      <tr id="L36" class="plain">
+        <td class="number"><a href="#L36">36</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub line: Option&lt;u64&gt;,</code></td>
+      </tr>
+    
+      <tr id="L37" class="plain">
+        <td class="number"><a href="#L37">37</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub original_line: Option&lt;u64&gt;,</code></td>
+      </tr>
+    
+      <tr id="L38" class="plain">
+        <td class="number"><a href="#L38">38</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub is_outdated: bool,</code></td>
+      </tr>
+    
+      <tr id="L39" class="plain">
+        <td class="number"><a href="#L39">39</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The author of the latest comment; `None` when the account is gone.</code></td>
+      </tr>
+    
+      <tr id="L40" class="plain">
+        <td class="number"><a href="#L40">40</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub author: Option&lt;String&gt;,</code></td>
+      </tr>
+    
+      <tr id="L41" class="plain">
+        <td class="number"><a href="#L41">41</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The author of the first comment, who owns the thread (D8); `None` when the</code></td>
+      </tr>
+    
+      <tr id="L42" class="plain">
+        <td class="number"><a href="#L42">42</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// account is gone.</code></td>
+      </tr>
+    
+      <tr id="L43" class="plain">
+        <td class="number"><a href="#L43">43</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub opened_by: Option&lt;String&gt;,</code></td>
+      </tr>
+    
+      <tr id="L44" class="plain">
+        <td class="number"><a href="#L44">44</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub comment_url: String,</code></td>
+      </tr>
+    
+      <tr id="L45" class="plain">
+        <td class="number"><a href="#L45">45</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub comment_body: String,</code></td>
+      </tr>
+    
+      <tr id="L46" class="plain">
+        <td class="number"><a href="#L46">46</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L47" class="plain">
+        <td class="number"><a href="#L47">47</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L48" class="plain">
+        <td class="number"><a href="#L48">48</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// The comment a reply created.</code></td>
+      </tr>
+    
+      <tr id="L49" class="plain">
+        <td class="number"><a href="#L49">49</a></td>
+        <td class="count"></td>
+        <td class="code"><code>#[derive(Debug, Clone, PartialEq, Eq)]</code></td>
+      </tr>
+    
+      <tr id="L50" class="plain">
+        <td class="number"><a href="#L50">50</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub struct PostedReply {</code></td>
+      </tr>
+    
+      <tr id="L51" class="plain">
+        <td class="number"><a href="#L51">51</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub comment_id: String,</code></td>
+      </tr>
+    
+      <tr id="L52" class="plain">
+        <td class="number"><a href="#L52">52</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub url: String,</code></td>
+      </tr>
+    
+      <tr id="L53" class="plain">
+        <td class="number"><a href="#L53">53</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L54" class="plain">
+        <td class="number"><a href="#L54">54</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L55" class="plain">
+        <td class="number"><a href="#L55">55</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// One page of unresolved threads.</code></td>
+      </tr>
+    
+      <tr id="L56" class="plain">
+        <td class="number"><a href="#L56">56</a></td>
+        <td class="count"></td>
+        <td class="code"><code>#[derive(Debug, PartialEq, Eq)]</code></td>
+      </tr>
+    
+      <tr id="L57" class="plain">
+        <td class="number"><a href="#L57">57</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub struct ThreadsPage {</code></td>
+      </tr>
+    
+      <tr id="L58" class="plain">
+        <td class="number"><a href="#L58">58</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub threads: Vec&lt;ReviewThread&gt;,</code></td>
+      </tr>
+    
+      <tr id="L59" class="plain">
+        <td class="number"><a href="#L59">59</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// The cursor of the next page, if there is one.</code></td>
+      </tr>
+    
+      <tr id="L60" class="plain">
+        <td class="number"><a href="#L60">60</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub next_cursor: Option&lt;String&gt;,</code></td>
+      </tr>
+    
+      <tr id="L61" class="plain">
+        <td class="number"><a href="#L61">61</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L62" class="plain">
+        <td class="number"><a href="#L62">62</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L63" class="covered">
+        <td class="number"><a href="#L63">63</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>pub fn threads_request(repo: &amp;Repo, pr: u64, cursor: Option&lt;&amp;str&gt;) -&gt; String {</code></td>
+      </tr>
+    
+      <tr id="L64" class="covered">
+        <td class="number"><a href="#L64">64</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>    let Repo { owner, name } = repo;</code></td>
+      </tr>
+    
+      <tr id="L65" class="covered">
+        <td class="number"><a href="#L65">65</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>    json!({</code></td>
+      </tr>
+    
+      <tr id="L66" class="covered">
+        <td class="number"><a href="#L66">66</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>        &quot;query&quot;: THREADS_QUERY,</code></td>
+      </tr>
+    
+      <tr id="L67" class="covered">
+        <td class="number"><a href="#L67">67</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>        &quot;variables&quot;: {</code></td>
+      </tr>
+    
+      <tr id="L68" class="covered">
+        <td class="number"><a href="#L68">68</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>            &quot;owner&quot;: owner, &quot;name&quot;: name, &quot;number&quot;: pr,</code></td>
+      </tr>
+    
+      <tr id="L69" class="covered">
+        <td class="number"><a href="#L69">69</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>            &quot;after&quot;: cursor, &quot;pageSize&quot;: PAGE_SIZE,</code></td>
+      </tr>
+    
+      <tr id="L70" class="covered">
+        <td class="number"><a href="#L70">70</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>        },</code></td>
+      </tr>
+    
+      <tr id="L71" class="covered">
+        <td class="number"><a href="#L71">71</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>    })</code></td>
+      </tr>
+    
+      <tr id="L72" class="covered">
+        <td class="number"><a href="#L72">72</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>    .to_string()</code></td>
+      </tr>
+    
+      <tr id="L73" class="covered">
+        <td class="number"><a href="#L73">73</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L74" class="plain">
+        <td class="number"><a href="#L74">74</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L75" class="covered">
+        <td class="number"><a href="#L75">75</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>pub fn reply_request(thread_id: &amp;str, body: &amp;str) -&gt; String {</code></td>
+      </tr>
+    
+      <tr id="L76" class="covered">
+        <td class="number"><a href="#L76">76</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>    json!({ &quot;query&quot;: REPLY_MUTATION, &quot;variables&quot;: { &quot;thread&quot;: thread_id, &quot;body&quot;: body } })</code></td>
+      </tr>
+    
+      <tr id="L77" class="covered">
+        <td class="number"><a href="#L77">77</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>        .to_string()</code></td>
+      </tr>
+    
+      <tr id="L78" class="covered">
+        <td class="number"><a href="#L78">78</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L79" class="plain">
+        <td class="number"><a href="#L79">79</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L80" class="covered">
+        <td class="number"><a href="#L80">80</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>pub fn resolve_request(thread_id: &amp;str) -&gt; String {</code></td>
+      </tr>
+    
+      <tr id="L81" class="covered">
+        <td class="number"><a href="#L81">81</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>    json!({ &quot;query&quot;: RESOLVE_MUTATION, &quot;variables&quot;: { &quot;thread&quot;: thread_id } }).to_string()</code></td>
+      </tr>
+    
+      <tr id="L82" class="covered">
+        <td class="number"><a href="#L82">82</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L83" class="plain">
+        <td class="number"><a href="#L83">83</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L84" class="plain">
+        <td class="number"><a href="#L84">84</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Every unresolved thread of the pull request, fetching pages with `send`, which takes</code></td>
+      </tr>
+    
+      <tr id="L85" class="plain">
+        <td class="number"><a href="#L85">85</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// a request body and returns the response.</code></td>
+      </tr>
+    
+      <tr id="L86" class="covered">
+        <td class="number"><a href="#L86">86</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>pub fn all_unresolved_threads(</code></td>
+      </tr>
+    
+      <tr id="L87" class="covered">
+        <td class="number"><a href="#L87">87</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>    repo: &amp;Repo,</code></td>
+      </tr>
+    
+      <tr id="L88" class="covered">
+        <td class="number"><a href="#L88">88</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>    pr: u64,</code></td>
+      </tr>
+    
+      <tr id="L89" class="covered">
+        <td class="number"><a href="#L89">89</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>    mut send: impl FnMut(String) -&gt; Result&lt;Response, String&gt;,</code></td>
+      </tr>
+    
+      <tr id="L90" class="covered">
+        <td class="number"><a href="#L90">90</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>) -&gt; Result&lt;Vec&lt;ReviewThread&gt;, String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L91" class="covered">
+        <td class="number"><a href="#L91">91</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>    let Repo { owner, name } = repo;</code></td>
+      </tr>
+    
+      <tr id="L92" class="covered">
+        <td class="number"><a href="#L92">92</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>    let mut threads = Vec::new();</code></td>
+      </tr>
+    
+      <tr id="L93" class="covered">
+        <td class="number"><a href="#L93">93</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>    let mut cursor: Option&lt;String&gt; = None;</code></td>
+      </tr>
+    
+      <tr id="L94" class="plain">
+        <td class="number"><a href="#L94">94</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    loop {</code></td>
+      </tr>
+    
+      <tr id="L95" class="covered">
+        <td class="number"><a href="#L95">95</a></td>
+        <td class="count">11</td>
+        <td class="code"><code>        let page = send(threads_request(repo, pr, cursor.as_deref()))</code></td>
+      </tr>
+    
+      <tr id="L96" class="covered">
+        <td class="number"><a href="#L96">96</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>            .and_then(|response| threads_page(&amp;response))</code></td>
+      </tr>
+    
+      <tr id="L97" class="covered">
+        <td class="number"><a href="#L97">97</a></td>
+        <td class="count">5</td>
+        <td class="code"><code>            .map_err(|error| {</code></td>
+      </tr>
+    
+      <tr id="L98" class="covered">
+        <td class="number"><a href="#L98">98</a></td>
+        <td class="count">5</td>
+        <td class="code"><code>                format!(&quot;cannot list the review threads of {owner}/{name}#{pr}: {error}&quot;)</code></td>
+      </tr>
+    
+      <tr id="L99" class="covered">
+        <td class="number"><a href="#L99">99</a></td>
+        <td class="count">5</td>
+        <td class="code"><code>            })?;</code></td>
+      </tr>
+    
+      <tr id="L100" class="covered">
+        <td class="number"><a href="#L100">100</a></td>
+        <td class="count">6</td>
+        <td class="code"><code>        threads.extend(page.threads);</code></td>
+      </tr>
+    
+      <tr id="L101" class="covered">
+        <td class="number"><a href="#L101">101</a></td>
+        <td class="count">6</td>
+        <td class="code"><code>        match page.next_cursor {</code></td>
+      </tr>
+    
+      <tr id="L102" class="covered">
+        <td class="number"><a href="#L102">102</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>            None =&gt; return Ok(threads),</code></td>
+      </tr>
+    
+      <tr id="L103" class="plain">
+        <td class="number"><a href="#L103">103</a></td>
+        <td class="count"></td>
+        <td class="code"><code>            // A cursor that does not advance would loop forever.</code></td>
+      </tr>
+    
+      <tr id="L104" class="covered">
+        <td class="number"><a href="#L104">104</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>            Some(next) if cursor.as_deref() == Some(&amp;next) =&gt; {</code></td>
+      </tr>
+    
+      <tr id="L105" class="covered">
+        <td class="number"><a href="#L105">105</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>                return Err(&quot;GitHub repeated a page cursor&quot;.to_owned());</code></td>
+      </tr>
+    
+      <tr id="L106" class="plain">
+        <td class="number"><a href="#L106">106</a></td>
+        <td class="count"></td>
+        <td class="code"><code>            }</code></td>
+      </tr>
+    
+      <tr id="L107" class="covered">
+        <td class="number"><a href="#L107">107</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>            Some(next) =&gt; cursor = Some(next),</code></td>
+      </tr>
+    
+      <tr id="L108" class="plain">
+        <td class="number"><a href="#L108">108</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L109" class="plain">
+        <td class="number"><a href="#L109">109</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L110" class="covered">
+        <td class="number"><a href="#L110">110</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L111" class="plain">
+        <td class="number"><a href="#L111">111</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L112" class="plain">
+        <td class="number"><a href="#L112">112</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// The unresolved threads of a page. Any GraphQL error fails the whole page, even when</code></td>
+      </tr>
+    
+      <tr id="L113" class="plain">
+        <td class="number"><a href="#L113">113</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// the answer also carries data.</code></td>
+      </tr>
+    
+      <tr id="L114" class="covered">
+        <td class="number"><a href="#L114">114</a></td>
+        <td class="count">24</td>
+        <td class="code"><code>pub fn threads_page(response: &amp;Response) -&gt; Result&lt;ThreadsPage, String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L115" class="plain">
+        <td class="number"><a href="#L115">115</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L116" class="plain">
+        <td class="number"><a href="#L116">116</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Data {</code></td>
+      </tr>
+    
+      <tr id="L117" class="plain">
+        <td class="number"><a href="#L117">117</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        repository: Option&lt;Repository&gt;,</code></td>
+      </tr>
+    
+      <tr id="L118" class="plain">
+        <td class="number"><a href="#L118">118</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L119" class="plain">
+        <td class="number"><a href="#L119">119</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L120" class="plain">
+        <td class="number"><a href="#L120">120</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[serde(rename_all = &quot;camelCase&quot;)]</code></td>
+      </tr>
+    
+      <tr id="L121" class="plain">
+        <td class="number"><a href="#L121">121</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Repository {</code></td>
+      </tr>
+    
+      <tr id="L122" class="plain">
+        <td class="number"><a href="#L122">122</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        pull_request: Option&lt;PullRequest&gt;,</code></td>
+      </tr>
+    
+      <tr id="L123" class="plain">
+        <td class="number"><a href="#L123">123</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L124" class="plain">
+        <td class="number"><a href="#L124">124</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L125" class="plain">
+        <td class="number"><a href="#L125">125</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[serde(rename_all = &quot;camelCase&quot;)]</code></td>
+      </tr>
+    
+      <tr id="L126" class="plain">
+        <td class="number"><a href="#L126">126</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct PullRequest {</code></td>
+      </tr>
+    
+      <tr id="L127" class="plain">
+        <td class="number"><a href="#L127">127</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        review_threads: Threads,</code></td>
+      </tr>
+    
+      <tr id="L128" class="plain">
+        <td class="number"><a href="#L128">128</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L129" class="plain">
+        <td class="number"><a href="#L129">129</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L130" class="plain">
+        <td class="number"><a href="#L130">130</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[serde(rename_all = &quot;camelCase&quot;)]</code></td>
+      </tr>
+    
+      <tr id="L131" class="plain">
+        <td class="number"><a href="#L131">131</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Threads {</code></td>
+      </tr>
+    
+      <tr id="L132" class="plain">
+        <td class="number"><a href="#L132">132</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        page_info: PageInfo,</code></td>
+      </tr>
+    
+      <tr id="L133" class="plain">
+        <td class="number"><a href="#L133">133</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        nodes: Vec&lt;Node&gt;,</code></td>
+      </tr>
+    
+      <tr id="L134" class="plain">
+        <td class="number"><a href="#L134">134</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L135" class="plain">
+        <td class="number"><a href="#L135">135</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L136" class="plain">
+        <td class="number"><a href="#L136">136</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[serde(rename_all = &quot;camelCase&quot;)]</code></td>
+      </tr>
+    
+      <tr id="L137" class="plain">
+        <td class="number"><a href="#L137">137</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct PageInfo {</code></td>
+      </tr>
+    
+      <tr id="L138" class="plain">
+        <td class="number"><a href="#L138">138</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        has_next_page: bool,</code></td>
+      </tr>
+    
+      <tr id="L139" class="plain">
+        <td class="number"><a href="#L139">139</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        end_cursor: Option&lt;String&gt;,</code></td>
+      </tr>
+    
+      <tr id="L140" class="plain">
+        <td class="number"><a href="#L140">140</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L141" class="plain">
+        <td class="number"><a href="#L141">141</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L142" class="plain">
+        <td class="number"><a href="#L142">142</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[serde(rename_all = &quot;camelCase&quot;)]</code></td>
+      </tr>
+    
+      <tr id="L143" class="plain">
+        <td class="number"><a href="#L143">143</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Node {</code></td>
+      </tr>
+    
+      <tr id="L144" class="plain">
+        <td class="number"><a href="#L144">144</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        id: String,</code></td>
+      </tr>
+    
+      <tr id="L145" class="plain">
+        <td class="number"><a href="#L145">145</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        is_resolved: bool,</code></td>
+      </tr>
+    
+      <tr id="L146" class="plain">
+        <td class="number"><a href="#L146">146</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        is_outdated: bool,</code></td>
+      </tr>
+    
+      <tr id="L147" class="plain">
+        <td class="number"><a href="#L147">147</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        path: String,</code></td>
+      </tr>
+    
+      <tr id="L148" class="plain">
+        <td class="number"><a href="#L148">148</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        line: Option&lt;u64&gt;,</code></td>
+      </tr>
+    
+      <tr id="L149" class="plain">
+        <td class="number"><a href="#L149">149</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        original_line: Option&lt;u64&gt;,</code></td>
+      </tr>
+    
+      <tr id="L150" class="plain">
+        <td class="number"><a href="#L150">150</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        comments: Comments,</code></td>
+      </tr>
+    
+      <tr id="L151" class="plain">
+        <td class="number"><a href="#L151">151</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        opening: Opening,</code></td>
+      </tr>
+    
+      <tr id="L152" class="plain">
+        <td class="number"><a href="#L152">152</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L153" class="plain">
+        <td class="number"><a href="#L153">153</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L154" class="plain">
+        <td class="number"><a href="#L154">154</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Opening {</code></td>
+      </tr>
+    
+      <tr id="L155" class="plain">
+        <td class="number"><a href="#L155">155</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        nodes: Vec&lt;OpeningComment&gt;,</code></td>
+      </tr>
+    
+      <tr id="L156" class="plain">
+        <td class="number"><a href="#L156">156</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L157" class="plain">
+        <td class="number"><a href="#L157">157</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L158" class="plain">
+        <td class="number"><a href="#L158">158</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct OpeningComment {</code></td>
+      </tr>
+    
+      <tr id="L159" class="plain">
+        <td class="number"><a href="#L159">159</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        author: Option&lt;Author&gt;,</code></td>
+      </tr>
+    
+      <tr id="L160" class="plain">
+        <td class="number"><a href="#L160">160</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L161" class="plain">
+        <td class="number"><a href="#L161">161</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L162" class="plain">
+        <td class="number"><a href="#L162">162</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Comments {</code></td>
+      </tr>
+    
+      <tr id="L163" class="plain">
+        <td class="number"><a href="#L163">163</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        nodes: Vec&lt;Comment&gt;,</code></td>
+      </tr>
+    
+      <tr id="L164" class="plain">
+        <td class="number"><a href="#L164">164</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L165" class="plain">
+        <td class="number"><a href="#L165">165</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L166" class="plain">
+        <td class="number"><a href="#L166">166</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Comment {</code></td>
+      </tr>
+    
+      <tr id="L167" class="plain">
+        <td class="number"><a href="#L167">167</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        url: String,</code></td>
+      </tr>
+    
+      <tr id="L168" class="plain">
+        <td class="number"><a href="#L168">168</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        body: String,</code></td>
+      </tr>
+    
+      <tr id="L169" class="plain">
+        <td class="number"><a href="#L169">169</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        author: Option&lt;Author&gt;,</code></td>
+      </tr>
+    
+      <tr id="L170" class="plain">
+        <td class="number"><a href="#L170">170</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L171" class="plain">
+        <td class="number"><a href="#L171">171</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L172" class="plain">
+        <td class="number"><a href="#L172">172</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Author {</code></td>
+      </tr>
+    
+      <tr id="L173" class="plain">
+        <td class="number"><a href="#L173">173</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        login: String,</code></td>
+      </tr>
+    
+      <tr id="L174" class="plain">
+        <td class="number"><a href="#L174">174</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L175" class="plain">
+        <td class="number"><a href="#L175">175</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L176" class="covered">
+        <td class="number"><a href="#L176">176</a></td>
+        <td class="count">24</td>
+        <td class="code"><code>    let data: Data = graphql_data(response)?;</code></td>
+      </tr>
+    
+      <tr id="L177" class="covered">
+        <td class="number"><a href="#L177">177</a></td>
+        <td class="count">16</td>
+        <td class="code"><code>    let threads = data</code></td>
+      </tr>
+    
+      <tr id="L178" class="covered">
+        <td class="number"><a href="#L178">178</a></td>
+        <td class="count">16</td>
+        <td class="code"><code>        .repository</code></td>
+      </tr>
+    
+      <tr id="L179" class="covered">
+        <td class="number"><a href="#L179">179</a></td>
+        <td class="count">15</td>
+        <td class="code"><code>        .and_then(|repository| repository.pull_request)</code></td>
+      </tr>
+    
+      <tr id="L180" class="covered">
+        <td class="number"><a href="#L180">180</a></td>
+        <td class="count">16</td>
+        <td class="code"><code>        .ok_or(&quot;the pull request was not found&quot;)?</code></td>
+      </tr>
+    
+      <tr id="L181" class="plain">
+        <td class="number"><a href="#L181">181</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        .review_threads;</code></td>
+      </tr>
+    
+      <tr id="L182" class="covered">
+        <td class="number"><a href="#L182">182</a></td>
+        <td class="count">14</td>
+        <td class="code"><code>    let next_cursor = match (</code></td>
+      </tr>
+    
+      <tr id="L183" class="covered">
+        <td class="number"><a href="#L183">183</a></td>
+        <td class="count">14</td>
+        <td class="code"><code>        threads.page_info.has_next_page,</code></td>
+      </tr>
+    
+      <tr id="L184" class="covered">
+        <td class="number"><a href="#L184">184</a></td>
+        <td class="count">14</td>
+        <td class="code"><code>        threads.page_info.end_cursor,</code></td>
+      </tr>
+    
+      <tr id="L185" class="covered">
+        <td class="number"><a href="#L185">185</a></td>
+        <td class="count">14</td>
+        <td class="code"><code>    ) {</code></td>
+      </tr>
+    
+      <tr id="L186" class="covered">
+        <td class="number"><a href="#L186">186</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>        (false, _) =&gt; None,</code></td>
+      </tr>
+    
+      <tr id="L187" class="covered">
+        <td class="number"><a href="#L187">187</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>        (true, Some(cursor)) =&gt; Some(cursor),</code></td>
+      </tr>
+    
+      <tr id="L188" class="covered">
+        <td class="number"><a href="#L188">188</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>        (true, None) =&gt; return Err(&quot;GitHub announced another page without a cursor&quot;.to_owned()),</code></td>
+      </tr>
+    
+      <tr id="L189" class="plain">
+        <td class="number"><a href="#L189">189</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    };</code></td>
+      </tr>
+    
+      <tr id="L190" class="covered">
+        <td class="number"><a href="#L190">190</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>    let mut open = Vec::new();</code></td>
+      </tr>
+    
+      <tr id="L191" class="covered">
+        <td class="number"><a href="#L191">191</a></td>
+        <td class="count">13</td>
+        <td class="code"><code>    for node in threads.nodes.into_iter().filter(|node| !node.is_resolved) {</code></td>
+      </tr>
+    
+      <tr id="L192" class="covered">
+        <td class="number"><a href="#L192">192</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>        let comment = node</code></td>
+      </tr>
+    
+      <tr id="L193" class="covered">
+        <td class="number"><a href="#L193">193</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>            .comments</code></td>
+      </tr>
+    
+      <tr id="L194" class="covered">
+        <td class="number"><a href="#L194">194</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>            .nodes</code></td>
+      </tr>
+    
+      <tr id="L195" class="covered">
+        <td class="number"><a href="#L195">195</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>            .into_iter()</code></td>
+      </tr>
+    
+      <tr id="L196" class="covered">
+        <td class="number"><a href="#L196">196</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>            .next_back()</code></td>
+      </tr>
+    
+      <tr id="L197" class="covered">
+        <td class="number"><a href="#L197">197</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>            .ok_or(&quot;GitHub returned a thread without comments&quot;)?;</code></td>
+      </tr>
+    
+      <tr id="L198" class="covered">
+        <td class="number"><a href="#L198">198</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>        let opening = node</code></td>
+      </tr>
+    
+      <tr id="L199" class="covered">
+        <td class="number"><a href="#L199">199</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            .opening</code></td>
+      </tr>
+    
+      <tr id="L200" class="covered">
+        <td class="number"><a href="#L200">200</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            .nodes</code></td>
+      </tr>
+    
+      <tr id="L201" class="covered">
+        <td class="number"><a href="#L201">201</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            .into_iter()</code></td>
+      </tr>
+    
+      <tr id="L202" class="covered">
+        <td class="number"><a href="#L202">202</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            .next()</code></td>
+      </tr>
+    
+      <tr id="L203" class="partly">
+        <td class="number"><a href="#L203">203</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            .ok_or(&quot;GitHub returned a thread without comments&quot;)<span class="unrun">?</span>;</code></td>
+      </tr>
+    
+      <tr id="L204" class="covered">
+        <td class="number"><a href="#L204">204</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>        open.push(ReviewThread {</code></td>
+      </tr>
+    
+      <tr id="L205" class="covered">
+        <td class="number"><a href="#L205">205</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            thread_id: node.id,</code></td>
+      </tr>
+    
+      <tr id="L206" class="covered">
+        <td class="number"><a href="#L206">206</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            path: node.path,</code></td>
+      </tr>
+    
+      <tr id="L207" class="covered">
+        <td class="number"><a href="#L207">207</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            line: node.line,</code></td>
+      </tr>
+    
+      <tr id="L208" class="covered">
+        <td class="number"><a href="#L208">208</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            original_line: node.original_line,</code></td>
+      </tr>
+    
+      <tr id="L209" class="covered">
+        <td class="number"><a href="#L209">209</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            is_outdated: node.is_outdated,</code></td>
+      </tr>
+    
+      <tr id="L210" class="covered">
+        <td class="number"><a href="#L210">210</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            author: comment.author.map(|author| author.login),</code></td>
+      </tr>
+    
+      <tr id="L211" class="covered">
+        <td class="number"><a href="#L211">211</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            opened_by: opening.author.map(|author| author.login),</code></td>
+      </tr>
+    
+      <tr id="L212" class="covered">
+        <td class="number"><a href="#L212">212</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            comment_url: comment.url,</code></td>
+      </tr>
+    
+      <tr id="L213" class="covered">
+        <td class="number"><a href="#L213">213</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>            comment_body: comment.body,</code></td>
+      </tr>
+    
+      <tr id="L214" class="plain">
+        <td class="number"><a href="#L214">214</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        });</code></td>
+      </tr>
+    
+      <tr id="L215" class="plain">
+        <td class="number"><a href="#L215">215</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L216" class="covered">
+        <td class="number"><a href="#L216">216</a></td>
+        <td class="count">12</td>
+        <td class="code"><code>    Ok(ThreadsPage {</code></td>
+      </tr>
+    
+      <tr id="L217" class="covered">
+        <td class="number"><a href="#L217">217</a></td>
+        <td class="count">12</td>
+        <td class="code"><code>        threads: open,</code></td>
+      </tr>
+    
+      <tr id="L218" class="covered">
+        <td class="number"><a href="#L218">218</a></td>
+        <td class="count">12</td>
+        <td class="code"><code>        next_cursor,</code></td>
+      </tr>
+    
+      <tr id="L219" class="covered">
+        <td class="number"><a href="#L219">219</a></td>
+        <td class="count">12</td>
+        <td class="code"><code>    })</code></td>
+      </tr>
+    
+      <tr id="L220" class="covered">
+        <td class="number"><a href="#L220">220</a></td>
+        <td class="count">24</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L221" class="plain">
+        <td class="number"><a href="#L221">221</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L222" class="covered">
+        <td class="number"><a href="#L222">222</a></td>
+        <td class="count">7</td>
+        <td class="code"><code>pub fn posted_reply(response: &amp;Response) -&gt; Result&lt;PostedReply, String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L223" class="plain">
+        <td class="number"><a href="#L223">223</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L224" class="plain">
+        <td class="number"><a href="#L224">224</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[serde(rename_all = &quot;camelCase&quot;)]</code></td>
+      </tr>
+    
+      <tr id="L225" class="plain">
+        <td class="number"><a href="#L225">225</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Data {</code></td>
+      </tr>
+    
+      <tr id="L226" class="plain">
+        <td class="number"><a href="#L226">226</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        add_pull_request_review_thread_reply: Option&lt;Payload&gt;,</code></td>
+      </tr>
+    
+      <tr id="L227" class="plain">
+        <td class="number"><a href="#L227">227</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L228" class="plain">
+        <td class="number"><a href="#L228">228</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L229" class="plain">
+        <td class="number"><a href="#L229">229</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Payload {</code></td>
+      </tr>
+    
+      <tr id="L230" class="plain">
+        <td class="number"><a href="#L230">230</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        comment: Option&lt;Comment&gt;,</code></td>
+      </tr>
+    
+      <tr id="L231" class="plain">
+        <td class="number"><a href="#L231">231</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L232" class="plain">
+        <td class="number"><a href="#L232">232</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L233" class="plain">
+        <td class="number"><a href="#L233">233</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Comment {</code></td>
+      </tr>
+    
+      <tr id="L234" class="plain">
+        <td class="number"><a href="#L234">234</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        id: String,</code></td>
+      </tr>
+    
+      <tr id="L235" class="plain">
+        <td class="number"><a href="#L235">235</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        url: String,</code></td>
+      </tr>
+    
+      <tr id="L236" class="plain">
+        <td class="number"><a href="#L236">236</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L237" class="plain">
+        <td class="number"><a href="#L237">237</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L238" class="covered">
+        <td class="number"><a href="#L238">238</a></td>
+        <td class="count">7</td>
+        <td class="code"><code>    let data: Data = graphql_data(response)?;</code></td>
+      </tr>
+    
+      <tr id="L239" class="covered">
+        <td class="number"><a href="#L239">239</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>    let comment = data</code></td>
+      </tr>
+    
+      <tr id="L240" class="covered">
+        <td class="number"><a href="#L240">240</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>        .add_pull_request_review_thread_reply</code></td>
+      </tr>
+    
+      <tr id="L241" class="covered">
+        <td class="number"><a href="#L241">241</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>        .and_then(|payload| payload.comment)</code></td>
+      </tr>
+    
+      <tr id="L242" class="covered">
+        <td class="number"><a href="#L242">242</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>        .ok_or(&quot;GitHub did not return the new comment&quot;)?;</code></td>
+      </tr>
+    
+      <tr id="L243" class="covered">
+        <td class="number"><a href="#L243">243</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>    Ok(PostedReply {</code></td>
+      </tr>
+    
+      <tr id="L244" class="covered">
+        <td class="number"><a href="#L244">244</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>        comment_id: comment.id,</code></td>
+      </tr>
+    
+      <tr id="L245" class="covered">
+        <td class="number"><a href="#L245">245</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>        url: comment.url,</code></td>
+      </tr>
+    
+      <tr id="L246" class="covered">
+        <td class="number"><a href="#L246">246</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>    })</code></td>
+      </tr>
+    
+      <tr id="L247" class="covered">
+        <td class="number"><a href="#L247">247</a></td>
+        <td class="count">7</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L248" class="plain">
+        <td class="number"><a href="#L248">248</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L249" class="plain">
+        <td class="number"><a href="#L249">249</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Succeeds only when GitHub confirms the thread is now resolved.</code></td>
+      </tr>
+    
+      <tr id="L250" class="covered">
+        <td class="number"><a href="#L250">250</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>pub fn thread_resolved(response: &amp;Response) -&gt; Result&lt;(), String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L251" class="plain">
+        <td class="number"><a href="#L251">251</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L252" class="plain">
+        <td class="number"><a href="#L252">252</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[serde(rename_all = &quot;camelCase&quot;)]</code></td>
+      </tr>
+    
+      <tr id="L253" class="plain">
+        <td class="number"><a href="#L253">253</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Data {</code></td>
+      </tr>
+    
+      <tr id="L254" class="plain">
+        <td class="number"><a href="#L254">254</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        resolve_review_thread: Option&lt;Payload&gt;,</code></td>
+      </tr>
+    
+      <tr id="L255" class="plain">
+        <td class="number"><a href="#L255">255</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L256" class="plain">
+        <td class="number"><a href="#L256">256</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L257" class="plain">
+        <td class="number"><a href="#L257">257</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Payload {</code></td>
+      </tr>
+    
+      <tr id="L258" class="plain">
+        <td class="number"><a href="#L258">258</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        thread: Option&lt;Thread&gt;,</code></td>
+      </tr>
+    
+      <tr id="L259" class="plain">
+        <td class="number"><a href="#L259">259</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L260" class="plain">
+        <td class="number"><a href="#L260">260</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L261" class="plain">
+        <td class="number"><a href="#L261">261</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[serde(rename_all = &quot;camelCase&quot;)]</code></td>
+      </tr>
+    
+      <tr id="L262" class="plain">
+        <td class="number"><a href="#L262">262</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Thread {</code></td>
+      </tr>
+    
+      <tr id="L263" class="plain">
+        <td class="number"><a href="#L263">263</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        is_resolved: bool,</code></td>
+      </tr>
+    
+      <tr id="L264" class="plain">
+        <td class="number"><a href="#L264">264</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L265" class="covered">
+        <td class="number"><a href="#L265">265</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>    let data: Data = graphql_data(response)?;</code></td>
+      </tr>
+    
+      <tr id="L266" class="covered">
+        <td class="number"><a href="#L266">266</a></td>
+        <td class="count">7</td>
+        <td class="code"><code>    match data</code></td>
+      </tr>
+    
+      <tr id="L267" class="covered">
+        <td class="number"><a href="#L267">267</a></td>
+        <td class="count">7</td>
+        <td class="code"><code>        .resolve_review_thread</code></td>
+      </tr>
+    
+      <tr id="L268" class="covered">
+        <td class="number"><a href="#L268">268</a></td>
+        <td class="count">6</td>
+        <td class="code"><code>        .and_then(|payload| payload.thread)</code></td>
+      </tr>
+    
+      <tr id="L269" class="plain">
+        <td class="number"><a href="#L269">269</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    {</code></td>
+      </tr>
+    
+      <tr id="L270" class="covered">
+        <td class="number"><a href="#L270">270</a></td>
+        <td class="count">4</td>
+        <td class="code"><code>        Some(Thread { is_resolved: true }) =&gt; Ok(()),</code></td>
+      </tr>
+    
+      <tr id="L271" class="covered">
+        <td class="number"><a href="#L271">271</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>        Some(_) =&gt; Err(&quot;GitHub left the thread unresolved&quot;.to_owned()),</code></td>
+      </tr>
+    
+      <tr id="L272" class="covered">
+        <td class="number"><a href="#L272">272</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>        None =&gt; Err(&quot;GitHub did not return the thread&quot;.to_owned()),</code></td>
+      </tr>
+    
+      <tr id="L273" class="plain">
+        <td class="number"><a href="#L273">273</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L274" class="covered">
+        <td class="number"><a href="#L274">274</a></td>
+        <td class="count">9</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L275" class="plain">
+        <td class="number"><a href="#L275">275</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L276" class="plain">
+        <td class="number"><a href="#L276">276</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// The `data` of a GraphQL answer. GitHub answers `200` with an `errors` list for a</code></td>
+      </tr>
+    
+      <tr id="L277" class="plain">
+        <td class="number"><a href="#L277">277</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// failed query, and may still send partial data, which is never used.</code></td>
+      </tr>
+    
+      <tr id="L278" class="covered">
+        <td class="number"><a href="#L278">278</a></td>
+        <td class="count">40</td>
+        <td class="code"><code>pub fn graphql_data&lt;T: DeserializeOwned&gt;(response: &amp;Response) -&gt; Result&lt;T, String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L279" class="plain">
+        <td class="number"><a href="#L279">279</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L280" class="plain">
+        <td class="number"><a href="#L280">280</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct Envelope&lt;T&gt; {</code></td>
+      </tr>
+    
+      <tr id="L281" class="plain">
+        <td class="number"><a href="#L281">281</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        data: Option&lt;T&gt;,</code></td>
+      </tr>
+    
+      <tr id="L282" class="plain">
+        <td class="number"><a href="#L282">282</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        #[serde(default)]</code></td>
+      </tr>
+    
+      <tr id="L283" class="plain">
+        <td class="number"><a href="#L283">283</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        errors: Vec&lt;GraphqlError&gt;,</code></td>
+      </tr>
+    
+      <tr id="L284" class="plain">
+        <td class="number"><a href="#L284">284</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L285" class="plain">
+        <td class="number"><a href="#L285">285</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    #[derive(Deserialize)]</code></td>
+      </tr>
+    
+      <tr id="L286" class="plain">
+        <td class="number"><a href="#L286">286</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    struct GraphqlError {</code></td>
+      </tr>
+    
+      <tr id="L287" class="plain">
+        <td class="number"><a href="#L287">287</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        message: String,</code></td>
+      </tr>
+    
+      <tr id="L288" class="plain">
+        <td class="number"><a href="#L288">288</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L289" class="covered">
+        <td class="number"><a href="#L289">289</a></td>
+        <td class="count">40</td>
+        <td class="code"><code>    if response.status != 200 {</code></td>
+      </tr>
+    
+      <tr id="L290" class="covered">
+        <td class="number"><a href="#L290">290</a></td>
+        <td class="count">5</td>
+        <td class="code"><code>        return Err(refusal(response));</code></td>
+      </tr>
+    
+      <tr id="L291" class="covered">
+        <td class="number"><a href="#L291">291</a></td>
+        <td class="count">35</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L292" class="covered">
+        <td class="number"><a href="#L292">292</a></td>
+        <td class="count">35</td>
+        <td class="code"><code>    let envelope: Envelope&lt;T&gt; = body(response)?;</code></td>
+      </tr>
+    
+      <tr id="L293" class="covered">
+        <td class="number"><a href="#L293">293</a></td>
+        <td class="count">34</td>
+        <td class="code"><code>    if let Some(first) = envelope.errors.first() {</code></td>
+      </tr>
+    
+      <tr id="L294" class="covered">
+        <td class="number"><a href="#L294">294</a></td>
+        <td class="count">7</td>
+        <td class="code"><code>        return Err(format!(&quot;GitHub reported an error: {}&quot;, first.message));</code></td>
+      </tr>
+    
+      <tr id="L295" class="covered">
+        <td class="number"><a href="#L295">295</a></td>
+        <td class="count">27</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L296" class="covered">
+        <td class="number"><a href="#L296">296</a></td>
+        <td class="count">27</td>
+        <td class="code"><code>    envelope</code></td>
+      </tr>
+    
+      <tr id="L297" class="covered">
+        <td class="number"><a href="#L297">297</a></td>
+        <td class="count">27</td>
+        <td class="code"><code>        .data</code></td>
+      </tr>
+    
+      <tr id="L298" class="covered">
+        <td class="number"><a href="#L298">298</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>        .ok_or_else(|| &quot;GitHub's answer had no data&quot;.to_owned())</code></td>
+      </tr>
+    
+      <tr id="L299" class="covered">
+        <td class="number"><a href="#L299">299</a></td>
+        <td class="count">40</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+  </tbody>
+</table>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+      <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title></title>
+    
+    <link rel="stylesheet" href="">
+  </head>
+  <body class="">
+    <div class="page">
+      <header class="page-header">
+        
+      </header>
+      
+      
+      
+      
+      <main>
+        <nav class="minimap" aria-label="Missed lines">
+  
+    <a class="mark partly" href="#L203" aria-label="Jump to line 203" style="top: 67.56%; height: 0.33%"></a>
+  
+</nav>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+    
+    
+  </body>
+</html>
+    
+    
+      <script>(() => {
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+  for (const time of document.querySelectorAll("time[datetime]")) {
+    time.textContent = format.format(new Date(time.dateTime));
+  }
+})();</script>
+    
+    
+      <script>(() => {
+  // Where a row lands below the top of the window: the stylesheet's token, in pixels.
+  const topMargin = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--source-top-margin"));
+  // Rows within this many pixels of the landing spot count as being on it.
+  const tolerance = 2;
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  // A gap is a run of missed or partly covered lines; its first row stands for it.
+  const gaps = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  const count = document.querySelector(".gap-count");
+  const buttons = [...document.querySelectorAll("button[data-gap]")];
+  const top = row => row.getBoundingClientRect().top;
+  // "Next" means below the spot where rows land, so pressing n again moves on
+  // instead of finding the same row.
+  const find = direction => direction === "next"
+    ? gaps.find(row => top(row) > topMargin + tolerance)
+    : gaps.findLast(row => top(row) < topMargin - tolerance);
+  const jumpTo = row => {
+    window.scrollBy(0, top(row) - topMargin);
+    history.replaceState(null, "", "#" + row.id);
+    update();
+  };
+  const update = () => {
+    const position = gaps.filter(row => top(row) <= topMargin + tolerance).length;
+    if (count && gaps.length > 0) {
+      count.textContent = position > 0
+        ? `Gap ${position} of ${gaps.length}`
+        : `${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"}`;
+    }
+    for (const button of buttons) button.disabled = !find(button.dataset.gap);
+  };
+  for (const button of buttons) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const row = find(button.dataset.gap);
+      if (row) jumpTo(row);
+    });
+  }
+  document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey || event.altKey || (key !== "n" && key !== "p")) return;
+    const row = find(key === "n" ? "next" : "previous");
+    if (!row) return;
+    event.preventDefault();
+    jumpTo(row);
+  });
+  let isUpdateQueued = false;
+  window.addEventListener("scroll", () => {
+    if (isUpdateQueued) return;
+    isUpdateQueued = true;
+    requestAnimationFrame(() => { isUpdateQueued = false; update(); });
+  }, { passive: true });
+  update();
+})();</script>
+    
+  </body>
+</html>

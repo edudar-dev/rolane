@@ -1,0 +1,1905 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Coverage · 3513ac4 · Support --body and --body-file on reply and submi… · rolane</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJvbGFuZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMyQjFBMkYiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjY0IiBmaWxsPSIjNDEzMTQ1IiAvPgogIDxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjYiIGhlaWdodD0iMTQiIGZpbGw9IiNDNjk3RDAiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjM2IiB3aWR0aD0iNiIgaGVpZ2h0PSIxNCIgZmlsbD0iI0M2OTdEMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMTciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjE3IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMzkiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjM5IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KPC9zdmc+">
+    <link rel="stylesheet" href="report.css">
+  </head>
+  <body class="index-page has-baseline has-regions">
+    <div class="page">
+      <header class="page-header">
+        
+          <div class="identity">
+  <img class="covane-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJvbGFuZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMyQjFBMkYiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjY0IiBmaWxsPSIjNDEzMTQ1IiAvPgogIDxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjYiIGhlaWdodD0iMTQiIGZpbGw9IiNDNjk3RDAiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjM2IiB3aWR0aD0iNiIgaGVpZ2h0PSIxNCIgZmlsbD0iI0M2OTdEMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMTciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjE3IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMzkiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjM5IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KPC9zdmc+" alt="" width="64" height="64">
+  
+  <h1 class="site-title">rolane</h1>
+  <span class="subtitle">Test &amp; coverage report</span>
+</div>
+<nav class="tabs" aria-label="Report">
+  <a href="index.html" aria-current="page"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8Z M10.5 1.8a5 5 0 0 1 3.7 3.7h-3.7Z"/></svg><span class="tab-label">Coverage</span></a><a href="tests.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z M5.3 8.2l1.9 1.9 3.6-3.9"/></svg><span class="tab-label">Tests</span></a><a href="../index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1 M2.5 2v2.5H5 M8 5v3.2l2.2 1.4"/></svg><span class="tab-label">History</span></a>
+</nav>
+        
+      </header>
+      
+        <script>// Keeps the name and tabs on one line: the subtitle gives way first, then a long
+// name wraps between its words, and only then do icons replace the tab words.
+// Measured here because it depends on the project's name and on which tabs there are.
+(() => {
+  const header = document.querySelector(".page-header");
+  const title = header.querySelector(".site-title");
+  const overflows = () =>
+    header.scrollWidth > header.clientWidth || title.scrollWidth > title.clientWidth;
+  const fit = () => {
+    for (const level of ["full", "compact", "wrapped", "icons"]) {
+      header.dataset.fit = level;
+      if (!overflows()) break;
+    }
+  };
+  addEventListener("resize", fit);
+  addEventListener("pageshow", fit);
+  fit();
+})();</script>
+      
+      
+        
+  <div class="byline">
+    <span class="revision">3513ac4</span>
+    <span class="subject">Support --body and --body-file on reply and submit-review (#96)</span>
+    <time class="stamp" datetime="2026-12-25T23:24:00Z">25 Dec 2026 · 23:24 UTC</time>
+  </div>
+
+      
+      
+      
+      <main>
+        
+<div class="with-rail">
+  <div class="rail">
+    <section class="metrics" aria-label="Coverage summary">
+      <article class="metric">
+  <h2>Line coverage</h2>
+  <p class="value">86.3<span class="percent-unit">%</span></p>
+  <p class="detail"><span class="change up">+0.1 pp</span> since baseline</p>
+  <p class="detail">2,181 of 2,527 lines</p>
+  <svg
+  class="coverage-trend"
+  viewBox="0 0 120.0 32.0"
+  role="img"
+  aria-label="Coverage history">
+  <title>Coverage history</title>
+  <defs>
+    <linearGradient id="sparkline-lines" x2="0%" y2="100%">
+      <stop class="trend-lines" offset="0" stop-opacity=".22"/>
+      <stop class="trend-lines" offset="1" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  
+    <polygon class="trend-area" fill="url(#sparkline-lines)" points="4.0,16.3 26.4,16.3 48.8,16.3 71.2,16.3 93.6,16.3 116.0,15.7 116.0,32.0 4.0,32.0"/>
+  
+  
+    <polyline class="trend-lines" points="4.0,16.3 26.4,16.3 48.8,16.3 71.2,16.3 93.6,16.3 116.0,15.7"/>
+  
+  
+    <circle class="trend-lines" cx="116.0" cy="15.7" r="2"/>
+  
+</svg>
+</article><article class="metric">
+  <h2>Region coverage</h2>
+  <p class="value">81.9<span class="percent-unit">%</span></p>
+  <p class="detail"><span class="change flat">0.0 pp</span> since baseline</p>
+  <p class="detail">2,535 of 3,096 regions</p>
+  <svg
+  class="coverage-trend"
+  viewBox="0 0 120.0 32.0"
+  role="img"
+  aria-label="Coverage history">
+  <title>Coverage history</title>
+  <defs>
+    <linearGradient id="sparkline-regions" x2="0%" y2="100%">
+      <stop class="trend-regions" offset="0" stop-opacity=".22"/>
+      <stop class="trend-regions" offset="1" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  
+    <polygon class="trend-area" fill="url(#sparkline-regions)" points="4.0,15.9 26.4,15.9 48.8,15.9 71.2,15.9 93.6,15.9 116.0,16.1 116.0,32.0 4.0,32.0"/>
+  
+  
+    <polyline class="trend-regions" points="4.0,15.9 26.4,15.9 48.8,15.9 71.2,15.9 93.6,15.9 116.0,16.1"/>
+  
+  
+    <circle class="trend-regions" cx="116.0" cy="16.1" r="2"/>
+  
+</svg>
+</article>
+    </section>
+    <section class="strip" aria-label="Coverage counts">
+      <div class="count">
+  <h2>Missed lines</h2>
+  <p class="value">346</p>
+  <p class="detail"><span class="change flat">0 since baseline</span></p>
+</div><div class="count">
+  <h2>Missed regions</h2>
+  <p class="value">561</p>
+  <p class="detail"><span class="change down">+5 since baseline</span></p>
+</div><div class="count">
+  <h2>Files</h2>
+  <p class="value">43</p>
+  <p class="detail">0 new since baseline</p>
+</div>
+    </section>
+    
+  </div>
+  <div class="rail-body">
+    <section class="files" aria-labelledby="files-heading">
+      <div class="files-head">
+        <h2 id="files-heading">Files</h2>
+        <p class="legend"><span class="key high"></span>90% and up <span class="key medium"></span>75% and up <span class="key low"></span>below 75%</p>
+        <div class="toolbar" data-needs-script hidden>
+          <input id="filter" type="search" placeholder="Filter files" aria-label="Filter files">
+          <label class="compact-toggle"><input id="compact" type="checkbox"> Compact</label>
+        </div>
+      </div>
+      <div class="row columns" data-needs-script hidden>
+        <button type="button" data-sort="name" data-first="ascending">File</button>
+        
+          <button type="button" class="bar" data-sort="overall" data-first="ascending">Overall</button>
+        
+        
+        <button type="button" data-sort="percent" data-first="ascending">Lines</button>
+        <button type="button" data-sort="missed" data-first="descending">Missed</button>
+        
+          <button type="button" class="change" data-sort="change" data-first="ascending">Change</button>
+        
+        
+          <button type="button" class="regions" data-sort="regionPercent" data-first="ascending">Regions</button>
+          <button type="button" class="regions-missed" data-sort="regionMissed" data-first="descending">Missed</button>
+          
+            <button type="button" class="regions-change" data-sort="regionChange" data-first="ascending">Change</button>
+          
+        
+        
+        
+      </div>
+      <p id="file-filter-status" role="status"></p>
+      <div class="modules">
+        
+  
+    <details class="module" data-name="config"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="53"
+ data-change="0.00"
+ 
+   data-region-percent="96.55"
+   data-region-missed="2"
+ 
+ data-region-change="0.00"
+ data-overall="98.28" data-folder-path="config" open>
+      <summary class="row"><span class="name">config</span>
+<span class="bar" title="Overall 98.3%: lines 100.0%, regions 96.6%">
+  <span class="fill high" style="width: 98.3%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">96.6%</span></span>
+  <span class="regions-missed">2</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</summary>
+      
+  
+  
+    <a class="row file" href="coverage/config/origin.rs.html" data-name="origin.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="53"
+ data-change="0.00"
+ 
+   data-region-percent="96.55"
+   data-region-missed="2"
+ 
+ data-region-change="0.00"
+ data-overall="98.28" style="--depth: 1"><span class="name">origin.rs</span>
+<span class="bar" title="Overall 98.3%: lines 100.0%, regions 96.6%">
+  <span class="fill high" style="width: 98.3%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">96.6%</span></span>
+  <span class="regions-missed">2</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+    </details>
+  
+  
+
+  
+    <details class="module" data-name="forge"
+ data-percent="93.33"
+ data-missed="44"
+ data-lines="660"
+ data-change="0.00"
+ 
+   data-region-percent="91.15"
+   data-region-missed="69"
+ 
+ data-region-change="0.00"
+ data-overall="92.24" data-folder-path="forge">
+      <summary class="row"><span class="name">forge</span>
+<span class="bar" title="Overall 92.2%: lines 93.3%, regions 91.2%">
+  <span class="fill high" style="width: 92.2%"></span>
+</span>
+<span class="percent high">93.3%</span>
+<span class="missed">44</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">91.2%</span></span>
+  <span class="regions-missed">69</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</summary>
+      
+  
+    <details class="module" data-name="http"
+ data-percent="94.12"
+ data-missed="2"
+ data-lines="34"
+ data-change="0.00"
+ 
+   data-region-percent="78.79"
+   data-region-missed="7"
+ 
+ data-region-change="0.00"
+ data-overall="86.45" style="--depth: 1" data-folder-path="forge/http">
+      <summary class="row"><span class="name">http</span>
+<span class="bar" title="Overall 86.5%: lines 94.1%, regions 78.8%">
+  <span class="fill medium" style="width: 86.5%"></span>
+</span>
+<span class="percent high">94.1%</span>
+<span class="missed">2</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent medium">78.8%</span></span>
+  <span class="regions-missed">7</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</summary>
+      
+  
+  
+    <a class="row file" href="coverage/forge/http/policy.rs.html" data-name="policy.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="8"
+ data-change="0.00"
+ 
+   data-region-percent="100.00"
+   data-region-missed="0"
+ 
+ data-region-change="0.00"
+ data-overall="100.00" style="--depth: 2"><span class="name">policy.rs</span>
+<span class="bar" title="Overall 100.0%: lines 100.0%, regions 100.0%">
+  <span class="fill high" style="width: 100.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">100.0%</span></span>
+  <span class="regions-missed">0</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/http/wire.rs.html" data-name="wire.rs"
+ data-percent="92.31"
+ data-missed="2"
+ data-lines="26"
+ data-change="0.00"
+ 
+   data-region-percent="76.67"
+   data-region-missed="7"
+ 
+ data-region-change="0.00"
+ data-overall="84.49" style="--depth: 2"><span class="name">wire.rs</span>
+<span class="bar" title="Overall 84.5%: lines 92.3%, regions 76.7%">
+  <span class="fill medium" style="width: 84.5%"></span>
+</span>
+<span class="percent high">92.3%</span>
+<span class="missed">2</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent medium">76.7%</span></span>
+  <span class="regions-missed">7</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+    </details>
+  
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/answers.rs.html" data-name="answers.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="60"
+ data-change="0.00"
+ 
+   data-region-percent="97.33"
+   data-region-missed="2"
+ 
+ data-region-change="0.00"
+ data-overall="98.67" style="--depth: 1"><span class="name">answers.rs</span>
+<span class="bar" title="Overall 98.7%: lines 100.0%, regions 97.3%">
+  <span class="fill high" style="width: 98.7%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">97.3%</span></span>
+  <span class="regions-missed">2</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/app_jwt.rs.html" data-name="app_jwt.rs"
+ data-percent="95.00"
+ data-missed="1"
+ data-lines="20"
+ data-change="0.00"
+ 
+   data-region-percent="90.48"
+   data-region-missed="2"
+ 
+ data-region-change="0.00"
+ data-overall="92.74" style="--depth: 1"><span class="name">app_jwt.rs</span>
+<span class="bar" title="Overall 92.7%: lines 95.0%, regions 90.5%">
+  <span class="fill high" style="width: 92.7%"></span>
+</span>
+<span class="percent high">95.0%</span>
+<span class="missed">1</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">90.5%</span></span>
+  <span class="regions-missed">2</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/gh_reviews.rs.html" data-name="gh_reviews.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="67"
+ data-change="0.00"
+ 
+   data-region-percent="97.98"
+   data-region-missed="2"
+ 
+ data-region-change="0.00"
+ data-overall="98.99" style="--depth: 1"><span class="name">gh_reviews.rs</span>
+<span class="bar" title="Overall 99.0%: lines 100.0%, regions 98.0%">
+  <span class="fill high" style="width: 99.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">98.0%</span></span>
+  <span class="regions-missed">2</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/github.rs.html" data-name="github.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="72"
+ data-change="0.00"
+ 
+   data-region-percent="98.90"
+   data-region-missed="1"
+ 
+ data-region-change="0.00"
+ data-overall="99.45" style="--depth: 1"><span class="name">github.rs</span>
+<span class="bar" title="Overall 99.5%: lines 100.0%, regions 98.9%">
+  <span class="fill high" style="width: 99.5%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">98.9%</span></span>
+  <span class="regions-missed">1</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/http.rs.html" data-name="http.rs"
+ data-percent="0.00"
+ data-missed="17"
+ data-lines="17"
+ data-change="0.00"
+ 
+   data-region-percent="0.00"
+   data-region-missed="26"
+ 
+ data-region-change="0.00"
+ data-overall="0.00" style="--depth: 1"><span class="name">http.rs</span>
+<span class="bar" title="Overall 0.0%: lines 0.0%, regions 0.0%">
+  <span class="fill low" style="width: 0.0%"></span>
+</span>
+<span class="percent low">0.0%</span>
+<span class="missed">17</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent low">0.0%</span></span>
+  <span class="regions-missed">26</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/installed.rs.html" data-name="installed.rs"
+ data-percent="96.55"
+ data-missed="3"
+ data-lines="87"
+ data-change="0.00"
+ 
+   data-region-percent="97.22"
+   data-region-missed="3"
+ 
+ data-region-change="0.00"
+ data-overall="96.89" style="--depth: 1"><span class="name">installed.rs</span>
+<span class="bar" title="Overall 96.9%: lines 96.6%, regions 97.2%">
+  <span class="fill high" style="width: 96.9%"></span>
+</span>
+<span class="percent high">96.6%</span>
+<span class="missed">3</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">97.2%</span></span>
+  <span class="regions-missed">3</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/mint.rs.html" data-name="mint.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="46"
+ data-change="0.00"
+ 
+   data-region-percent="100.00"
+   data-region-missed="0"
+ 
+ data-region-change="0.00"
+ data-overall="100.00" style="--depth: 1"><span class="name">mint.rs</span>
+<span class="bar" title="Overall 100.0%: lines 100.0%, regions 100.0%">
+  <span class="fill high" style="width: 100.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">100.0%</span></span>
+  <span class="regions-missed">0</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/mod.rs.html" data-name="mod.rs"
+ data-percent="34.62"
+ data-missed="17"
+ data-lines="26"
+ data-change="0.00"
+ 
+   data-region-percent="30.00"
+   data-region-missed="21"
+ 
+ data-region-change="0.00"
+ data-overall="32.31" style="--depth: 1"><span class="name">mod.rs</span>
+<span class="bar" title="Overall 32.3%: lines 34.6%, regions 30.0%">
+  <span class="fill low" style="width: 32.3%"></span>
+</span>
+<span class="percent low">34.6%</span>
+<span class="missed">17</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent low">30.0%</span></span>
+  <span class="regions-missed">21</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/registration.rs.html" data-name="registration.rs"
+ data-percent="93.44"
+ data-missed="4"
+ data-lines="61"
+ data-change="0.00"
+ 
+   data-region-percent="93.94"
+   data-region-missed="4"
+ 
+ data-region-change="0.00"
+ data-overall="93.69" style="--depth: 1"><span class="name">registration.rs</span>
+<span class="bar" title="Overall 93.7%: lines 93.4%, regions 93.9%">
+  <span class="fill high" style="width: 93.7%"></span>
+</span>
+<span class="percent high">93.4%</span>
+<span class="missed">4</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">93.9%</span></span>
+  <span class="regions-missed">4</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/review_wire.rs.html" data-name="review_wire.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="58"
+ data-change="0.00"
+ 
+   data-region-percent="100.00"
+   data-region-missed="0"
+ 
+ data-region-change="0.00"
+ data-overall="100.00" style="--depth: 1"><span class="name">review_wire.rs</span>
+<span class="bar" title="Overall 100.0%: lines 100.0%, regions 100.0%">
+  <span class="fill high" style="width: 100.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">100.0%</span></span>
+  <span class="regions-missed">0</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/forge/threads.rs.html" data-name="threads.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="112"
+ data-change="0.00"
+ 
+   data-region-percent="99.16"
+   data-region-missed="1"
+ 
+ data-region-change="0.00"
+ data-overall="99.58" style="--depth: 1"><span class="name">threads.rs</span>
+<span class="bar" title="Overall 99.6%: lines 100.0%, regions 99.2%">
+  <span class="fill high" style="width: 99.6%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">99.2%</span></span>
+  <span class="regions-missed">1</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+    </details>
+  
+  
+
+  
+    <details class="module" data-name="gh"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="19"
+ data-change="0.00"
+ 
+   data-region-percent="100.00"
+   data-region-missed="0"
+ 
+ data-region-change="0.00"
+ data-overall="100.00" data-folder-path="gh">
+      <summary class="row"><span class="name">gh</span>
+<span class="bar" title="Overall 100.0%: lines 100.0%, regions 100.0%">
+  <span class="fill high" style="width: 100.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">100.0%</span></span>
+  <span class="regions-missed">0</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</summary>
+      
+  
+  
+    <a class="row file" href="coverage/gh/process.rs.html" data-name="process.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="19"
+ data-change="0.00"
+ 
+   data-region-percent="100.00"
+   data-region-missed="0"
+ 
+ data-region-change="0.00"
+ data-overall="100.00" style="--depth: 1"><span class="name">process.rs</span>
+<span class="bar" title="Overall 100.0%: lines 100.0%, regions 100.0%">
+  <span class="fill high" style="width: 100.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">100.0%</span></span>
+  <span class="regions-missed">0</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+    </details>
+  
+  
+
+  
+    <details class="module" data-name="init"
+ data-percent="83.10"
+ data-missed="71"
+ data-lines="420"
+ data-change="0.00"
+ 
+   data-region-percent="79.91"
+   data-region-missed="92"
+ 
+ data-region-change="0.00"
+ data-overall="81.50" data-folder-path="init">
+      <summary class="row"><span class="name">init</span>
+<span class="bar" title="Overall 81.5%: lines 83.1%, regions 79.9%">
+  <span class="fill medium" style="width: 81.5%"></span>
+</span>
+<span class="percent medium">83.1%</span>
+<span class="missed">71</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent medium">79.9%</span></span>
+  <span class="regions-missed">92</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</summary>
+      
+  
+    <details class="module" data-name="browser"
+ data-percent="82.76"
+ data-missed="5"
+ data-lines="29"
+ data-change="0.00"
+ 
+   data-region-percent="82.14"
+   data-region-missed="5"
+ 
+ data-region-change="0.00"
+ data-overall="82.45" style="--depth: 1" data-folder-path="init/browser">
+      <summary class="row"><span class="name">browser</span>
+<span class="bar" title="Overall 82.5%: lines 82.8%, regions 82.1%">
+  <span class="fill medium" style="width: 82.5%"></span>
+</span>
+<span class="percent medium">82.8%</span>
+<span class="missed">5</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent medium">82.1%</span></span>
+  <span class="regions-missed">5</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</summary>
+      
+  
+  
+    <a class="row file" href="coverage/init/browser/launch.rs.html" data-name="launch.rs"
+ data-percent="91.30"
+ data-missed="2"
+ data-lines="23"
+ data-change="0.00"
+ 
+   data-region-percent="90.48"
+   data-region-missed="2"
+ 
+ data-region-change="0.00"
+ data-overall="90.89" style="--depth: 2"><span class="name">launch.rs</span>
+<span class="bar" title="Overall 90.9%: lines 91.3%, regions 90.5%">
+  <span class="fill high" style="width: 90.9%"></span>
+</span>
+<span class="percent high">91.3%</span>
+<span class="missed">2</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">90.5%</span></span>
+  <span class="regions-missed">2</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/init/browser/reap.rs.html" data-name="reap.rs"
+ data-percent="50.00"
+ data-missed="3"
+ data-lines="6"
+ data-change="0.00"
+ 
+   data-region-percent="57.14"
+   data-region-missed="3"
+ 
+ data-region-change="0.00"
+ data-overall="53.57" style="--depth: 2"><span class="name">reap.rs</span>
+<span class="bar" title="Overall 53.6%: lines 50.0%, regions 57.1%">
+  <span class="fill low" style="width: 53.6%"></span>
+</span>
+<span class="percent low">50.0%</span>
+<span class="missed">3</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent low">57.1%</span></span>
+  <span class="regions-missed">3</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+    </details>
+  
+  
+
+  
+    <details class="module" data-name="loopback"
+ data-percent="89.76"
+ data-missed="13"
+ data-lines="127"
+ data-change="0.00"
+ 
+   data-region-percent="84.25"
+   data-region-missed="23"
+ 
+ data-region-change="0.00"
+ data-overall="87.01" style="--depth: 1" data-folder-path="init/loopback">
+      <summary class="row"><span class="name">loopback</span>
+<span class="bar" title="Overall 87.0%: lines 89.8%, regions 84.2%">
+  <span class="fill medium" style="width: 87.0%"></span>
+</span>
+<span class="percent medium">89.8%</span>
+<span class="missed">13</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent medium">84.2%</span></span>
+  <span class="regions-missed">23</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</summary>
+      
+  
+  
+    <a class="row file" href="coverage/init/loopback/endpoint.rs.html" data-name="endpoint.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="9"
+ data-change="0.00"
+ 
+   data-region-percent="100.00"
+   data-region-missed="0"
+ 
+ data-region-change="0.00"
+ data-overall="100.00" style="--depth: 2"><span class="name">endpoint.rs</span>
+<span class="bar" title="Overall 100.0%: lines 100.0%, regions 100.0%">
+  <span class="fill high" style="width: 100.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">100.0%</span></span>
+  <span class="regions-missed">0</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/init/loopback/protocol.rs.html" data-name="protocol.rs"
+ data-percent="90.70"
+ data-missed="8"
+ data-lines="86"
+ data-change="0.00"
+ 
+   data-region-percent="86.11"
+   data-region-missed="15"
+ 
+ data-region-change="0.00"
+ data-overall="88.40" style="--depth: 2"><span class="name">protocol.rs</span>
+<span class="bar" title="Overall 88.4%: lines 90.7%, regions 86.1%">
+  <span class="fill medium" style="width: 88.4%"></span>
+</span>
+<span class="percent high">90.7%</span>
+<span class="missed">8</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent medium">86.1%</span></span>
+  <span class="regions-missed">15</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/init/loopback/wait.rs.html" data-name="wait.rs"
+ data-percent="84.38"
+ data-missed="5"
+ data-lines="32"
+ data-change="0.00"
+ 
+   data-region-percent="65.22"
+   data-region-missed="8"
+ 
+ data-region-change="0.00"
+ data-overall="74.80" style="--depth: 2"><span class="name">wait.rs</span>
+<span class="bar" title="Overall 74.8%: lines 84.4%, regions 65.2%">
+  <span class="fill low" style="width: 74.8%"></span>
+</span>
+<span class="percent medium">84.4%</span>
+<span class="missed">5</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent low">65.2%</span></span>
+  <span class="regions-missed">8</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+    </details>
+  
+  
+
+  
+  
+    <a class="row file" href="coverage/init/browser.rs.html" data-name="browser.rs"
+ data-percent="66.67"
+ data-missed="2"
+ data-lines="6"
+ data-change="0.00"
+ 
+   data-region-percent="57.14"
+   data-region-missed="3"
+ 
+ data-region-change="0.00"
+ data-overall="61.90" style="--depth: 1"><span class="name">browser.rs</span>
+<span class="bar" title="Overall 61.9%: lines 66.7%, regions 57.1%">
+  <span class="fill low" style="width: 61.9%"></span>
+</span>
+<span class="percent low">66.7%</span>
+<span class="missed">2</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent low">57.1%</span></span>
+  <span class="regions-missed">3</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/init/callback.rs.html" data-name="callback.rs"
+ data-percent="98.44"
+ data-missed="1"
+ data-lines="64"
+ data-change="0.00"
+ 
+   data-region-percent="97.30"
+   data-region-missed="2"
+ 
+ data-region-change="0.00"
+ data-overall="97.87" style="--depth: 1"><span class="name">callback.rs</span>
+<span class="bar" title="Overall 97.9%: lines 98.4%, regions 97.3%">
+  <span class="fill high" style="width: 97.9%"></span>
+</span>
+<span class="percent high">98.4%</span>
+<span class="missed">1</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">97.3%</span></span>
+  <span class="regions-missed">2</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/init/create.rs.html" data-name="create.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="94"
+ data-change="0.00"
+ 
+   data-region-percent="95.88"
+   data-region-missed="4"
+ 
+ data-region-change="0.00"
+ data-overall="97.94" style="--depth: 1"><span class="name">create.rs</span>
+<span class="bar" title="Overall 97.9%: lines 100.0%, regions 95.9%">
+  <span class="fill high" style="width: 97.9%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">95.9%</span></span>
+  <span class="regions-missed">4</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/init/form.rs.html" data-name="form.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="19"
+ data-change="0.00"
+ 
+   data-region-percent="100.00"
+   data-region-missed="0"
+ 
+ data-region-change="0.00"
+ data-overall="100.00" style="--depth: 1"><span class="name">form.rs</span>
+<span class="bar" title="Overall 100.0%: lines 100.0%, regions 100.0%">
+  <span class="fill high" style="width: 100.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">100.0%</span></span>
+  <span class="regions-missed">0</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/init/loopback.rs.html" data-name="loopback.rs"
+ data-percent="0.00"
+ data-missed="49"
+ data-lines="49"
+ data-change="0.00"
+ 
+   data-region-percent="0.00"
+   data-region-missed="49"
+ 
+ data-region-change="0.00"
+ data-overall="0.00" style="--depth: 1"><span class="name">loopback.rs</span>
+<span class="bar" title="Overall 0.0%: lines 0.0%, regions 0.0%">
+  <span class="fill low" style="width: 0.0%"></span>
+</span>
+<span class="percent low">0.0%</span>
+<span class="missed">49</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent low">0.0%</span></span>
+  <span class="regions-missed">49</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/init/role_config.rs.html" data-name="role_config.rs"
+ data-percent="96.88"
+ data-missed="1"
+ data-lines="32"
+ data-change="0.00"
+ 
+   data-region-percent="83.33"
+   data-region-missed="6"
+ 
+ data-region-change="0.00"
+ data-overall="90.10" style="--depth: 1"><span class="name">role_config.rs</span>
+<span class="bar" title="Overall 90.1%: lines 96.9%, regions 83.3%">
+  <span class="fill high" style="width: 90.1%"></span>
+</span>
+<span class="percent high">96.9%</span>
+<span class="missed">1</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent medium">83.3%</span></span>
+  <span class="regions-missed">6</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+    </details>
+  
+  
+
+  
+    <details class="module" data-name="review"
+ data-percent="97.52"
+ data-missed="8"
+ data-lines="322"
+ data-change="0.00"
+ 
+   data-region-percent="96.12"
+   data-region-missed="14"
+ 
+ data-region-change="0.00"
+ data-overall="96.82" data-folder-path="review">
+      <summary class="row"><span class="name">review</span>
+<span class="bar" title="Overall 96.8%: lines 97.5%, regions 96.1%">
+  <span class="fill high" style="width: 96.8%"></span>
+</span>
+<span class="percent high">97.5%</span>
+<span class="missed">8</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">96.1%</span></span>
+  <span class="regions-missed">14</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</summary>
+      
+  
+  
+    <a class="row file" href="coverage/review/guard.rs.html" data-name="guard.rs"
+ data-percent="99.18"
+ data-missed="1"
+ data-lines="122"
+ data-change="0.00"
+ 
+   data-region-percent="99.08"
+   data-region-missed="1"
+ 
+ data-region-change="0.00"
+ data-overall="99.13" style="--depth: 1"><span class="name">guard.rs</span>
+<span class="bar" title="Overall 99.1%: lines 99.2%, regions 99.1%">
+  <span class="fill high" style="width: 99.1%"></span>
+</span>
+<span class="percent high">99.2%</span>
+<span class="missed">1</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">99.1%</span></span>
+  <span class="regions-missed">1</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/review/handover.rs.html" data-name="handover.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="12"
+ data-change="0.00"
+ 
+   data-region-percent="100.00"
+   data-region-missed="0"
+ 
+ data-region-change="0.00"
+ data-overall="100.00" style="--depth: 1"><span class="name">handover.rs</span>
+<span class="bar" title="Overall 100.0%: lines 100.0%, regions 100.0%">
+  <span class="fill high" style="width: 100.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">100.0%</span></span>
+  <span class="regions-missed">0</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/review/input.rs.html" data-name="input.rs"
+ data-percent="98.81"
+ data-missed="1"
+ data-lines="84"
+ data-change="0.00"
+ 
+   data-region-percent="97.22"
+   data-region-missed="3"
+ 
+ data-region-change="0.00"
+ data-overall="98.02" style="--depth: 1"><span class="name">input.rs</span>
+<span class="bar" title="Overall 98.0%: lines 98.8%, regions 97.2%">
+  <span class="fill high" style="width: 98.0%"></span>
+</span>
+<span class="percent high">98.8%</span>
+<span class="missed">1</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">97.2%</span></span>
+  <span class="regions-missed">3</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/review/mod.rs.html" data-name="mod.rs"
+ data-percent="90.91"
+ data-missed="1"
+ data-lines="11"
+ data-change="0.00"
+ 
+   data-region-percent="84.62"
+   data-region-missed="2"
+ 
+ data-region-change="0.00"
+ data-overall="87.76" style="--depth: 1"><span class="name">mod.rs</span>
+<span class="bar" title="Overall 87.8%: lines 90.9%, regions 84.6%">
+  <span class="fill medium" style="width: 87.8%"></span>
+</span>
+<span class="percent high">90.9%</span>
+<span class="missed">1</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent medium">84.6%</span></span>
+  <span class="regions-missed">2</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/review/submit.rs.html" data-name="submit.rs"
+ data-percent="94.62"
+ data-missed="5"
+ data-lines="93"
+ data-change="0.00"
+ 
+   data-region-percent="93.10"
+   data-region-missed="8"
+ 
+ data-region-change="0.00"
+ data-overall="93.86" style="--depth: 1"><span class="name">submit.rs</span>
+<span class="bar" title="Overall 93.9%: lines 94.6%, regions 93.1%">
+  <span class="fill high" style="width: 93.9%"></span>
+</span>
+<span class="percent high">94.6%</span>
+<span class="missed">5</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">93.1%</span></span>
+  <span class="regions-missed">8</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+    </details>
+  
+  
+
+  
+    <details class="module" data-name="secrets"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="10"
+ data-change="0.00"
+ 
+   data-region-percent="100.00"
+   data-region-missed="0"
+ 
+ data-region-change="0.00"
+ data-overall="100.00" data-folder-path="secrets">
+      <summary class="row"><span class="name">secrets</span>
+<span class="bar" title="Overall 100.0%: lines 100.0%, regions 100.0%">
+  <span class="fill high" style="width: 100.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">100.0%</span></span>
+  <span class="regions-missed">0</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</summary>
+      
+  
+  
+    <a class="row file" href="coverage/secrets/keyring_error.rs.html" data-name="keyring_error.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="10"
+ data-change="0.00"
+ 
+   data-region-percent="100.00"
+   data-region-missed="0"
+ 
+ data-region-change="0.00"
+ data-overall="100.00" style="--depth: 1"><span class="name">keyring_error.rs</span>
+<span class="bar" title="Overall 100.0%: lines 100.0%, regions 100.0%">
+  <span class="fill high" style="width: 100.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">100.0%</span></span>
+  <span class="regions-missed">0</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+    </details>
+  
+  
+
+  
+  
+    <a class="row file" href="coverage/cli.rs.html" data-name="cli.rs"
+ data-percent="96.88"
+ data-missed="1"
+ data-lines="32"
+ data-change="0.00"
+ 
+   data-region-percent="92.50"
+   data-region-missed="3"
+ 
+ data-region-change="0.00"
+ data-overall="94.69"><span class="name">cli.rs</span>
+<span class="bar" title="Overall 94.7%: lines 96.9%, regions 92.5%">
+  <span class="fill high" style="width: 94.7%"></span>
+</span>
+<span class="percent high">96.9%</span>
+<span class="missed">1</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">92.5%</span></span>
+  <span class="regions-missed">3</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/config.rs.html" data-name="config.rs"
+ data-percent="72.16"
+ data-missed="27"
+ data-lines="97"
+ data-change="0.00"
+ 
+   data-region-percent="68.03"
+   data-region-missed="39"
+ 
+ data-region-change="0.00"
+ data-overall="70.10"><span class="name">config.rs</span>
+<span class="bar" title="Overall 70.1%: lines 72.2%, regions 68.0%">
+  <span class="fill low" style="width: 70.1%"></span>
+</span>
+<span class="percent low">72.2%</span>
+<span class="missed">27</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent low">68.0%</span></span>
+  <span class="regions-missed">39</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/diff.rs.html" data-name="diff.rs"
+ data-percent="96.49"
+ data-missed="6"
+ data-lines="171"
+ data-change="0.00"
+ 
+   data-region-percent="90.87"
+   data-region-missed="23"
+ 
+ data-region-change="0.00"
+ data-overall="93.68"><span class="name">diff.rs</span>
+<span class="bar" title="Overall 93.7%: lines 96.5%, regions 90.9%">
+  <span class="fill high" style="width: 93.7%"></span>
+</span>
+<span class="percent high">96.5%</span>
+<span class="missed">6</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">90.9%</span></span>
+  <span class="regions-missed">23</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/gh.rs.html" data-name="gh.rs"
+ data-percent="86.01"
+ data-missed="34"
+ data-lines="243"
+ data-change="0.00"
+ 
+   data-region-percent="83.16"
+   data-region-missed="49"
+ 
+ data-region-change="0.00"
+ data-overall="84.58"><span class="name">gh.rs</span>
+<span class="bar" title="Overall 84.6%: lines 86.0%, regions 83.2%">
+  <span class="fill medium" style="width: 84.6%"></span>
+</span>
+<span class="percent medium">86.0%</span>
+<span class="missed">34</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent medium">83.2%</span></span>
+  <span class="regions-missed">49</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/init.rs.html" data-name="init.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="43"
+ data-change="0.00"
+ 
+   data-region-percent="100.00"
+   data-region-missed="0"
+ 
+ data-region-change="0.00"
+ data-overall="100.00"><span class="name">init.rs</span>
+<span class="bar" title="Overall 100.0%: lines 100.0%, regions 100.0%">
+  <span class="fill high" style="width: 100.0%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">100.0%</span></span>
+  <span class="regions-missed">0</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/input.rs.html" data-name="input.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="26"
+ data-change="0.00"
+ 
+   data-region-percent="89.19"
+   data-region-missed="4"
+ 
+ data-region-change="-3.67"
+ data-overall="94.59"><span class="name">input.rs</span>
+<span class="bar" title="Overall 94.6%: lines 100.0%, regions 89.2%">
+  <span class="fill high" style="width: 94.6%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent medium">89.2%</span></span>
+  <span class="regions-missed">4</span>
+  
+    <span class="regions-change"><span class="change down">-3.7</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/lib.rs.html" data-name="lib.rs"
+ data-percent="0.00"
+ data-missed="135"
+ data-lines="135"
+ data-change="0.00"
+ 
+   data-region-percent="0.00"
+   data-region-missed="226"
+ 
+ data-region-change="0.00"
+ data-overall="0.00"><span class="name">lib.rs</span>
+<span class="bar" title="Overall 0.0%: lines 0.0%, regions 0.0%">
+  <span class="fill low" style="width: 0.0%"></span>
+</span>
+<span class="percent low">0.0%</span>
+<span class="missed">135</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent low">0.0%</span></span>
+  <span class="regions-missed">226</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/main.rs.html" data-name="main.rs"
+ data-percent="71.43"
+ data-missed="2"
+ data-lines="7"
+ data-change="0.00"
+ 
+   data-region-percent="62.50"
+   data-region-missed="3"
+ 
+ data-region-change="0.00"
+ data-overall="66.96"><span class="name">main.rs</span>
+<span class="bar" title="Overall 67.0%: lines 71.4%, regions 62.5%">
+  <span class="fill low" style="width: 67.0%"></span>
+</span>
+<span class="percent low">71.4%</span>
+<span class="missed">2</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent low">62.5%</span></span>
+  <span class="regions-missed">3</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/output.rs.html" data-name="output.rs"
+ data-percent="99.50"
+ data-missed="1"
+ data-lines="202"
+ data-change="0.00"
+ 
+   data-region-percent="97.82"
+   data-region-missed="6"
+ 
+ data-region-change="0.00"
+ data-overall="98.66"><span class="name">output.rs</span>
+<span class="bar" title="Overall 98.7%: lines 99.5%, regions 97.8%">
+  <span class="fill high" style="width: 98.7%"></span>
+</span>
+<span class="percent high">99.5%</span>
+<span class="missed">1</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">97.8%</span></span>
+  <span class="regions-missed">6</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/secrets.rs.html" data-name="secrets.rs"
+ data-percent="45.16"
+ data-missed="17"
+ data-lines="31"
+ data-change="0.00"
+ 
+   data-region-percent="31.82"
+   data-region-missed="30"
+ 
+ data-region-change="0.00"
+ data-overall="38.49"><span class="name">secrets.rs</span>
+<span class="bar" title="Overall 38.5%: lines 45.2%, regions 31.8%">
+  <span class="fill low" style="width: 38.5%"></span>
+</span>
+<span class="percent low">45.2%</span>
+<span class="missed">17</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent low">31.8%</span></span>
+  <span class="regions-missed">30</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+  
+  
+    <a class="row file" href="coverage/status.rs.html" data-name="status.rs"
+ data-percent="100.00"
+ data-missed="0"
+ data-lines="56"
+ data-change="0.00"
+ 
+   data-region-percent="98.36"
+   data-region-missed="1"
+ 
+ data-region-change="0.00"
+ data-overall="99.18"><span class="name">status.rs</span>
+<span class="bar" title="Overall 99.2%: lines 100.0%, regions 98.4%">
+  <span class="fill high" style="width: 99.2%"></span>
+</span>
+<span class="percent high">100.0%</span>
+<span class="missed">0</span>
+<span class="change flat">0.0</span>
+
+  <span class="regions"><span class="percent high">98.4%</span></span>
+  <span class="regions-missed">1</span>
+  
+    <span class="regions-change"><span class="change flat">0.0</span></span>
+  
+
+
+</a>
+  
+
+      </div>
+    </section>
+  </div>
+</div>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+    
+      <script>(() => {
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+  for (const time of document.querySelectorAll("time[datetime]")) {
+    time.textContent = format.format(new Date(time.dateTime));
+  }
+})();</script>
+    
+    
+      <script>(() => {
+  const list = document.querySelector(".modules");
+  const buttons = [...document.querySelectorAll("button[data-sort]")];
+  const filter = document.getElementById("filter");
+  const status = document.getElementById("file-filter-status");
+  document.querySelectorAll("[data-needs-script]").forEach(element => element.hidden = false);
+  let key = "name";
+  let ascending = true;
+  const value = row => key === "name" ? row.dataset.name.toLowerCase() : parseFloat(row.dataset[key]);
+  const order = (a, b) => {
+    if (key === "name") {
+      const foldersFirst = Number(b.matches("details.module")) - Number(a.matches("details.module"));
+      if (foldersFirst !== 0) return foldersFirst;
+    }
+    const [x, y] = [value(a), value(b)];
+    // Rows without the value go last, whichever way the rest are sorted.
+    if (Number.isNaN(x) || Number.isNaN(y)) return Number.isNaN(x) - Number.isNaN(y);
+    return (x < y ? -1 : x > y ? 1 : 0) * (ascending ? 1 : -1);
+  };
+  const sortContainer = container => {
+    const children = [...container.children].filter(child => !child.matches("summary"));
+    for (const child of children.sort(order)) {
+      if (child.matches("details.module")) {
+        sortContainer(child);
+      }
+      container.append(child);
+    }
+  };
+  const sort = () => {
+    sortContainer(list);
+    for (const button of buttons) {
+      button.dataset.direction = button.dataset.sort === key ? (ascending ? "ascending" : "descending") : "";
+    }
+  };
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      ascending = button.dataset.sort === key ? !ascending : button.dataset.first === "ascending";
+      key = button.dataset.sort;
+      sort();
+    });
+  }
+  const folders = [...list.querySelectorAll("details.module")];
+  // Both the directory URL and its index.html identify the same report.
+  const expansionKey = "covane.expanded:" + location.pathname.replace(/[^/]*$/, "");
+  const expandedPaths = () => new Set(folders.filter(folder => folder.open).map(folder => folder.dataset.folderPath));
+  let manualExpansion = expandedPaths();
+  const restoreExpansion = () => {
+    for (const folder of folders) folder.open = manualExpansion.has(folder.dataset.folderPath);
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(expansionKey));
+    if (Array.isArray(saved) && saved.every(path => typeof path === "string")) {
+      manualExpansion = new Set(saved);
+      restoreExpansion();
+    }
+  } catch {} // Storage may be blocked or malformed; retain the HTML defaults.
+  let searching = false;
+  const rememberExpansion = () => {
+    if (searching) return;
+    manualExpansion = expandedPaths();
+    try { localStorage.setItem(expansionKey, JSON.stringify([...manualExpansion])); } catch {}
+  };
+  for (const folder of folders) folder.addEventListener("toggle", rememberExpansion);
+  // A navigation can happen before the asynchronously dispatched toggle event.
+  window.addEventListener("pagehide", rememberExpansion);
+  const filterContainer = (container, prefix, query) => {
+    let hasMatch = false;
+    for (const child of container.children) {
+      if (child.matches("summary")) continue;
+      const name = child.dataset.name;
+      const path = prefix ? prefix + "/" + name : name;
+      if (child.matches("details.module")) {
+        const childMatches = filterContainer(child, path, query);
+        child.hidden = !childMatches;
+        if (query !== "") child.open = childMatches;
+        hasMatch = hasMatch || childMatches;
+      } else {
+        child.hidden = query !== "" && !path.toLowerCase().includes(query);
+        hasMatch = hasMatch || !child.hidden;
+      }
+    }
+    return hasMatch;
+  };
+  filter.addEventListener("input", () => {
+    const query = filter.value.trim().toLowerCase();
+    if (!searching) rememberExpansion();
+    searching = query !== "";
+    const hasMatch = filterContainer(list, "", query);
+    if (!searching) restoreExpansion();
+    const message = query !== "" && !hasMatch ? "No matching files" : "";
+    if (status.textContent !== message) status.textContent = message;
+  });
+  const shareColumns = { overall: "percent", missed: "percent", change: "percent", regionMissed: "regionPercent", regionChange: "regionPercent" };
+  const fallbackIfHidden = () => {
+    const active = buttons.find(button => button.dataset.sort === key);
+    if (key in shareColumns && getComputedStyle(active).display === "none") {
+      key = shareColumns[key];
+      ascending = true;
+      sort();
+    }
+  };
+  window.addEventListener("resize", fallbackIfHidden);
+  const compact = document.getElementById("compact");
+  if (compact) {
+    const storageKey = "covane.compact";
+    // Browsers may refuse storage; the view then just starts out normal.
+    try { compact.checked = localStorage.getItem(storageKey) === "true"; } catch {}
+    const apply = () => {
+      document.body.classList.toggle("compact", compact.checked);
+      // Never leave the rows ordered by a column the compact view hides.
+      fallbackIfHidden();
+    };
+    compact.addEventListener("change", () => {
+      try { localStorage.setItem(storageKey, compact.checked); } catch {}
+      apply();
+    });
+    apply();
+  }
+  sort();
+})();</script>
+    
+  </body>
+</html>

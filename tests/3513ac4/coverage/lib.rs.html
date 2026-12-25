@@ -1,0 +1,1537 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>lib.rs · Coverage · 3513ac4 · Support --body and --body-file on reply and submi… · rolane</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJvbGFuZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMyQjFBMkYiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjY0IiBmaWxsPSIjNDEzMTQ1IiAvPgogIDxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjYiIGhlaWdodD0iMTQiIGZpbGw9IiNDNjk3RDAiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjM2IiB3aWR0aD0iNiIgaGVpZ2h0PSIxNCIgZmlsbD0iI0M2OTdEMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMTciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjE3IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMzkiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjM5IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KPC9zdmc+">
+    <link rel="stylesheet" href="../report.css">
+  </head>
+  <body class="source-page has-gaps">
+    <div class="page">
+      <header class="page-header">
+        
+          <div class="identity">
+  <img class="covane-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJvbGFuZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMyQjFBMkYiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjY0IiBmaWxsPSIjNDEzMTQ1IiAvPgogIDxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjYiIGhlaWdodD0iMTQiIGZpbGw9IiNDNjk3RDAiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjM2IiB3aWR0aD0iNiIgaGVpZ2h0PSIxNCIgZmlsbD0iI0M2OTdEMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMTciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjE3IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMzkiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjM5IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KPC9zdmc+" alt="" width="64" height="64">
+  
+  <h1 class="site-title">rolane</h1>
+  <span class="subtitle">Test &amp; coverage report</span>
+</div>
+<nav class="tabs" aria-label="Report">
+  <a href="../index.html" aria-current="page"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8Z M10.5 1.8a5 5 0 0 1 3.7 3.7h-3.7Z"/></svg><span class="tab-label">Coverage</span></a><a href="../tests.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z M5.3 8.2l1.9 1.9 3.6-3.9"/></svg><span class="tab-label">Tests</span></a><a href="../../index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1 M2.5 2v2.5H5 M8 5v3.2l2.2 1.4"/></svg><span class="tab-label">History</span></a>
+</nav>
+        
+      </header>
+      
+        <script>// Keeps the name and tabs on one line: the subtitle gives way first, then a long
+// name wraps between its words, and only then do icons replace the tab words.
+// Measured here because it depends on the project's name and on which tabs there are.
+(() => {
+  const header = document.querySelector(".page-header");
+  const title = header.querySelector(".site-title");
+  const overflows = () =>
+    header.scrollWidth > header.clientWidth || title.scrollWidth > title.clientWidth;
+  const fit = () => {
+    for (const level of ["full", "compact", "wrapped", "icons"]) {
+      header.dataset.fit = level;
+      if (!overflows()) break;
+    }
+  };
+  addEventListener("resize", fit);
+  addEventListener("pageshow", fit);
+  fit();
+})();</script>
+      
+      
+        
+  <div class="byline">
+    <span class="revision">3513ac4</span>
+    <span class="subject">Support --body and --body-file on reply and submit-review (#96)</span>
+    <time class="stamp" datetime="2026-12-25T23:24:00Z">25 Dec 2026 · 23:24 UTC</time>
+  </div>
+
+      
+      
+        <div class="file-heading">
+          <div class="file-head">
+  <a class="back" href="../index.html">&larr; All files</a>
+  <h2 class="path"><span class="file">lib.rs</span></h2>
+</div>
+<section class="file-totals" aria-label="File coverage">
+  <div class="total">
+    <h3>Lines</h3>
+    <p class="value percent low">0.0%</p>
+    <p class="detail">0 of 135 lines · 135 missed · 0 partly covered</p>
+  </div>
+  
+    <div class="total">
+      <h3>Regions</h3>
+      <p class="value percent low">0.0%</p>
+      <p class="detail">0 of 226 regions · 226 missed</p>
+    </div>
+  
+</section>
+        </div>
+      
+      
+        <div class="gap-bar" role="group" aria-label="Gaps in this file">
+  <p class="gap-count">37 gaps</p>
+  
+    <button type="button" class="gap-button" data-gap="previous" aria-keyshortcuts="p" hidden>Previous <kbd>P</kbd></button>
+    <button type="button" class="gap-button" data-gap="next" aria-keyshortcuts="n" hidden>Next <kbd>N</kbd></button>
+  
+</div>
+      
+      <main>
+        <table class="source" style="--line-digits: 3">
+  <tbody>
+    
+      <tr id="L1" class="plain">
+        <td class="number"><a href="#L1">1</a></td>
+        <td class="count"></td>
+        <td class="code"><code>//! `rolane` library: scoped SDLC role identities (GitHub Apps) for coding agents.</code></td>
+      </tr>
+    
+      <tr id="L2" class="plain">
+        <td class="number"><a href="#L2">2</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L3" class="plain">
+        <td class="number"><a href="#L3">3</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub mod cli;</code></td>
+      </tr>
+    
+      <tr id="L4" class="plain">
+        <td class="number"><a href="#L4">4</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub mod config;</code></td>
+      </tr>
+    
+      <tr id="L5" class="plain">
+        <td class="number"><a href="#L5">5</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub mod diff;</code></td>
+      </tr>
+    
+      <tr id="L6" class="plain">
+        <td class="number"><a href="#L6">6</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub mod forge;</code></td>
+      </tr>
+    
+      <tr id="L7" class="plain">
+        <td class="number"><a href="#L7">7</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub mod gh;</code></td>
+      </tr>
+    
+      <tr id="L8" class="plain">
+        <td class="number"><a href="#L8">8</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub mod init;</code></td>
+      </tr>
+    
+      <tr id="L9" class="plain">
+        <td class="number"><a href="#L9">9</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub mod input;</code></td>
+      </tr>
+    
+      <tr id="L10" class="plain">
+        <td class="number"><a href="#L10">10</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub mod output;</code></td>
+      </tr>
+    
+      <tr id="L11" class="plain">
+        <td class="number"><a href="#L11">11</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub mod review;</code></td>
+      </tr>
+    
+      <tr id="L12" class="plain">
+        <td class="number"><a href="#L12">12</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub mod secrets;</code></td>
+      </tr>
+    
+      <tr id="L13" class="plain">
+        <td class="number"><a href="#L13">13</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub mod status;</code></td>
+      </tr>
+    
+      <tr id="L14" class="plain">
+        <td class="number"><a href="#L14">14</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L15" class="plain">
+        <td class="number"><a href="#L15">15</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use std::ffi::OsString;</code></td>
+      </tr>
+    
+      <tr id="L16" class="plain">
+        <td class="number"><a href="#L16">16</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use std::process::ExitCode;</code></td>
+      </tr>
+    
+      <tr id="L17" class="plain">
+        <td class="number"><a href="#L17">17</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L18" class="plain">
+        <td class="number"><a href="#L18">18</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use cli::{Command, InitArgs, ReplyArgs, RoleCommand, StatusArgs, SubmitReviewArgs, ThreadsArgs};</code></td>
+      </tr>
+    
+      <tr id="L19" class="plain">
+        <td class="number"><a href="#L19">19</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use config::{Config, DetectedRepo, Repo, detect_repo};</code></td>
+      </tr>
+    
+      <tr id="L20" class="plain">
+        <td class="number"><a href="#L20">20</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use forge::{Access, Forge, ReviewThreads, Token};</code></td>
+      </tr>
+    
+      <tr id="L21" class="plain">
+        <td class="number"><a href="#L21">21</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L22" class="missed">
+        <td class="number"><a href="#L22">22</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>pub fn run(command: &amp;Command) -&gt; Result&lt;ExitCode, String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L23" class="missed">
+        <td class="number"><a href="#L23">23</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    match command {</code></td>
+      </tr>
+    
+      <tr id="L24" class="missed">
+        <td class="number"><a href="#L24">24</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        Command::Init(args) =&gt; init(args),</code></td>
+      </tr>
+    
+      <tr id="L25" class="missed">
+        <td class="number"><a href="#L25">25</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        Command::Status(args) =&gt; status(args),</code></td>
+      </tr>
+    
+      <tr id="L26" class="missed">
+        <td class="number"><a href="#L26">26</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        Command::As(args) =&gt; match &amp;args.command {</code></td>
+      </tr>
+    
+      <tr id="L27" class="missed">
+        <td class="number"><a href="#L27">27</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            RoleCommand::SubmitReview(submit_args) =&gt; submit_review(&amp;args.role, submit_args),</code></td>
+      </tr>
+    
+      <tr id="L28" class="missed">
+        <td class="number"><a href="#L28">28</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            RoleCommand::Threads(threads_args) =&gt; threads(&amp;args.role, threads_args),</code></td>
+      </tr>
+    
+      <tr id="L29" class="missed">
+        <td class="number"><a href="#L29">29</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            RoleCommand::Reply(reply_args) =&gt; reply(&amp;args.role, reply_args),</code></td>
+      </tr>
+    
+      <tr id="L30" class="missed">
+        <td class="number"><a href="#L30">30</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            RoleCommand::CoAuthor =&gt; co_author(&amp;args.role).map(|()| ExitCode::SUCCESS),</code></td>
+      </tr>
+    
+      <tr id="L31" class="missed">
+        <td class="number"><a href="#L31">31</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            RoleCommand::Gh(gh_args) =&gt; gh(&amp;args.role, &amp;gh_args.args),</code></td>
+      </tr>
+    
+      <tr id="L32" class="plain">
+        <td class="number"><a href="#L32">32</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        },</code></td>
+      </tr>
+    
+      <tr id="L33" class="plain">
+        <td class="number"><a href="#L33">33</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L34" class="missed">
+        <td class="number"><a href="#L34">34</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L35" class="plain">
+        <td class="number"><a href="#L35">35</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L36" class="plain">
+        <td class="number"><a href="#L36">36</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Creates the role's GitHub App in the browser and records the role (D2, D5, D6).</code></td>
+      </tr>
+    
+      <tr id="L37" class="missed">
+        <td class="number"><a href="#L37">37</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>fn init(args: &amp;InitArgs) -&gt; Result&lt;ExitCode, String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L38" class="missed">
+        <td class="number"><a href="#L38">38</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let path = config::default_path()?;</code></td>
+      </tr>
+    
+      <tr id="L39" class="missed">
+        <td class="number"><a href="#L39">39</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let environment = init::Environment {</code></td>
+      </tr>
+    
+      <tr id="L40" class="missed">
+        <td class="number"><a href="#L40">40</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        config_path: &amp;path,</code></td>
+      </tr>
+    
+      <tr id="L41" class="missed">
+        <td class="number"><a href="#L41">41</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        keys: &amp;secrets::KeyringStore,</code></td>
+      </tr>
+    
+      <tr id="L42" class="missed">
+        <td class="number"><a href="#L42">42</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        registry: &amp;forge::app_registry(),</code></td>
+      </tr>
+    
+      <tr id="L43" class="missed">
+        <td class="number"><a href="#L43">43</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        browser: &amp;init::SystemBrowser,</code></td>
+      </tr>
+    
+      <tr id="L44" class="missed">
+        <td class="number"><a href="#L44">44</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        callback: &amp;init::LoopbackFactory,</code></td>
+      </tr>
+    
+      <tr id="L45" class="missed">
+        <td class="number"><a href="#L45">45</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        wait: init::CONFIRMATION_TIMEOUT,</code></td>
+      </tr>
+    
+      <tr id="L46" class="missed">
+        <td class="number"><a href="#L46">46</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    };</code></td>
+      </tr>
+    
+      <tr id="L47" class="plain">
+        <td class="number"><a href="#L47">47</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    // Notices go to standard error, so standard output is only the result.</code></td>
+      </tr>
+    
+      <tr id="L48" class="missed">
+        <td class="number"><a href="#L48">48</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let role = init::init_role(&amp;args.role, &amp;environment, &amp;mut std::io::stderr())?;</code></td>
+      </tr>
+    
+      <tr id="L49" class="missed">
+        <td class="number"><a href="#L49">49</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    println!(&quot;{}&quot;, output::init_text(&amp;args.role, &amp;role, &amp;path).trim_end());</code></td>
+      </tr>
+    
+      <tr id="L50" class="missed">
+        <td class="number"><a href="#L50">50</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    Ok(ExitCode::SUCCESS)</code></td>
+      </tr>
+    
+      <tr id="L51" class="missed">
+        <td class="number"><a href="#L51">51</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L52" class="plain">
+        <td class="number"><a href="#L52">52</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L53" class="missed">
+        <td class="number"><a href="#L53">53</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>fn co_author(role: &amp;str) -&gt; Result&lt;(), String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L54" class="missed">
+        <td class="number"><a href="#L54">54</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let path = config::default_path()?;</code></td>
+      </tr>
+    
+      <tr id="L55" class="missed">
+        <td class="number"><a href="#L55">55</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let role = Config::load(&amp;path)?</code></td>
+      </tr>
+    
+      <tr id="L56" class="missed">
+        <td class="number"><a href="#L56">56</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        .role(role)</code></td>
+      </tr>
+    
+      <tr id="L57" class="missed">
+        <td class="number"><a href="#L57">57</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        .map_err(|error| format!(&quot;{error} in {}&quot;, path.display()))?;</code></td>
+      </tr>
+    
+      <tr id="L58" class="missed">
+        <td class="number"><a href="#L58">58</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    println!(&quot;{}&quot;, role.co_author_trailer());</code></td>
+      </tr>
+    
+      <tr id="L59" class="missed">
+        <td class="number"><a href="#L59">59</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    Ok(())</code></td>
+      </tr>
+    
+      <tr id="L60" class="missed">
+        <td class="number"><a href="#L60">60</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L61" class="plain">
+        <td class="number"><a href="#L61">61</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L62" class="plain">
+        <td class="number"><a href="#L62">62</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Lists the unresolved review threads of a pull request.</code></td>
+      </tr>
+    
+      <tr id="L63" class="missed">
+        <td class="number"><a href="#L63">63</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>fn threads(role_name: &amp;str, args: &amp;ThreadsArgs) -&gt; Result&lt;ExitCode, String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L64" class="missed">
+        <td class="number"><a href="#L64">64</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let (forge, token, repo) = act_as_installed_role(role_name, args.repo.as_deref())?;</code></td>
+      </tr>
+    
+      <tr id="L65" class="missed">
+        <td class="number"><a href="#L65">65</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let found = forge.unresolved_threads(&amp;token, &amp;repo, args.pr)?;</code></td>
+      </tr>
+    
+      <tr id="L66" class="missed">
+        <td class="number"><a href="#L66">66</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let text = if args.json {</code></td>
+      </tr>
+    
+      <tr id="L67" class="missed">
+        <td class="number"><a href="#L67">67</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        output::threads_json(&amp;found)?</code></td>
+      </tr>
+    
+      <tr id="L68" class="plain">
+        <td class="number"><a href="#L68">68</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    } else {</code></td>
+      </tr>
+    
+      <tr id="L69" class="missed">
+        <td class="number"><a href="#L69">69</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        output::threads_text(&amp;found)</code></td>
+      </tr>
+    
+      <tr id="L70" class="plain">
+        <td class="number"><a href="#L70">70</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    };</code></td>
+      </tr>
+    
+      <tr id="L71" class="missed">
+        <td class="number"><a href="#L71">71</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    println!(&quot;{}&quot;, text.trim_end());</code></td>
+      </tr>
+    
+      <tr id="L72" class="missed">
+        <td class="number"><a href="#L72">72</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    Ok(ExitCode::SUCCESS)</code></td>
+      </tr>
+    
+      <tr id="L73" class="missed">
+        <td class="number"><a href="#L73">73</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L74" class="plain">
+        <td class="number"><a href="#L74">74</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L75" class="plain">
+        <td class="number"><a href="#L75">75</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Replies to a review thread leaving it open (D8).</code></td>
+      </tr>
+    
+      <tr id="L76" class="missed">
+        <td class="number"><a href="#L76">76</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>fn reply(role_name: &amp;str, args: &amp;ReplyArgs) -&gt; Result&lt;ExitCode, String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L77" class="plain">
+        <td class="number"><a href="#L77">77</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    // Read first, so a bad body fails before any key is read or request is sent.</code></td>
+      </tr>
+    
+      <tr id="L78" class="missed">
+        <td class="number"><a href="#L78">78</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let body = input::read_source(&amp;args.source, std::io::stdin().lock())?;</code></td>
+      </tr>
+    
+      <tr id="L79" class="missed">
+        <td class="number"><a href="#L79">79</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let (forge, token, _) = act_as_installed_role(role_name, args.repo.as_deref())?;</code></td>
+      </tr>
+    
+      <tr id="L80" class="missed">
+        <td class="number"><a href="#L80">80</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let posted = forge.reply(&amp;token, &amp;args.thread_id, &amp;body)?;</code></td>
+      </tr>
+    
+      <tr id="L81" class="missed">
+        <td class="number"><a href="#L81">81</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let text = if args.json {</code></td>
+      </tr>
+    
+      <tr id="L82" class="missed">
+        <td class="number"><a href="#L82">82</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        output::reply_json(&amp;args.thread_id, &amp;posted)?</code></td>
+      </tr>
+    
+      <tr id="L83" class="plain">
+        <td class="number"><a href="#L83">83</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    } else {</code></td>
+      </tr>
+    
+      <tr id="L84" class="missed">
+        <td class="number"><a href="#L84">84</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        output::reply_text(&amp;args.thread_id, &amp;posted)</code></td>
+      </tr>
+    
+      <tr id="L85" class="plain">
+        <td class="number"><a href="#L85">85</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    };</code></td>
+      </tr>
+    
+      <tr id="L86" class="missed">
+        <td class="number"><a href="#L86">86</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    println!(&quot;{}&quot;, text.trim_end());</code></td>
+      </tr>
+    
+      <tr id="L87" class="missed">
+        <td class="number"><a href="#L87">87</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    Ok(ExitCode::SUCCESS)</code></td>
+      </tr>
+    
+      <tr id="L88" class="missed">
+        <td class="number"><a href="#L88">88</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L89" class="plain">
+        <td class="number"><a href="#L89">89</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L90" class="plain">
+        <td class="number"><a href="#L90">90</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Posts a review, then resolves the threads it lists (D8-D11). In a</code></td>
+      </tr>
+    
+      <tr id="L91" class="plain">
+        <td class="number"><a href="#L91">91</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// repository without the app it runs as the caller's own `gh` login, after a notice.</code></td>
+      </tr>
+    
+      <tr id="L92" class="missed">
+        <td class="number"><a href="#L92">92</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>fn submit_review(role_name: &amp;str, args: &amp;SubmitReviewArgs) -&gt; Result&lt;ExitCode, String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L93" class="plain">
+        <td class="number"><a href="#L93">93</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    // Read first, so a bad review fails before any key is read or request is sent.</code></td>
+      </tr>
+    
+      <tr id="L94" class="missed">
+        <td class="number"><a href="#L94">94</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let text = input::read_source(&amp;args.source, std::io::stdin().lock())?;</code></td>
+      </tr>
+    
+      <tr id="L95" class="missed">
+        <td class="number"><a href="#L95">95</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let input = review::parse_input(&amp;text)?;</code></td>
+      </tr>
+    
+      <tr id="L96" class="missed">
+        <td class="number"><a href="#L96">96</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let path = config::default_path()?;</code></td>
+      </tr>
+    
+      <tr id="L97" class="missed">
+        <td class="number"><a href="#L97">97</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let role = Config::load(&amp;path)?</code></td>
+      </tr>
+    
+      <tr id="L98" class="missed">
+        <td class="number"><a href="#L98">98</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        .role(role_name)</code></td>
+      </tr>
+    
+      <tr id="L99" class="missed">
+        <td class="number"><a href="#L99">99</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        .map_err(|error| format!(&quot;{error} in {}&quot;, path.display()))?;</code></td>
+      </tr>
+    
+      <tr id="L100" class="missed">
+        <td class="number"><a href="#L100">100</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let repo = detect_repo(args.repo.as_deref()).and_then(DetectedRepo::for_github)?;</code></td>
+      </tr>
+    
+      <tr id="L101" class="plain">
+        <td class="number"><a href="#L101">101</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    let request = review::Request {</code></td>
+      </tr>
+    
+      <tr id="L102" class="missed">
+        <td class="number"><a href="#L102">102</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        pr: args.pr,</code></td>
+      </tr>
+    
+      <tr id="L103" class="missed">
+        <td class="number"><a href="#L103">103</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        head: args.head.clone(),</code></td>
+      </tr>
+    
+      <tr id="L104" class="missed">
+        <td class="number"><a href="#L104">104</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        event: args.event,</code></td>
+      </tr>
+    
+      <tr id="L105" class="missed">
+        <td class="number"><a href="#L105">105</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        unresolved: if args.allow_unresolved {</code></td>
+      </tr>
+    
+      <tr id="L106" class="missed">
+        <td class="number"><a href="#L106">106</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            review::UnresolvedPolicy::Allow</code></td>
+      </tr>
+    
+      <tr id="L107" class="plain">
+        <td class="number"><a href="#L107">107</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        } else {</code></td>
+      </tr>
+    
+      <tr id="L108" class="missed">
+        <td class="number"><a href="#L108">108</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            review::UnresolvedPolicy::Block</code></td>
+      </tr>
+    
+      <tr id="L109" class="plain">
+        <td class="number"><a href="#L109">109</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        },</code></td>
+      </tr>
+    
+      <tr id="L110" class="missed">
+        <td class="number"><a href="#L110">110</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        mode: if args.dry_run {</code></td>
+      </tr>
+    
+      <tr id="L111" class="missed">
+        <td class="number"><a href="#L111">111</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            review::Mode::DryRun</code></td>
+      </tr>
+    
+      <tr id="L112" class="plain">
+        <td class="number"><a href="#L112">112</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        } else {</code></td>
+      </tr>
+    
+      <tr id="L113" class="missed">
+        <td class="number"><a href="#L113">113</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            review::Mode::Post</code></td>
+      </tr>
+    
+      <tr id="L114" class="plain">
+        <td class="number"><a href="#L114">114</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        },</code></td>
+      </tr>
+    
+      <tr id="L115" class="missed">
+        <td class="number"><a href="#L115">115</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        input,</code></td>
+      </tr>
+    
+      <tr id="L116" class="plain">
+        <td class="number"><a href="#L116">116</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    };</code></td>
+      </tr>
+    
+      <tr id="L117" class="plain">
+        <td class="number"><a href="#L117">117</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    // Only a confirmed missing installation falls back; every error stops here (D11).</code></td>
+      </tr>
+    
+      <tr id="L118" class="missed">
+        <td class="number"><a href="#L118">118</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let submission = match forge::connect(role_name, &amp;role)?.access(&amp;repo)? {</code></td>
+      </tr>
+    
+      <tr id="L119" class="plain">
+        <td class="number"><a href="#L119">119</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        Access::Installed(token, resolver) =&gt; {</code></td>
+      </tr>
+    
+      <tr id="L120" class="missed">
+        <td class="number"><a href="#L120">120</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            let api = forge::installed_reviews(token, resolver, repo, &amp;role);</code></td>
+      </tr>
+    
+      <tr id="L121" class="missed">
+        <td class="number"><a href="#L121">121</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            review::submit_review(&amp;api, request)?</code></td>
+      </tr>
+    
+      <tr id="L122" class="plain">
+        <td class="number"><a href="#L122">122</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L123" class="plain">
+        <td class="number"><a href="#L123">123</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        Access::NotInstalled =&gt; {</code></td>
+      </tr>
+    
+      <tr id="L124" class="missed">
+        <td class="number"><a href="#L124">124</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            eprintln!(&quot;rolane: {}&quot;, gh::fallback_notice(role_name, &amp;repo));</code></td>
+      </tr>
+    
+      <tr id="L125" class="missed">
+        <td class="number"><a href="#L125">125</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            let api = forge::gh_login_reviews(repo)?;</code></td>
+      </tr>
+    
+      <tr id="L126" class="missed">
+        <td class="number"><a href="#L126">126</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            review::submit_review(&amp;api, request)?</code></td>
+      </tr>
+    
+      <tr id="L127" class="plain">
+        <td class="number"><a href="#L127">127</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L128" class="plain">
+        <td class="number"><a href="#L128">128</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    };</code></td>
+      </tr>
+    
+      <tr id="L129" class="plain">
+        <td class="number"><a href="#L129">129</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    // Notices go to standard error as well, so a caller who reads only `--json` output</code></td>
+      </tr>
+    
+      <tr id="L130" class="plain">
+        <td class="number"><a href="#L130">130</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    // from a pipe still sees that the verdict was changed.</code></td>
+      </tr>
+    
+      <tr id="L131" class="missed">
+        <td class="number"><a href="#L131">131</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    for notice in &amp;submission.plan().notices {</code></td>
+      </tr>
+    
+      <tr id="L132" class="missed">
+        <td class="number"><a href="#L132">132</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        eprintln!(&quot;rolane: notice: {notice}&quot;);</code></td>
+      </tr>
+    
+      <tr id="L133" class="plain">
+        <td class="number"><a href="#L133">133</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L134" class="missed">
+        <td class="number"><a href="#L134">134</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let text = if args.json {</code></td>
+      </tr>
+    
+      <tr id="L135" class="missed">
+        <td class="number"><a href="#L135">135</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        output::submission_json(&amp;submission)?</code></td>
+      </tr>
+    
+      <tr id="L136" class="plain">
+        <td class="number"><a href="#L136">136</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    } else {</code></td>
+      </tr>
+    
+      <tr id="L137" class="missed">
+        <td class="number"><a href="#L137">137</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        output::submission_text(&amp;submission)</code></td>
+      </tr>
+    
+      <tr id="L138" class="plain">
+        <td class="number"><a href="#L138">138</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    };</code></td>
+      </tr>
+    
+      <tr id="L139" class="missed">
+        <td class="number"><a href="#L139">139</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    println!(&quot;{}&quot;, text.trim_end());</code></td>
+      </tr>
+    
+      <tr id="L140" class="missed">
+        <td class="number"><a href="#L140">140</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    Ok(ExitCode::SUCCESS)</code></td>
+      </tr>
+    
+      <tr id="L141" class="missed">
+        <td class="number"><a href="#L141">141</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L142" class="plain">
+        <td class="number"><a href="#L142">142</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L143" class="plain">
+        <td class="number"><a href="#L143">143</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// The forge, the role's token and the repository, for a command that calls the API.</code></td>
+      </tr>
+    
+      <tr id="L144" class="plain">
+        <td class="number"><a href="#L144">144</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Unlike `gh`, these have no fallback to the caller's own credentials (D11).</code></td>
+      </tr>
+    
+      <tr id="L145" class="missed">
+        <td class="number"><a href="#L145">145</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>fn act_as_installed_role(</code></td>
+      </tr>
+    
+      <tr id="L146" class="missed">
+        <td class="number"><a href="#L146">146</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    role_name: &amp;str,</code></td>
+      </tr>
+    
+      <tr id="L147" class="missed">
+        <td class="number"><a href="#L147">147</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    repo_flag: Option&lt;&amp;str&gt;,</code></td>
+      </tr>
+    
+      <tr id="L148" class="missed">
+        <td class="number"><a href="#L148">148</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>) -&gt; Result&lt;(impl ReviewThreads + use&lt;&gt;, Token, Repo), String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L149" class="missed">
+        <td class="number"><a href="#L149">149</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let path = config::default_path()?;</code></td>
+      </tr>
+    
+      <tr id="L150" class="missed">
+        <td class="number"><a href="#L150">150</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let role = Config::load(&amp;path)?</code></td>
+      </tr>
+    
+      <tr id="L151" class="missed">
+        <td class="number"><a href="#L151">151</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        .role(role_name)</code></td>
+      </tr>
+    
+      <tr id="L152" class="missed">
+        <td class="number"><a href="#L152">152</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        .map_err(|error| format!(&quot;{error} in {}&quot;, path.display()))?;</code></td>
+      </tr>
+    
+      <tr id="L153" class="missed">
+        <td class="number"><a href="#L153">153</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let repo = detect_repo(repo_flag).and_then(DetectedRepo::for_github)?;</code></td>
+      </tr>
+    
+      <tr id="L154" class="missed">
+        <td class="number"><a href="#L154">154</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let forge = forge::connect(role_name, &amp;role)?;</code></td>
+      </tr>
+    
+      <tr id="L155" class="missed">
+        <td class="number"><a href="#L155">155</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    match forge.access(&amp;repo)? {</code></td>
+      </tr>
+    
+      <tr id="L156" class="missed">
+        <td class="number"><a href="#L156">156</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        Access::Installed(token, _) =&gt; Ok((forge, token, repo)),</code></td>
+      </tr>
+    
+      <tr id="L157" class="missed">
+        <td class="number"><a href="#L157">157</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        Access::NotInstalled =&gt; Err(format!(</code></td>
+      </tr>
+    
+      <tr id="L158" class="missed">
+        <td class="number"><a href="#L158">158</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            &quot;the app for role `{role_name}` is not installed on {}/{}; \</code></td>
+      </tr>
+    
+      <tr id="L159" class="missed">
+        <td class="number"><a href="#L159">159</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>             this command never falls back to other credentials&quot;,</code></td>
+      </tr>
+    
+      <tr id="L160" class="missed">
+        <td class="number"><a href="#L160">160</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            repo.owner, repo.name</code></td>
+      </tr>
+    
+      <tr id="L161" class="missed">
+        <td class="number"><a href="#L161">161</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        )),</code></td>
+      </tr>
+    
+      <tr id="L162" class="plain">
+        <td class="number"><a href="#L162">162</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L163" class="missed">
+        <td class="number"><a href="#L163">163</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L164" class="plain">
+        <td class="number"><a href="#L164">164</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L165" class="plain">
+        <td class="number"><a href="#L165">165</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Runs `gh` as the role, on the repository `origin` points at (D7, D11).</code></td>
+      </tr>
+    
+      <tr id="L166" class="missed">
+        <td class="number"><a href="#L166">166</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>fn gh(role_name: &amp;str, args: &amp;[OsString]) -&gt; Result&lt;ExitCode, String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L167" class="missed">
+        <td class="number"><a href="#L167">167</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    gh::check_args(args)?;</code></td>
+      </tr>
+    
+      <tr id="L168" class="missed">
+        <td class="number"><a href="#L168">168</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let path = config::default_path()?;</code></td>
+      </tr>
+    
+      <tr id="L169" class="missed">
+        <td class="number"><a href="#L169">169</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let role = Config::load(&amp;path)?</code></td>
+      </tr>
+    
+      <tr id="L170" class="missed">
+        <td class="number"><a href="#L170">170</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        .role(role_name)</code></td>
+      </tr>
+    
+      <tr id="L171" class="missed">
+        <td class="number"><a href="#L171">171</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        .map_err(|error| format!(&quot;{error} in {}&quot;, path.display()))?;</code></td>
+      </tr>
+    
+      <tr id="L172" class="missed">
+        <td class="number"><a href="#L172">172</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let repo = detect_repo(None).and_then(DetectedRepo::for_github)?;</code></td>
+      </tr>
+    
+      <tr id="L173" class="missed">
+        <td class="number"><a href="#L173">173</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    gh::check_against_repo(&amp;repo, args)?;</code></td>
+      </tr>
+    
+      <tr id="L174" class="plain">
+        <td class="number"><a href="#L174">174</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    // Only a confirmed missing installation falls back; every error stops here (D11).</code></td>
+      </tr>
+    
+      <tr id="L175" class="missed">
+        <td class="number"><a href="#L175">175</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let access = forge::connect(role_name, &amp;role)?.access(&amp;repo)?;</code></td>
+      </tr>
+    
+      <tr id="L176" class="missed">
+        <td class="number"><a href="#L176">176</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    if matches!(access, Access::NotInstalled) {</code></td>
+      </tr>
+    
+      <tr id="L177" class="missed">
+        <td class="number"><a href="#L177">177</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        eprintln!(&quot;rolane: {}&quot;, gh::fallback_notice(role_name, &amp;repo));</code></td>
+      </tr>
+    
+      <tr id="L178" class="missed">
+        <td class="number"><a href="#L178">178</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L179" class="missed">
+        <td class="number"><a href="#L179">179</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    gh::run(gh::command(&amp;access, &amp;repo, args))</code></td>
+      </tr>
+    
+      <tr id="L180" class="missed">
+        <td class="number"><a href="#L180">180</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L181" class="plain">
+        <td class="number"><a href="#L181">181</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L182" class="plain">
+        <td class="number"><a href="#L182">182</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Prints the report, and fails when any role has an error (D11).</code></td>
+      </tr>
+    
+      <tr id="L183" class="missed">
+        <td class="number"><a href="#L183">183</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>fn status(args: &amp;StatusArgs) -&gt; Result&lt;ExitCode, String&gt; {</code></td>
+      </tr>
+    
+      <tr id="L184" class="missed">
+        <td class="number"><a href="#L184">184</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let path = config::default_path()?;</code></td>
+      </tr>
+    
+      <tr id="L185" class="missed">
+        <td class="number"><a href="#L185">185</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let config = Config::load(&amp;path)?;</code></td>
+      </tr>
+    
+      <tr id="L186" class="missed">
+        <td class="number"><a href="#L186">186</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let detected = detect_repo(args.repo.as_deref()).and_then(DetectedRepo::for_github);</code></td>
+      </tr>
+    
+      <tr id="L187" class="plain">
+        <td class="number"><a href="#L187">187</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    // A wrong `--repo` is a mistake to fix; a directory without a usable origin only</code></td>
+      </tr>
+    
+      <tr id="L188" class="plain">
+        <td class="number"><a href="#L188">188</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    // leaves the installation checks out.</code></td>
+      </tr>
+    
+      <tr id="L189" class="missed">
+        <td class="number"><a href="#L189">189</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    if args.repo.is_some()</code></td>
+      </tr>
+    
+      <tr id="L190" class="missed">
+        <td class="number"><a href="#L190">190</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        &amp;&amp; let Err(error) = &amp;detected</code></td>
+      </tr>
+    
+      <tr id="L191" class="plain">
+        <td class="number"><a href="#L191">191</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    {</code></td>
+      </tr>
+    
+      <tr id="L192" class="missed">
+        <td class="number"><a href="#L192">192</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        return Err(error.clone());</code></td>
+      </tr>
+    
+      <tr id="L193" class="missed">
+        <td class="number"><a href="#L193">193</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L194" class="missed">
+        <td class="number"><a href="#L194">194</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let repo = detected.as_ref().map_err(String::as_str);</code></td>
+      </tr>
+    
+      <tr id="L195" class="missed">
+        <td class="number"><a href="#L195">195</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let report = status::check_roles(&amp;config, repo, forge::connect)</code></td>
+      </tr>
+    
+      <tr id="L196" class="missed">
+        <td class="number"><a href="#L196">196</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        .map_err(|error| format!(&quot;{error} in {}&quot;, path.display()))?;</code></td>
+      </tr>
+    
+      <tr id="L197" class="missed">
+        <td class="number"><a href="#L197">197</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    let text = if args.json {</code></td>
+      </tr>
+    
+      <tr id="L198" class="missed">
+        <td class="number"><a href="#L198">198</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        output::status_json(&amp;report)?</code></td>
+      </tr>
+    
+      <tr id="L199" class="plain">
+        <td class="number"><a href="#L199">199</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    } else {</code></td>
+      </tr>
+    
+      <tr id="L200" class="missed">
+        <td class="number"><a href="#L200">200</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        output::status_text(&amp;report)</code></td>
+      </tr>
+    
+      <tr id="L201" class="plain">
+        <td class="number"><a href="#L201">201</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    };</code></td>
+      </tr>
+    
+      <tr id="L202" class="missed">
+        <td class="number"><a href="#L202">202</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    println!(&quot;{}&quot;, text.trim_end());</code></td>
+      </tr>
+    
+      <tr id="L203" class="missed">
+        <td class="number"><a href="#L203">203</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    Ok(if report.has_errors() {</code></td>
+      </tr>
+    
+      <tr id="L204" class="missed">
+        <td class="number"><a href="#L204">204</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        ExitCode::FAILURE</code></td>
+      </tr>
+    
+      <tr id="L205" class="plain">
+        <td class="number"><a href="#L205">205</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    } else {</code></td>
+      </tr>
+    
+      <tr id="L206" class="missed">
+        <td class="number"><a href="#L206">206</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        ExitCode::SUCCESS</code></td>
+      </tr>
+    
+      <tr id="L207" class="plain">
+        <td class="number"><a href="#L207">207</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    })</code></td>
+      </tr>
+    
+      <tr id="L208" class="missed">
+        <td class="number"><a href="#L208">208</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+  </tbody>
+</table>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+      <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title></title>
+    
+    <link rel="stylesheet" href="">
+  </head>
+  <body class="">
+    <div class="page">
+      <header class="page-header">
+        
+      </header>
+      
+      
+      
+      
+      <main>
+        <nav class="minimap" aria-label="Missed lines">
+  
+    <a class="mark missed" href="#L22" aria-label="Jump to line 22" style="top: 10.10%; height: 4.81%"></a>
+  
+    <a class="mark missed" href="#L34" aria-label="Jump to line 34" style="top: 15.87%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L37" aria-label="Jump to line 37" style="top: 17.31%; height: 4.81%"></a>
+  
+    <a class="mark missed" href="#L48" aria-label="Jump to line 48" style="top: 22.60%; height: 1.92%"></a>
+  
+    <a class="mark missed" href="#L53" aria-label="Jump to line 53" style="top: 25.00%; height: 3.85%"></a>
+  
+    <a class="mark missed" href="#L63" aria-label="Jump to line 63" style="top: 29.81%; height: 2.40%"></a>
+  
+    <a class="mark missed" href="#L69" aria-label="Jump to line 69" style="top: 32.69%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L71" aria-label="Jump to line 71" style="top: 33.65%; height: 1.44%"></a>
+  
+    <a class="mark missed" href="#L76" aria-label="Jump to line 76" style="top: 36.06%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L78" aria-label="Jump to line 78" style="top: 37.02%; height: 2.40%"></a>
+  
+    <a class="mark missed" href="#L84" aria-label="Jump to line 84" style="top: 39.90%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L86" aria-label="Jump to line 86" style="top: 40.87%; height: 1.44%"></a>
+  
+    <a class="mark missed" href="#L92" aria-label="Jump to line 92" style="top: 43.75%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L94" aria-label="Jump to line 94" style="top: 44.71%; height: 3.37%"></a>
+  
+    <a class="mark missed" href="#L102" aria-label="Jump to line 102" style="top: 48.56%; height: 2.40%"></a>
+  
+    <a class="mark missed" href="#L108" aria-label="Jump to line 108" style="top: 51.44%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L110" aria-label="Jump to line 110" style="top: 52.40%; height: 0.96%"></a>
+  
+    <a class="mark missed" href="#L113" aria-label="Jump to line 113" style="top: 53.85%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L115" aria-label="Jump to line 115" style="top: 54.81%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L118" aria-label="Jump to line 118" style="top: 56.25%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L120" aria-label="Jump to line 120" style="top: 57.21%; height: 0.96%"></a>
+  
+    <a class="mark missed" href="#L124" aria-label="Jump to line 124" style="top: 59.13%; height: 1.44%"></a>
+  
+    <a class="mark missed" href="#L131" aria-label="Jump to line 131" style="top: 62.50%; height: 0.96%"></a>
+  
+    <a class="mark missed" href="#L134" aria-label="Jump to line 134" style="top: 63.94%; height: 0.96%"></a>
+  
+    <a class="mark missed" href="#L137" aria-label="Jump to line 137" style="top: 65.38%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L139" aria-label="Jump to line 139" style="top: 66.35%; height: 1.44%"></a>
+  
+    <a class="mark missed" href="#L145" aria-label="Jump to line 145" style="top: 69.23%; height: 8.17%"></a>
+  
+    <a class="mark missed" href="#L163" aria-label="Jump to line 163" style="top: 77.88%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L166" aria-label="Jump to line 166" style="top: 79.33%; height: 3.85%"></a>
+  
+    <a class="mark missed" href="#L175" aria-label="Jump to line 175" style="top: 83.65%; height: 2.88%"></a>
+  
+    <a class="mark missed" href="#L183" aria-label="Jump to line 183" style="top: 87.50%; height: 1.92%"></a>
+  
+    <a class="mark missed" href="#L189" aria-label="Jump to line 189" style="top: 90.38%; height: 0.96%"></a>
+  
+    <a class="mark missed" href="#L192" aria-label="Jump to line 192" style="top: 91.83%; height: 3.37%"></a>
+  
+    <a class="mark missed" href="#L200" aria-label="Jump to line 200" style="top: 95.67%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L202" aria-label="Jump to line 202" style="top: 96.63%; height: 1.44%"></a>
+  
+    <a class="mark missed" href="#L206" aria-label="Jump to line 206" style="top: 98.56%; height: 0.48%"></a>
+  
+    <a class="mark missed" href="#L208" aria-label="Jump to line 208" style="top: 99.52%; height: 0.48%"></a>
+  
+</nav>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+    
+    
+  </body>
+</html>
+    
+    
+      <script>(() => {
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+  for (const time of document.querySelectorAll("time[datetime]")) {
+    time.textContent = format.format(new Date(time.dateTime));
+  }
+})();</script>
+    
+    
+      <script>(() => {
+  // Where a row lands below the top of the window: the stylesheet's token, in pixels.
+  const topMargin = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--source-top-margin"));
+  // Rows within this many pixels of the landing spot count as being on it.
+  const tolerance = 2;
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  // A gap is a run of missed or partly covered lines; its first row stands for it.
+  const gaps = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  const count = document.querySelector(".gap-count");
+  const buttons = [...document.querySelectorAll("button[data-gap]")];
+  const top = row => row.getBoundingClientRect().top;
+  // "Next" means below the spot where rows land, so pressing n again moves on
+  // instead of finding the same row.
+  const find = direction => direction === "next"
+    ? gaps.find(row => top(row) > topMargin + tolerance)
+    : gaps.findLast(row => top(row) < topMargin - tolerance);
+  const jumpTo = row => {
+    window.scrollBy(0, top(row) - topMargin);
+    history.replaceState(null, "", "#" + row.id);
+    update();
+  };
+  const update = () => {
+    const position = gaps.filter(row => top(row) <= topMargin + tolerance).length;
+    if (count && gaps.length > 0) {
+      count.textContent = position > 0
+        ? `Gap ${position} of ${gaps.length}`
+        : `${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"}`;
+    }
+    for (const button of buttons) button.disabled = !find(button.dataset.gap);
+  };
+  for (const button of buttons) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const row = find(button.dataset.gap);
+      if (row) jumpTo(row);
+    });
+  }
+  document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey || event.altKey || (key !== "n" && key !== "p")) return;
+    const row = find(key === "n" ? "next" : "previous");
+    if (!row) return;
+    event.preventDefault();
+    jumpTo(row);
+  });
+  let isUpdateQueued = false;
+  window.addEventListener("scroll", () => {
+    if (isUpdateQueued) return;
+    isUpdateQueued = true;
+    requestAnimationFrame(() => { isUpdateQueued = false; update(); });
+  }, { passive: true });
+  update();
+})();</script>
+    
+  </body>
+</html>

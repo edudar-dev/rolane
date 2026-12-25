@@ -4,7 +4,7 @@
 //! `argv[0]` shim that maps `rolane-<role>` / `gh-<role>` onto `rolane as <role> ...`.
 
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
@@ -62,11 +62,11 @@ pub struct AsArgs {
 
 #[derive(Debug, Subcommand)]
 pub enum RoleCommand {
-    /// Submit a pull request review; the review, as JSON, is read from stdin.
+    /// Submit a pull request review. Reads JSON from stdin by default.
     SubmitReview(SubmitReviewArgs),
     /// List review threads on a pull request.
     Threads(ThreadsArgs),
-    /// Reply inline to a review thread; the reply body is read from stdin.
+    /// Reply inline to a review thread. Reads the body from stdin by default.
     Reply(ReplyArgs),
     /// Print the `Co-authored-by` trailer line for this role's bot.
     CoAuthor,
@@ -85,8 +85,21 @@ pub enum ReviewEvent {
     Comment,
 }
 
+/// Optional sources for the command's complete input.
+#[derive(Debug, Args)]
+pub struct BodyArgs {
+    /// Input text (review JSON for submit-review).
+    #[arg(long, conflicts_with = "body_file")]
+    pub body: Option<String>,
+    /// Read the input from a UTF-8 file.
+    #[arg(long, value_name = "PATH")]
+    pub body_file: Option<PathBuf>,
+}
+
 #[derive(Debug, Args)]
 pub struct SubmitReviewArgs {
+    #[command(flatten)]
+    pub source: BodyArgs,
     /// Pull request number.
     pub pr: u64,
     /// Head commit SHA the review was written against; the submission fails if it moved.
@@ -123,6 +136,8 @@ pub struct ThreadsArgs {
 
 #[derive(Debug, Args)]
 pub struct ReplyArgs {
+    #[command(flatten)]
+    pub source: BodyArgs,
     /// Review thread node ID, as printed by `threads`.
     pub thread_id: String,
     /// Repository as `owner/repo`; defaults to the `origin` remote of the current directory.

@@ -256,3 +256,102 @@ fn role_help_still_lists_gh() {
     let error = parse(&["rolane", "as", "reviewer", "--help"]).unwrap_err();
     assert!(error.to_string().contains("gh "));
 }
+
+struct UnreadableStdin;
+
+impl std::io::Read for UnreadableStdin {
+    fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::other("unexpected stdin read"))
+    }
+}
+
+fn reply_source(flags: &[&str]) -> rolane::cli::BodyArgs {
+    let mut args = vec!["rolane", "as", "implementer", "reply", "PRRT_example"];
+    args.extend_from_slice(flags);
+    let RoleCommand::Reply(reply) = role_command(&args).1 else {
+        panic!("expected reply");
+    };
+    reply.source
+}
+
+#[test]
+fn reply_uses_inline_body_without_reading_stdin() {
+    let source = reply_source(&["--body", "Fixed."]);
+    let stdin = UnreadableStdin;
+    assert_eq!(
+        rolane::input::read_source(&source, stdin).unwrap(),
+        "Fixed."
+    );
+}
+
+#[test]
+fn reply_reads_utf8_file_instead_of_stdin() {
+    let dir = crate::support::temp_dir::TempDir::new();
+    let path = dir.0.join("reply.md");
+    std::fs::write(&path, "  Résumé\n\nFixed.\n").unwrap();
+    let source = reply_source(&["--body-file", path.to_str().unwrap()]);
+    assert_eq!(
+        rolane::input::read_source(&source, UnreadableStdin).unwrap(),
+        "  Résumé\n\nFixed."
+    );
+}
+
+#[test]
+fn reply_reports_missing_file_without_falling_back() {
+    let dir = crate::support::temp_dir::TempDir::new();
+    let path = dir.0.join("missing.md");
+    let source = reply_source(&["--body-file", path.to_str().unwrap()]);
+    let error = rolane::input::read_source(&source, &b"fallback"[..]).unwrap_err();
+    assert!(error.contains("missing.md"), "{error}");
+}
+
+#[test]
+fn reply_defaults_to_stdin() {
+    let source = reply_source(&[]);
+    assert_eq!(
+        rolane::input::read_source(&source, &b"Fixed.\n"[..]).unwrap(),
+        "Fixed."
+    );
+}
+
+#[test]
+fn reply_rejects_both_body_flags() {
+    let error = parse(&[
+        "rolane",
+        "as",
+        "implementer",
+        "reply",
+        "PRRT_example",
+        "--body",
+        "Fixed.",
+        "--body-file",
+        "reply.md",
+    ])
+    .unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::ArgumentConflict);
+}
+
+#[test]
+fn submit_review_accepts_complete_json_inline() {
+    let payload = r#"{"body":"Looks good."}"#;
+    let (_, command) = role_command(&[
+        "rolane",
+        "as",
+        "reviewer",
+        "submit-review",
+        "42",
+        "--head",
+        "abc1234",
+        "--event",
+        "COMMENT",
+        "--body",
+        payload,
+    ]);
+    let RoleCommand::SubmitReview(review) = command else {
+        panic!("expected submit-review");
+    };
+    assert_eq!(
+        rolane::input::read_source(&review.source, UnreadableStdin).unwrap(),
+        payload
+    );
+}

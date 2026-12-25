@@ -126,9 +126,11 @@ human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
 rolane init <role>                       create and install the role's GitHub App
 rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
 rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
-        [--repo o/r] [--dry-run] [--allow-unresolved] [--json]   (review JSON on stdin)
+        [--repo o/r] [--dry-run] [--allow-unresolved] [--json]
+        [--body JSON | --body-file PATH]
 rolane as <role> threads <PR> [--repo o/r] [--json]
-rolane as <role> reply <THREAD_ID> [--repo o/r] [--json]         (reply body on stdin)
+rolane as <role> reply <THREAD_ID> [--repo o/r] [--json]
+        [--body TEXT | --body-file PATH]
 rolane as <role> co-author               print the Co-authored-by trailer line
 rolane as <role> gh <args...>            run `gh` as the role
 ```
@@ -233,18 +235,32 @@ comment: Is this still needed?
 With nothing open it prints `unresolved_threads: 0`. An outdated thread no longer maps
 onto the diff, so it is marked as such rather than given a current line.
 
-`rolane as <role> reply <THREAD_ID> [--repo o/r] [--json]` reads the reply from standard
-input (UTF-8, not empty), for example `Fixed in <sha>.`, posts it to the thread and
-leaves the thread open for the reviewer. It prints `thread_id:`, `comment_id:` and
-`url:`.
+`rolane as <role> reply <THREAD_ID> [--repo o/r] [--json]` posts a reply and
+leaves the thread open for the reviewer. It prints `thread_id:`, `comment_id:` and `url:`.
 
-Both act through the role's app installation. If the app is not installed on the
-repository they fail; unlike `gh`, they never fall back to your own credentials.
+Both `reply` and `submit-review` read UTF-8 from standard input by default. Use either
+`--body` for inline text or `--body-file` for a file. Both commands trim trailing whitespace
+and reject blank input.
+
+```sh
+rolane as implementer reply PRRT_example --body "Fixed in abc1234."
+rolane as implementer reply PRRT_example --body-file /tmp/reply.md
+printf '%s\n' 'Fixed in abc1234.' | rolane as implementer reply PRRT_example
+```
+
+`threads` and `reply` use the role's app installation. If the app is absent from the
+repository, both commands fail without falling back to your own credentials.
 
 ## Submitting a review
 
 `rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>`
-reads the review from standard input as one JSON object (UTF-8):
+takes one JSON object. Both body flags expect the entire object, including the `body` field.
+
+```sh
+rolane as reviewer submit-review 42 --head abc1234 --event COMMENT --body-file /tmp/review.json
+```
+
+Example review:
 
 ```json
 {

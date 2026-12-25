@@ -128,6 +128,28 @@ fn init_takes_a_role() {
         panic!("expected init");
     };
     assert_eq!(args.role, "reviewer");
+    assert_eq!(args.org, None);
+    assert_eq!(args.name, None);
+}
+
+#[test]
+fn init_accepts_an_organization_and_app_name() {
+    let Command::Init(args) = parse(&[
+        "rolane",
+        "init",
+        "reviewer",
+        "--org",
+        "example",
+        "--name",
+        "Team Review",
+    ])
+    .unwrap()
+    .command
+    else {
+        panic!("expected init");
+    };
+    assert_eq!(args.org.as_deref(), Some("example"));
+    assert_eq!(args.name.as_deref(), Some("Team Review"));
 }
 
 #[test]

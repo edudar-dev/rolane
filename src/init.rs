@@ -72,14 +72,14 @@ impl Preset {
 
     /// The app manifest as JSON. D5 lists no events and rolane polls, so there is no
     /// webhook and no `default_events`.
-    pub fn manifest(self, role: &str, redirect_url: &str) -> String {
+    pub fn manifest(self, name: &str, redirect_url: &str) -> String {
         let permissions = self
             .permissions()
             .iter()
             .map(|(name, level)| ((*name).to_owned(), json!(level)))
             .collect::<serde_json::Map<_, _>>();
         json!({
-            "name": format!("{APP_NAME_PREFIX}{role}"),
+            "name": name,
             "url": HOMEPAGE_URL,
             "description": self.description(),
             "redirect_url": redirect_url,

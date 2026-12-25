@@ -18,6 +18,13 @@ fn stderr(output: &Output) -> String {
 }
 
 #[test]
+fn init_rejects_an_organization_that_can_escape_the_settings_path() {
+    let output = run(&["init", "reviewer", "--org", "../other", "--name", "Review"]);
+    assert!(!output.status.success());
+    assert!(stderr(&output).contains("organization login"));
+}
+
+#[test]
 fn help_flag_displays_help() {
     let output = run(&["--help"]);
     assert_that!(output.status.success()).is_true();

@@ -1,11 +1,9 @@
 //! The local page that hands the manifest to GitHub. A browser cannot be given a POST
 //! directly, and GitHub takes the manifest only as a form field.
 
-const NEW_APP_URL: &str = "https://github.com/settings/apps/new";
-
 /// A page whose form posts `manifest` to GitHub on load, with `state` in the query.
-pub fn form_page(manifest: &str, state: &str) -> String {
-    let action = html_escape(&format!("{NEW_APP_URL}?state={state}"));
+pub fn form_page(settings: &str, manifest: &str, state: &str) -> String {
+    let action = html_escape(&format!("{settings}/new?state={state}"));
     let manifest = html_escape(manifest);
     format!(
         "<!doctype html>\n<meta charset=\"utf-8\">\n\

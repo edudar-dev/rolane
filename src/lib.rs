@@ -37,6 +37,8 @@ pub fn run(command: &Command) -> Result<ExitCode, String> {
 fn init(args: &InitArgs) -> Result<ExitCode, String> {
     let path = config::default_path()?;
     let environment = init::Environment {
+        org: args.org.as_deref(),
+        name: args.name.as_deref(),
         config_path: &path,
         keys: &secrets::KeyringStore,
         registry: &forge::app_registry(),

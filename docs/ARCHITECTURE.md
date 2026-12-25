@@ -26,7 +26,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 
 | Module | Responsibility |
 |---|---|
-| `cli`, `input`, `output` | Argument shapes and `argv[0]` shim, standard input, text and JSON |
+| `cli`, `input`, `output` | Argument shapes and `argv[0]` shim, body sources, text and JSON |
 | `config` | Role configuration and repository detection |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |

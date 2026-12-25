@@ -72,10 +72,10 @@ fn threads(role_name: &str, args: &ThreadsArgs) -> Result<ExitCode, String> {
     Ok(ExitCode::SUCCESS)
 }
 
-/// Replies to a review thread with the body from standard input, leaving it open (D8).
+/// Replies to a review thread leaving it open (D8).
 fn reply(role_name: &str, args: &ReplyArgs) -> Result<ExitCode, String> {
     // Read first, so a bad body fails before any key is read or request is sent.
-    let body = input::read_body(std::io::stdin().lock())?;
+    let body = input::read_source(&args.source, std::io::stdin().lock())?;
     let (forge, token, _) = act_as_installed_role(role_name, args.repo.as_deref())?;
     let posted = forge.reply(&token, &args.thread_id, &body)?;
     let text = if args.json {
@@ -87,11 +87,11 @@ fn reply(role_name: &str, args: &ReplyArgs) -> Result<ExitCode, String> {
     Ok(ExitCode::SUCCESS)
 }
 
-/// Posts a review from standard input, then resolves the threads it lists (D8-D11). In a
+/// Posts a review, then resolves the threads it lists (D8-D11). In a
 /// repository without the app it runs as the caller's own `gh` login, after a notice.
 fn submit_review(role_name: &str, args: &SubmitReviewArgs) -> Result<ExitCode, String> {
     // Read first, so a bad review fails before any key is read or request is sent.
-    let text = input::read_body(std::io::stdin().lock())?;
+    let text = input::read_source(&args.source, std::io::stdin().lock())?;
     let input = review::parse_input(&text)?;
     let path = config::default_path()?;
     let role = Config::load(&path)?

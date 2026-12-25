@@ -1,0 +1,1157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>init/loopback/protocol.rs · Coverage · 46b2a30 · Release rolane 0.2.0 · rolane</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJvbGFuZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMyQjFBMkYiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjY0IiBmaWxsPSIjNDEzMTQ1IiAvPgogIDxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjYiIGhlaWdodD0iMTQiIGZpbGw9IiNDNjk3RDAiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjM2IiB3aWR0aD0iNiIgaGVpZ2h0PSIxNCIgZmlsbD0iI0M2OTdEMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMTciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjE3IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMzkiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjM5IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KPC9zdmc+">
+    <link rel="stylesheet" href="../../../report.css">
+  </head>
+  <body class="source-page has-gaps">
+    <div class="page">
+      <header class="page-header">
+        
+          <div class="identity">
+  <img class="covane-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJvbGFuZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMyQjFBMkYiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjY0IiBmaWxsPSIjNDEzMTQ1IiAvPgogIDxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjYiIGhlaWdodD0iMTQiIGZpbGw9IiNDNjk3RDAiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjM2IiB3aWR0aD0iNiIgaGVpZ2h0PSIxNCIgZmlsbD0iI0M2OTdEMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMTciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjE3IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMzkiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjM5IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KPC9zdmc+" alt="" width="64" height="64">
+  
+  <h1 class="site-title">rolane</h1>
+  <span class="subtitle">Test &amp; coverage report</span>
+</div>
+<nav class="tabs" aria-label="Report">
+  <a href="../../../index.html" aria-current="page"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8Z M10.5 1.8a5 5 0 0 1 3.7 3.7h-3.7Z"/></svg><span class="tab-label">Coverage</span></a><a href="../../../tests.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z M5.3 8.2l1.9 1.9 3.6-3.9"/></svg><span class="tab-label">Tests</span></a><a href="../../../../index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1 M2.5 2v2.5H5 M8 5v3.2l2.2 1.4"/></svg><span class="tab-label">History</span></a>
+</nav>
+        
+      </header>
+      
+        <script>// Keeps the name and tabs on one line: the subtitle gives way first, then a long
+// name wraps between its words, and only then do icons replace the tab words.
+// Measured here because it depends on the project's name and on which tabs there are.
+(() => {
+  const header = document.querySelector(".page-header");
+  const title = header.querySelector(".site-title");
+  const overflows = () =>
+    header.scrollWidth > header.clientWidth || title.scrollWidth > title.clientWidth;
+  const fit = () => {
+    for (const level of ["full", "compact", "wrapped", "icons"]) {
+      header.dataset.fit = level;
+      if (!overflows()) break;
+    }
+  };
+  addEventListener("resize", fit);
+  addEventListener("pageshow", fit);
+  fit();
+})();</script>
+      
+      
+        
+  <div class="byline">
+    <span class="revision">46b2a30</span>
+    <span class="subject">Release rolane 0.2.0</span>
+    <time class="stamp" datetime="2026-12-25T23:24:32Z">25 Dec 2026 · 23:24 UTC</time>
+  </div>
+
+      
+      
+        <div class="file-heading">
+          <div class="file-head">
+  <a class="back" href="../../../index.html">&larr; All files</a>
+  <h2 class="path"><span class="dir">init/loopback/</span><span class="file">protocol.rs</span></h2>
+</div>
+<section class="file-totals" aria-label="File coverage">
+  <div class="total">
+    <h3>Lines</h3>
+    <p class="value percent high">90.7%</p>
+    <p class="detail">78 of 86 lines · 8 missed · 4 partly covered</p>
+  </div>
+  
+    <div class="total">
+      <h3>Regions</h3>
+      <p class="value percent medium">86.1%</p>
+      <p class="detail">93 of 108 regions · 15 missed</p>
+    </div>
+  
+</section>
+        </div>
+      
+      
+        <div class="gap-bar" role="group" aria-label="Gaps in this file">
+  <p class="gap-count">6 gaps</p>
+  
+    <button type="button" class="gap-button" data-gap="previous" aria-keyshortcuts="p" hidden>Previous <kbd>P</kbd></button>
+    <button type="button" class="gap-button" data-gap="next" aria-keyshortcuts="n" hidden>Next <kbd>N</kbd></button>
+  
+</div>
+      
+      <main>
+        <table class="source" style="--line-digits: 3">
+  <tbody>
+    
+      <tr id="L1" class="plain">
+        <td class="number"><a href="#L1">1</a></td>
+        <td class="count"></td>
+        <td class="code"><code>//! Handle one browser callback request.</code></td>
+      </tr>
+    
+      <tr id="L2" class="plain">
+        <td class="number"><a href="#L2">2</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L3" class="plain">
+        <td class="number"><a href="#L3">3</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use std::io::{Read, Write};</code></td>
+      </tr>
+    
+      <tr id="L4" class="plain">
+        <td class="number"><a href="#L4">4</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use std::time::{Duration, Instant};</code></td>
+      </tr>
+    
+      <tr id="L5" class="plain">
+        <td class="number"><a href="#L5">5</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L6" class="plain">
+        <td class="number"><a href="#L6">6</a></td>
+        <td class="count"></td>
+        <td class="code"><code>use super::super::callback::{CallbackRequest, classify_callback};</code></td>
+      </tr>
+    
+      <tr id="L7" class="plain">
+        <td class="number"><a href="#L7">7</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L8" class="plain">
+        <td class="number"><a href="#L8">8</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// A request line and headers beyond this size are not a browser's.</code></td>
+      </tr>
+    
+      <tr id="L9" class="plain">
+        <td class="number"><a href="#L9">9</a></td>
+        <td class="count"></td>
+        <td class="code"><code>const MAX_REQUEST_HEAD: usize = 8 * 1024;</code></td>
+      </tr>
+    
+      <tr id="L10" class="plain">
+        <td class="number"><a href="#L10">10</a></td>
+        <td class="count"></td>
+        <td class="code"><code>const HEAD_END: &amp;[u8] = b&quot;\r\n\r\n&quot;;</code></td>
+      </tr>
+    
+      <tr id="L11" class="plain">
+        <td class="number"><a href="#L11">11</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L12" class="plain">
+        <td class="number"><a href="#L12">12</a></td>
+        <td class="count"></td>
+        <td class="code"><code>const CREATED_PAGE: &amp;str = &quot;&lt;!doctype html&gt;&lt;meta charset=\&quot;utf-8\&quot;&gt;&lt;title&gt;rolane init&lt;/title&gt;\</code></td>
+      </tr>
+    
+      <tr id="L13" class="plain">
+        <td class="number"><a href="#L13">13</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    &lt;p&gt;The GitHub App was created. You can close this tab and return to the terminal.&lt;/p&gt;&quot;;</code></td>
+      </tr>
+    
+      <tr id="L14" class="plain">
+        <td class="number"><a href="#L14">14</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L15" class="plain">
+        <td class="number"><a href="#L15">15</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// The operations needed to read a single HTTP connection.</code></td>
+      </tr>
+    
+      <tr id="L16" class="plain">
+        <td class="number"><a href="#L16">16</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub trait Connection: Read + Write {</code></td>
+      </tr>
+    
+      <tr id="L17" class="plain">
+        <td class="number"><a href="#L17">17</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    fn set_blocking(&amp;mut self) -&gt; std::io::Result&lt;()&gt;;</code></td>
+      </tr>
+    
+      <tr id="L18" class="plain">
+        <td class="number"><a href="#L18">18</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    fn set_read_timeout(&amp;mut self, timeout: Duration) -&gt; std::io::Result&lt;()&gt;;</code></td>
+      </tr>
+    
+      <tr id="L19" class="plain">
+        <td class="number"><a href="#L19">19</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L20" class="plain">
+        <td class="number"><a href="#L20">20</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L21" class="plain">
+        <td class="number"><a href="#L21">21</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// The request context for one accepted connection.</code></td>
+      </tr>
+    
+      <tr id="L22" class="plain">
+        <td class="number"><a href="#L22">22</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub struct RequestContext&lt;'a&gt; {</code></td>
+      </tr>
+    
+      <tr id="L23" class="plain">
+        <td class="number"><a href="#L23">23</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub page: &amp;'a str,</code></td>
+      </tr>
+    
+      <tr id="L24" class="plain">
+        <td class="number"><a href="#L24">24</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub state: &amp;'a str,</code></td>
+      </tr>
+    
+      <tr id="L25" class="plain">
+        <td class="number"><a href="#L25">25</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub port: u16,</code></td>
+      </tr>
+    
+      <tr id="L26" class="plain">
+        <td class="number"><a href="#L26">26</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub flow_deadline: Instant,</code></td>
+      </tr>
+    
+      <tr id="L27" class="plain">
+        <td class="number"><a href="#L27">27</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    pub head_timeout: Duration,</code></td>
+      </tr>
+    
+      <tr id="L28" class="plain">
+        <td class="number"><a href="#L28">28</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L29" class="plain">
+        <td class="number"><a href="#L29">29</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L30" class="plain">
+        <td class="number"><a href="#L30">30</a></td>
+        <td class="count"></td>
+        <td class="code"><code>#[derive(Debug, PartialEq, Eq)]</code></td>
+      </tr>
+    
+      <tr id="L31" class="plain">
+        <td class="number"><a href="#L31">31</a></td>
+        <td class="count"></td>
+        <td class="code"><code>pub enum Outcome {</code></td>
+      </tr>
+    
+      <tr id="L32" class="plain">
+        <td class="number"><a href="#L32">32</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    KeepWaiting,</code></td>
+      </tr>
+    
+      <tr id="L33" class="plain">
+        <td class="number"><a href="#L33">33</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    Code(String),</code></td>
+      </tr>
+    
+      <tr id="L34" class="plain">
+        <td class="number"><a href="#L34">34</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    Failed(String),</code></td>
+      </tr>
+    
+      <tr id="L35" class="plain">
+        <td class="number"><a href="#L35">35</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L36" class="plain">
+        <td class="number"><a href="#L36">36</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L37" class="plain">
+        <td class="number"><a href="#L37">37</a></td>
+        <td class="count"></td>
+        <td class="code"><code>impl Connection for std::net::TcpStream {</code></td>
+      </tr>
+    
+      <tr id="L38" class="missed">
+        <td class="number"><a href="#L38">38</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    fn set_blocking(&amp;mut self) -&gt; std::io::Result&lt;()&gt; {</code></td>
+      </tr>
+    
+      <tr id="L39" class="missed">
+        <td class="number"><a href="#L39">39</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        self.set_nonblocking(false)</code></td>
+      </tr>
+    
+      <tr id="L40" class="missed">
+        <td class="number"><a href="#L40">40</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L41" class="missed">
+        <td class="number"><a href="#L41">41</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    fn set_read_timeout(&amp;mut self, timeout: Duration) -&gt; std::io::Result&lt;()&gt; {</code></td>
+      </tr>
+    
+      <tr id="L42" class="missed">
+        <td class="number"><a href="#L42">42</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>        std::net::TcpStream::set_read_timeout(self, Some(timeout))</code></td>
+      </tr>
+    
+      <tr id="L43" class="missed">
+        <td class="number"><a href="#L43">43</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L44" class="plain">
+        <td class="number"><a href="#L44">44</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L45" class="plain">
+        <td class="number"><a href="#L45">45</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L46" class="plain">
+        <td class="number"><a href="#L46">46</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// Handle one request and return the flow outcome.</code></td>
+      </tr>
+    
+      <tr id="L47" class="covered">
+        <td class="number"><a href="#L47">47</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>pub fn handle(</code></td>
+      </tr>
+    
+      <tr id="L48" class="covered">
+        <td class="number"><a href="#L48">48</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    stream: &amp;mut impl Connection,</code></td>
+      </tr>
+    
+      <tr id="L49" class="covered">
+        <td class="number"><a href="#L49">49</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    context: &amp;RequestContext&lt;'_&gt;,</code></td>
+      </tr>
+    
+      <tr id="L50" class="covered">
+        <td class="number"><a href="#L50">50</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    now: impl Fn() -&gt; Instant,</code></td>
+      </tr>
+    
+      <tr id="L51" class="covered">
+        <td class="number"><a href="#L51">51</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>) -&gt; Outcome {</code></td>
+      </tr>
+    
+      <tr id="L52" class="covered">
+        <td class="number"><a href="#L52">52</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    let deadline = (now() + context.head_timeout).min(context.flow_deadline);</code></td>
+      </tr>
+    
+      <tr id="L53" class="covered">
+        <td class="number"><a href="#L53">53</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    let Some(head) = read_get_head(stream, deadline, &amp;now) else {</code></td>
+      </tr>
+    
+      <tr id="L54" class="covered">
+        <td class="number"><a href="#L54">54</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>        let _ = respond(stream, &quot;405 Method Not Allowed&quot;, &quot;text/plain&quot;, &quot;GET only&quot;);</code></td>
+      </tr>
+    
+      <tr id="L55" class="covered">
+        <td class="number"><a href="#L55">55</a></td>
+        <td class="count">3</td>
+        <td class="code"><code>        return Outcome::KeepWaiting;</code></td>
+      </tr>
+    
+      <tr id="L56" class="plain">
+        <td class="number"><a href="#L56">56</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    };</code></td>
+      </tr>
+    
+      <tr id="L57" class="covered">
+        <td class="number"><a href="#L57">57</a></td>
+        <td class="count">18</td>
+        <td class="code"><code>    if head.hosts != [format!(&quot;127.0.0.1:{}&quot;, context.port)] {</code></td>
+      </tr>
+    
+      <tr id="L58" class="covered">
+        <td class="number"><a href="#L58">58</a></td>
+        <td class="count">10</td>
+        <td class="code"><code>        let _ = respond(stream, &quot;400 Bad Request&quot;, &quot;text/plain&quot;, &quot;unexpected Host&quot;);</code></td>
+      </tr>
+    
+      <tr id="L59" class="covered">
+        <td class="number"><a href="#L59">59</a></td>
+        <td class="count">10</td>
+        <td class="code"><code>        return Outcome::KeepWaiting;</code></td>
+      </tr>
+    
+      <tr id="L60" class="covered">
+        <td class="number"><a href="#L60">60</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L61" class="covered">
+        <td class="number"><a href="#L61">61</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>    respond_to_target(stream, &amp;head.target, context.page, context.state)</code></td>
+      </tr>
+    
+      <tr id="L62" class="covered">
+        <td class="number"><a href="#L62">62</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L63" class="plain">
+        <td class="number"><a href="#L63">63</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L64" class="covered">
+        <td class="number"><a href="#L64">64</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>fn respond_to_target(</code></td>
+      </tr>
+    
+      <tr id="L65" class="covered">
+        <td class="number"><a href="#L65">65</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>    stream: &amp;mut impl Connection,</code></td>
+      </tr>
+    
+      <tr id="L66" class="covered">
+        <td class="number"><a href="#L66">66</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>    target: &amp;str,</code></td>
+      </tr>
+    
+      <tr id="L67" class="covered">
+        <td class="number"><a href="#L67">67</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>    page: &amp;str,</code></td>
+      </tr>
+    
+      <tr id="L68" class="covered">
+        <td class="number"><a href="#L68">68</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>    state: &amp;str,</code></td>
+      </tr>
+    
+      <tr id="L69" class="covered">
+        <td class="number"><a href="#L69">69</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>) -&gt; Outcome {</code></td>
+      </tr>
+    
+      <tr id="L70" class="covered">
+        <td class="number"><a href="#L70">70</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>    let path = target.split('?').next().unwrap_or_default();</code></td>
+      </tr>
+    
+      <tr id="L71" class="covered">
+        <td class="number"><a href="#L71">71</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>    if path == &quot;/&quot; {</code></td>
+      </tr>
+    
+      <tr id="L72" class="covered">
+        <td class="number"><a href="#L72">72</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>        let _ = respond(stream, &quot;200 OK&quot;, &quot;text/html; charset=utf-8&quot;, page);</code></td>
+      </tr>
+    
+      <tr id="L73" class="covered">
+        <td class="number"><a href="#L73">73</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>        return Outcome::KeepWaiting;</code></td>
+      </tr>
+    
+      <tr id="L74" class="covered">
+        <td class="number"><a href="#L74">74</a></td>
+        <td class="count">6</td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L75" class="covered">
+        <td class="number"><a href="#L75">75</a></td>
+        <td class="count">6</td>
+        <td class="code"><code>    match classify_callback(target, state) {</code></td>
+      </tr>
+    
+      <tr id="L76" class="plain">
+        <td class="number"><a href="#L76">76</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        CallbackRequest::Unrelated =&gt; {</code></td>
+      </tr>
+    
+      <tr id="L77" class="covered">
+        <td class="number"><a href="#L77">77</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>            let _ = respond(stream, &quot;404 Not Found&quot;, &quot;text/plain&quot;, &quot;not found&quot;);</code></td>
+      </tr>
+    
+      <tr id="L78" class="covered">
+        <td class="number"><a href="#L78">78</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>            Outcome::KeepWaiting</code></td>
+      </tr>
+    
+      <tr id="L79" class="plain">
+        <td class="number"><a href="#L79">79</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L80" class="plain">
+        <td class="number"><a href="#L80">80</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        CallbackRequest::Rejected(reason) =&gt; {</code></td>
+      </tr>
+    
+      <tr id="L81" class="covered">
+        <td class="number"><a href="#L81">81</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>            let _ = respond(stream, &quot;400 Bad Request&quot;, &quot;text/plain&quot;, reason);</code></td>
+      </tr>
+    
+      <tr id="L82" class="covered">
+        <td class="number"><a href="#L82">82</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>            Outcome::KeepWaiting</code></td>
+      </tr>
+    
+      <tr id="L83" class="plain">
+        <td class="number"><a href="#L83">83</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L84" class="plain">
+        <td class="number"><a href="#L84">84</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        CallbackRequest::Failed(message) =&gt; {</code></td>
+      </tr>
+    
+      <tr id="L85" class="covered">
+        <td class="number"><a href="#L85">85</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>            let _ = respond(stream, &quot;400 Bad Request&quot;, &quot;text/plain&quot;, &amp;message);</code></td>
+      </tr>
+    
+      <tr id="L86" class="covered">
+        <td class="number"><a href="#L86">86</a></td>
+        <td class="count">1</td>
+        <td class="code"><code>            Outcome::Failed(message)</code></td>
+      </tr>
+    
+      <tr id="L87" class="plain">
+        <td class="number"><a href="#L87">87</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L88" class="plain">
+        <td class="number"><a href="#L88">88</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        CallbackRequest::Code(code) =&gt; {</code></td>
+      </tr>
+    
+      <tr id="L89" class="covered">
+        <td class="number"><a href="#L89">89</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>            let _ = respond(stream, &quot;200 OK&quot;, &quot;text/html; charset=utf-8&quot;, CREATED_PAGE);</code></td>
+      </tr>
+    
+      <tr id="L90" class="covered">
+        <td class="number"><a href="#L90">90</a></td>
+        <td class="count">2</td>
+        <td class="code"><code>            Outcome::Code(code)</code></td>
+      </tr>
+    
+      <tr id="L91" class="plain">
+        <td class="number"><a href="#L91">91</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L92" class="plain">
+        <td class="number"><a href="#L92">92</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L93" class="covered">
+        <td class="number"><a href="#L93">93</a></td>
+        <td class="count">8</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L94" class="plain">
+        <td class="number"><a href="#L94">94</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L95" class="plain">
+        <td class="number"><a href="#L95">95</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// What the server reads of a `GET`.</code></td>
+      </tr>
+    
+      <tr id="L96" class="plain">
+        <td class="number"><a href="#L96">96</a></td>
+        <td class="count"></td>
+        <td class="code"><code>struct Head {</code></td>
+      </tr>
+    
+      <tr id="L97" class="plain">
+        <td class="number"><a href="#L97">97</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    target: String,</code></td>
+      </tr>
+    
+      <tr id="L98" class="plain">
+        <td class="number"><a href="#L98">98</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    /// Every `Host` header, since a request with two is ambiguous.</code></td>
+      </tr>
+    
+      <tr id="L99" class="plain">
+        <td class="number"><a href="#L99">99</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    hosts: Vec&lt;String&gt;,</code></td>
+      </tr>
+    
+      <tr id="L100" class="plain">
+        <td class="number"><a href="#L100">100</a></td>
+        <td class="count"></td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L101" class="plain">
+        <td class="number"><a href="#L101">101</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L102" class="plain">
+        <td class="number"><a href="#L102">102</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// The target and `Host` headers of a `GET` whose head arrives by `deadline`, or `None`</code></td>
+      </tr>
+    
+      <tr id="L103" class="plain">
+        <td class="number"><a href="#L103">103</a></td>
+        <td class="count"></td>
+        <td class="code"><code>/// for anything else or an unreadable or late request.</code></td>
+      </tr>
+    
+      <tr id="L104" class="covered">
+        <td class="number"><a href="#L104">104</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>fn read_get_head(</code></td>
+      </tr>
+    
+      <tr id="L105" class="covered">
+        <td class="number"><a href="#L105">105</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    stream: &amp;mut impl Connection,</code></td>
+      </tr>
+    
+      <tr id="L106" class="covered">
+        <td class="number"><a href="#L106">106</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    deadline: Instant,</code></td>
+      </tr>
+    
+      <tr id="L107" class="covered">
+        <td class="number"><a href="#L107">107</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    now: &amp;impl Fn() -&gt; Instant,</code></td>
+      </tr>
+    
+      <tr id="L108" class="covered">
+        <td class="number"><a href="#L108">108</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>) -&gt; Option&lt;Head&gt; {</code></td>
+      </tr>
+    
+      <tr id="L109" class="plain">
+        <td class="number"><a href="#L109">109</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    // The listener is non-blocking and some platforms pass that on to accepted sockets.</code></td>
+      </tr>
+    
+      <tr id="L110" class="partly">
+        <td class="number"><a href="#L110">110</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    stream.set_blocking().ok()<span class="unrun">?</span>;</code></td>
+      </tr>
+    
+      <tr id="L111" class="covered">
+        <td class="number"><a href="#L111">111</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    let mut head = Vec::new();</code></td>
+      </tr>
+    
+      <tr id="L112" class="covered">
+        <td class="number"><a href="#L112">112</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    let mut chunk = [0_u8; 1024];</code></td>
+      </tr>
+    
+      <tr id="L113" class="covered">
+        <td class="number"><a href="#L113">113</a></td>
+        <td class="count">111</td>
+        <td class="code"><code>    while !head</code></td>
+      </tr>
+    
+      <tr id="L114" class="covered">
+        <td class="number"><a href="#L114">114</a></td>
+        <td class="count">111</td>
+        <td class="code"><code>        .windows(HEAD_END.len())</code></td>
+      </tr>
+    
+      <tr id="L115" class="covered">
+        <td class="number"><a href="#L115">115</a></td>
+        <td class="count">3127</td>
+        <td class="code"><code>        .any(|window| window == HEAD_END)</code></td>
+      </tr>
+    
+      <tr id="L116" class="plain">
+        <td class="number"><a href="#L116">116</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    {</code></td>
+      </tr>
+    
+      <tr id="L117" class="covered">
+        <td class="number"><a href="#L117">117</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>        if head.len() &gt; MAX_REQUEST_HEAD {</code></td>
+      </tr>
+    
+      <tr id="L118" class="missed">
+        <td class="number"><a href="#L118">118</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            return None;</code></td>
+      </tr>
+    
+      <tr id="L119" class="covered">
+        <td class="number"><a href="#L119">119</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L120" class="plain">
+        <td class="number"><a href="#L120">120</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        // A zero timeout is an error, so an expired deadline ends the loop here.</code></td>
+      </tr>
+    
+      <tr id="L121" class="partly">
+        <td class="number"><a href="#L121">121</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>        let remaining = deadline.checked_duration_since(now())<span class="unrun">?</span>;</code></td>
+      </tr>
+    
+      <tr id="L122" class="covered">
+        <td class="number"><a href="#L122">122</a></td>
+        <td class="count">92</td>
+        <td class="code"><code>        stream.set_read_timeout(remaining).ok()?;</code></td>
+      </tr>
+    
+      <tr id="L123" class="covered">
+        <td class="number"><a href="#L123">123</a></td>
+        <td class="count">90</td>
+        <td class="code"><code>        match stream.read(&amp;mut chunk) {</code></td>
+      </tr>
+    
+      <tr id="L124" class="missed">
+        <td class="number"><a href="#L124">124</a></td>
+        <td class="count">0</td>
+        <td class="code"><code>            Ok(0) | Err(_) =&gt; break,</code></td>
+      </tr>
+    
+      <tr id="L125" class="covered">
+        <td class="number"><a href="#L125">125</a></td>
+        <td class="count">90</td>
+        <td class="code"><code>            Ok(count) =&gt; head.extend_from_slice(&amp;chunk[..count]),</code></td>
+      </tr>
+    
+      <tr id="L126" class="plain">
+        <td class="number"><a href="#L126">126</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        }</code></td>
+      </tr>
+    
+      <tr id="L127" class="plain">
+        <td class="number"><a href="#L127">127</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    }</code></td>
+      </tr>
+    
+      <tr id="L128" class="covered">
+        <td class="number"><a href="#L128">128</a></td>
+        <td class="count">19</td>
+        <td class="code"><code>    let text = String::from_utf8_lossy(&amp;head);</code></td>
+      </tr>
+    
+      <tr id="L129" class="covered">
+        <td class="number"><a href="#L129">129</a></td>
+        <td class="count">19</td>
+        <td class="code"><code>    let mut lines = text.lines();</code></td>
+      </tr>
+    
+      <tr id="L130" class="partly">
+        <td class="number"><a href="#L130">130</a></td>
+        <td class="count">19</td>
+        <td class="code"><code>    let mut request_line = lines.next()<span class="unrun">?</span>.split(' ');</code></td>
+      </tr>
+    
+      <tr id="L131" class="partly">
+        <td class="number"><a href="#L131">131</a></td>
+        <td class="count">19</td>
+        <td class="code"><code>    let target = (request_line.next()<span class="unrun">?</span> == &quot;GET&quot;).then(|| request_line.next())?<span class="unrun">?</span>;</code></td>
+      </tr>
+    
+      <tr id="L132" class="covered">
+        <td class="number"><a href="#L132">132</a></td>
+        <td class="count">18</td>
+        <td class="code"><code>    let hosts = lines</code></td>
+      </tr>
+    
+      <tr id="L133" class="covered">
+        <td class="number"><a href="#L133">133</a></td>
+        <td class="count">36</td>
+        <td class="code"><code>        .filter_map(|line| line.split_once(':'))</code></td>
+      </tr>
+    
+      <tr id="L134" class="covered">
+        <td class="number"><a href="#L134">134</a></td>
+        <td class="count">18</td>
+        <td class="code"><code>        .filter(|(name, _)| name.eq_ignore_ascii_case(&quot;host&quot;))</code></td>
+      </tr>
+    
+      <tr id="L135" class="covered">
+        <td class="number"><a href="#L135">135</a></td>
+        <td class="count">18</td>
+        <td class="code"><code>        .map(|(_, value)| value.trim().to_owned())</code></td>
+      </tr>
+    
+      <tr id="L136" class="plain">
+        <td class="number"><a href="#L136">136</a></td>
+        <td class="count"></td>
+        <td class="code"><code>        .collect();</code></td>
+      </tr>
+    
+      <tr id="L137" class="covered">
+        <td class="number"><a href="#L137">137</a></td>
+        <td class="count">18</td>
+        <td class="code"><code>    Some(Head {</code></td>
+      </tr>
+    
+      <tr id="L138" class="covered">
+        <td class="number"><a href="#L138">138</a></td>
+        <td class="count">18</td>
+        <td class="code"><code>        target: target.to_owned(),</code></td>
+      </tr>
+    
+      <tr id="L139" class="covered">
+        <td class="number"><a href="#L139">139</a></td>
+        <td class="count">18</td>
+        <td class="code"><code>        hosts,</code></td>
+      </tr>
+    
+      <tr id="L140" class="covered">
+        <td class="number"><a href="#L140">140</a></td>
+        <td class="count">18</td>
+        <td class="code"><code>    })</code></td>
+      </tr>
+    
+      <tr id="L141" class="covered">
+        <td class="number"><a href="#L141">141</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+      <tr id="L142" class="plain">
+        <td class="number"><a href="#L142">142</a></td>
+        <td class="count"></td>
+        <td class="code"><code></code></td>
+      </tr>
+    
+      <tr id="L143" class="covered">
+        <td class="number"><a href="#L143">143</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>fn respond(</code></td>
+      </tr>
+    
+      <tr id="L144" class="covered">
+        <td class="number"><a href="#L144">144</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    stream: &amp;mut impl Connection,</code></td>
+      </tr>
+    
+      <tr id="L145" class="covered">
+        <td class="number"><a href="#L145">145</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    status: &amp;str,</code></td>
+      </tr>
+    
+      <tr id="L146" class="covered">
+        <td class="number"><a href="#L146">146</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    content_type: &amp;str,</code></td>
+      </tr>
+    
+      <tr id="L147" class="covered">
+        <td class="number"><a href="#L147">147</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    body: &amp;str,</code></td>
+      </tr>
+    
+      <tr id="L148" class="covered">
+        <td class="number"><a href="#L148">148</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>) -&gt; std::io::Result&lt;()&gt; {</code></td>
+      </tr>
+    
+      <tr id="L149" class="covered">
+        <td class="number"><a href="#L149">149</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>    write!(</code></td>
+      </tr>
+    
+      <tr id="L150" class="covered">
+        <td class="number"><a href="#L150">150</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>        stream,</code></td>
+      </tr>
+    
+      <tr id="L151" class="covered">
+        <td class="number"><a href="#L151">151</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>        &quot;HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\</code></td>
+      </tr>
+    
+      <tr id="L152" class="covered">
+        <td class="number"><a href="#L152">152</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>         Cache-Control: no-store\r\nConnection: close\r\n\r\n{body}&quot;,</code></td>
+      </tr>
+    
+      <tr id="L153" class="covered">
+        <td class="number"><a href="#L153">153</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>        body.len()</code></td>
+      </tr>
+    
+      <tr id="L154" class="plain">
+        <td class="number"><a href="#L154">154</a></td>
+        <td class="count"></td>
+        <td class="code"><code>    )</code></td>
+      </tr>
+    
+      <tr id="L155" class="covered">
+        <td class="number"><a href="#L155">155</a></td>
+        <td class="count">21</td>
+        <td class="code"><code>}</code></td>
+      </tr>
+    
+  </tbody>
+</table>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+      <!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title></title>
+    
+    <link rel="stylesheet" href="">
+  </head>
+  <body class="">
+    <div class="page">
+      <header class="page-header">
+        
+      </header>
+      
+      
+      
+      
+      <main>
+        <nav class="minimap" aria-label="Missed lines">
+  
+    <a class="mark missed" href="#L38" aria-label="Jump to line 38" style="top: 23.87%; height: 3.87%"></a>
+  
+    <a class="mark partly" href="#L110" aria-label="Jump to line 110" style="top: 70.32%; height: 0.65%"></a>
+  
+    <a class="mark missed" href="#L118" aria-label="Jump to line 118" style="top: 75.48%; height: 0.65%"></a>
+  
+    <a class="mark partly" href="#L121" aria-label="Jump to line 121" style="top: 77.42%; height: 0.65%"></a>
+  
+    <a class="mark missed" href="#L124" aria-label="Jump to line 124" style="top: 79.35%; height: 0.65%"></a>
+  
+    <a class="mark partly" href="#L130" aria-label="Jump to line 130" style="top: 83.23%; height: 1.29%"></a>
+  
+</nav>
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+    
+    
+  </body>
+</html>
+    
+    
+      <script>(() => {
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+  for (const time of document.querySelectorAll("time[datetime]")) {
+    time.textContent = format.format(new Date(time.dateTime));
+  }
+})();</script>
+    
+    
+      <script>(() => {
+  // Where a row lands below the top of the window: the stylesheet's token, in pixels.
+  const topMargin = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--source-top-margin"));
+  // Rows within this many pixels of the landing spot count as being on it.
+  const tolerance = 2;
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const isMiss = row => row && (row.classList.contains("missed") || row.classList.contains("partly"));
+  // A gap is a run of missed or partly covered lines; its first row stands for it.
+  const gaps = [...document.querySelectorAll("tr.missed, tr.partly")]
+    .filter(row => !isMiss(row.previousElementSibling));
+  const count = document.querySelector(".gap-count");
+  const buttons = [...document.querySelectorAll("button[data-gap]")];
+  const top = row => row.getBoundingClientRect().top;
+  // "Next" means below the spot where rows land, so pressing n again moves on
+  // instead of finding the same row.
+  const find = direction => direction === "next"
+    ? gaps.find(row => top(row) > topMargin + tolerance)
+    : gaps.findLast(row => top(row) < topMargin - tolerance);
+  const jumpTo = row => {
+    window.scrollBy(0, top(row) - topMargin);
+    history.replaceState(null, "", "#" + row.id);
+    update();
+  };
+  const update = () => {
+    const position = gaps.filter(row => top(row) <= topMargin + tolerance).length;
+    if (count && gaps.length > 0) {
+      count.textContent = position > 0
+        ? `Gap ${position} of ${gaps.length}`
+        : `${gaps.length} ${gaps.length === 1 ? "gap" : "gaps"}`;
+    }
+    for (const button of buttons) button.disabled = !find(button.dataset.gap);
+  };
+  for (const button of buttons) {
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      const row = find(button.dataset.gap);
+      if (row) jumpTo(row);
+    });
+  }
+  document.addEventListener("keydown", event => {
+    const key = event.key.toLowerCase();
+    if (event.metaKey || event.ctrlKey || event.altKey || (key !== "n" && key !== "p")) return;
+    const row = find(key === "n" ? "next" : "previous");
+    if (!row) return;
+    event.preventDefault();
+    jumpTo(row);
+  });
+  let isUpdateQueued = false;
+  window.addEventListener("scroll", () => {
+    if (isUpdateQueued) return;
+    isUpdateQueued = true;
+    requestAnimationFrame(() => { isUpdateQueued = false; update(); });
+  }, { passive: true });
+  update();
+})();</script>
+    
+  </body>
+</html>

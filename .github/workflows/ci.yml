@@ -9,8 +9,50 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A push compares with the last successful run, which can be any number of commits back.
+          fetch-depth: 0
+
+      - name: Test the CI change check
+        run: python3 -m unittest discover -s tests/ci
+
+      # A push compares with the last successful run, not the previous push: a failed run, or a
+      # queued one that a newer push replaced, leaves its code changes unbuilt. A run that
+      # skipped is a success too, and only skipped commits that needed no build. A re-run
+      # builds, as the last success may be this same commit.
+      - name: Look for changes that need the Rust builds
+        id: files
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=""
+          if [[ "${{ github.event_name }}" == "pull_request" ]]; then
+            # The target branch's side of the merge commit.
+            base=$(git rev-parse HEAD^1)
+          elif [[ "$GITHUB_RUN_ATTEMPT" == "1" ]]; then
+            # An empty base builds, so a failed request does no harm.
+            base=$(gh api \
+              "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // ""') || base=""
+          fi
+          python3 .github/scripts/ci_code_changes.py "$base" | tee -a "$GITHUB_OUTPUT"
+
   check:
     name: ${{ matrix.name }}
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -61,10 +103,11 @@ jobs:
           tests-outcome: ${{ steps.tests.outcome }}
 
   publish-coverage:
-    # Also after a failed check, so the report shows the failing run.
+    # Also after a failed check, so the report shows the failing run. A push that built
+    # nothing has no report.
     name: Publish coverage report
-    needs: check
-    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [changes, check]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.changes.outputs.code != 'false' }}
     permissions:
       contents: write
       pages: write
@@ -86,6 +129,8 @@ jobs:
     # from a staged npm package and wheel and installed with a generated install.sh.
     # Nothing is published.
     name: Packaging
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

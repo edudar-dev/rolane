@@ -248,8 +248,8 @@ rolane as implementer reply PRRT_example --body-file /tmp/reply.md
 printf '%s\n' 'Fixed in abc1234.' | rolane as implementer reply PRRT_example
 ```
 
-Both act through the role's app installation. If the app is not installed on the
-repository they fail; unlike `gh`, they never fall back to your own credentials.
+`threads` and `reply` use the role's app installation. If the app is absent from the
+repository, both commands fail without falling back to your own credentials.
 
 ## Submitting a review
 

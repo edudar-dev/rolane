@@ -95,7 +95,7 @@ jobs:
         run: cargo llvm-cov report --json --output-path coverage.json
       - name: Coverage report
         if: ${{ !cancelled() && matrix.coverage }}
-        uses: edudar-dev/covane@v0.11.0
+        uses: edudar-dev/covane@v0.12.0
         with:
           export: coverage.json
           sources: src
@@ -112,7 +112,7 @@ jobs:
       contents: write
       pages: write
       id-token: write
-    uses: edudar-dev/covane/.github/workflows/publish.yml@v0.11.0
+    uses: edudar-dev/covane/.github/workflows/publish.yml@v0.12.0
 
   site:
     name: Site

@@ -116,6 +116,10 @@ folder, run the check below there, unpack the archive and put <code>rolane</code
 <p>Create a GitHub App for the selected role. Your browser opens for confirmation, and the
 private key goes into your OS keyring.</p>
 ${guide.setup}
+<p>By default, the private app belongs to your personal account and starts with the name
+<code>rolane-&lt;role&gt;</code>. Check <code>rolane init --help</code> for the options your
+version supports. Use <code>--org</code> with the organization login to create the app there
+and <code>--name</code> to choose the app name. These flags are unavailable in v0.2.0.</p>
 <p>In a local clone of a repository where you installed the app, check that rolane can get
 a token.</p>
 <pre><code>rolane status</code></pre>

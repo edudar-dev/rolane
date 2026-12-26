@@ -4,8 +4,8 @@ use rolane::init::Preset;
 
 const REDIRECT: &str = "http://127.0.0.1:5555/callback";
 
-fn manifest(preset: Preset, role: &str) -> Value {
-    serde_json::from_str(&preset.manifest(role, REDIRECT)).expect("JSON")
+fn manifest(preset: Preset, name: &str) -> Value {
+    serde_json::from_str(&preset.manifest(name, REDIRECT)).expect("JSON")
 }
 
 #[test]
@@ -32,9 +32,9 @@ fn implementer_manifest_has_the_permissions_of_d5() {
 }
 
 #[test]
-fn manifest_is_private_named_for_the_role_and_redirects_to_the_loopback() {
+fn manifest_is_private_uses_the_requested_name_and_redirects_to_the_loopback() {
     let manifest = manifest(Preset::Reviewer, "reviewer");
-    assert_eq!(manifest["name"], "rolane-reviewer");
+    assert_eq!(manifest["name"], "reviewer");
     assert_eq!(manifest["redirect_url"], REDIRECT);
     assert_eq!(manifest["public"], false);
     assert_eq!(manifest["request_oauth_on_install"], false);

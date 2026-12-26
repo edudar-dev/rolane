@@ -43,12 +43,14 @@ impl Browser for FakeBrowser {
 }
 struct FakeCallback {
     redirect: bool,
+    page: std::rc::Rc<RefCell<String>>,
 }
 impl CallbackFactory for FakeCallback {
     type Server = Self;
     fn bind(&self) -> Result<Self, String> {
         Ok(Self {
             redirect: self.redirect,
+            page: self.page.clone(),
         })
     }
 }
@@ -61,6 +63,7 @@ impl CallbackFlow for FakeCallback {
     }
     fn wait_for_code(&self, page: &str, state: &str, _: Duration) -> Result<String, String> {
         assert!(page.contains(&format!("?state={state}")));
+        self.page.replace(page.to_owned());
         if self.redirect {
             Ok(CODE.into())
         } else {
@@ -153,8 +156,11 @@ fn run_with(
     let mut notes = Vec::new();
     let callback = FakeCallback {
         redirect: browser.redirect,
+        page: Default::default(),
     };
     let environment = Environment {
+        org: None,
+        name: None,
         config_path,
         keys: &keys,
         registry: &registry,
@@ -180,6 +186,36 @@ fn reviewer() -> Role {
         slug: "myname-reviewer".to_owned(),
         bot_user_id: 987654321,
     }
+}
+
+#[test]
+fn organization_and_custom_name_reach_github_without_changing_the_role() {
+    let dir = TempDir::new();
+    let callback = FakeCallback {
+        redirect: true,
+        page: Default::default(),
+    };
+    let environment = Environment {
+        org: Some("example-team"),
+        name: Some("Review & Check"),
+        config_path: &dir.config(),
+        keys: &Keys::default(),
+        registry: &FakeRegistry::new(),
+        browser: &FakeBrowser::confirming(),
+        callback: &callback,
+        wait: PATIENCE,
+    };
+    let mut notes = Vec::new();
+    assert_eq!(
+        init_role("reviewer", &environment, &mut notes),
+        Ok(reviewer())
+    );
+    let page = callback.page.borrow();
+    assert!(
+        page.contains("https://github.com/organizations/example-team/settings/apps/new?state=")
+    );
+    assert!(page.contains("&quot;name&quot;:&quot;Review &amp; Check&quot;"));
+    assert!(String::from_utf8(notes).unwrap().contains("Review & Check"));
 }
 
 #[test]

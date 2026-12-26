@@ -40,6 +40,12 @@ pub enum Command {
 pub struct InitArgs {
     /// Role to create (v0.1 presets: reviewer, implementer).
     pub role: String,
+    /// GitHub organization that owns the app (default: your personal account).
+    #[arg(long)]
+    pub org: Option<String>,
+    /// Initial GitHub App name (default: rolane-<role>).
+    #[arg(long)]
+    pub name: Option<String>,
 }
 
 #[derive(Debug, Args)]

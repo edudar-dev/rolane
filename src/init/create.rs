@@ -14,11 +14,11 @@ use std::io::Write;
 use std::path::Path;
 use std::time::Duration;
 
-use super::Preset;
 use super::browser::Browser;
 use super::callback::new_state;
 use super::form::form_page;
 use super::role_config::{load_config, refuse_configured, refuse_stored, write_role};
+use super::{APP_NAME_PREFIX, Preset};
 use crate::config::{Provider, Role};
 use crate::forge::AppRegistry;
 use crate::secrets::SecretStore;
@@ -38,6 +38,10 @@ pub trait CallbackFactory {
 
 /// Everything `init` touches outside this process.
 pub struct Environment<'a, Keys, Registry, Opener, Callback> {
+    /// Organization login, or the personal account by default.
+    pub org: Option<&'a str>,
+    /// Initial name suggested on GitHub's confirmation page.
+    pub name: Option<&'a str>,
     pub config_path: &'a Path,
     pub keys: &'a Keys,
     pub registry: &'a Registry,
@@ -60,6 +64,8 @@ pub fn init_role(
     notes: &mut impl Write,
 ) -> Result<Role, String> {
     let Environment {
+        org,
+        name,
         config_path,
         keys,
         registry,
@@ -68,17 +74,25 @@ pub fn init_role(
         wait,
     } = environment;
     let preset = Preset::for_role(role_name)?;
+    let settings = app_settings(*org)?;
+    let name = match name {
+        None => format!("{APP_NAME_PREFIX}{role_name}"),
+        Some(name) if name.trim().is_empty() || name.chars().any(char::is_control) => {
+            return Err("app name must be nonblank and contain no control characters".into());
+        }
+        Some(name) => name.to_string(),
+    };
     refuse_configured(role_name, &load_config(config_path)?)?;
     refuse_stored(role_name, *keys)?;
 
     let server = callback.bind()?;
     let state = new_state()?;
-    let manifest = preset.manifest(role_name, &server.redirect_url());
-    let page = form_page(&manifest, &state);
+    let manifest = preset.manifest(&name, &server.redirect_url());
+    let page = form_page(&settings, &manifest, &state);
     say(
         notes,
         &format!(
-            "Opening GitHub to create the app `rolane-{role_name}`. Check the name there \
+            "Opening GitHub to create the app `{name}`. Check the name there \
              (app names are unique, so change it if it is taken) and press \
              `Create GitHub App`."
         ),
@@ -92,7 +106,7 @@ pub fn init_role(
         format!(
             "GitHub created the app `{}` (id {}) but its private key could not be stored: \
              {error}. The key was not saved anywhere; delete the app at \
-             https://github.com/settings/apps/{} and run `rolane init {role_name}` again",
+             {settings}/{} and retry the same `rolane init {role_name}` command",
             app.slug, app.app_id, app.slug
         )
     })?;
@@ -143,6 +157,24 @@ pub fn init_role(
         ))
     })?;
     Ok(role)
+}
+
+fn app_settings(org: Option<&str>) -> Result<String, String> {
+    let Some(org) = org else {
+        return Ok("https://github.com/settings/apps".into());
+    };
+    if org.is_empty()
+        || !org
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+    {
+        return Err(
+            "expected a GitHub organization login with only letters, digits and hyphens".into(),
+        );
+    }
+    Ok(format!(
+        "https://github.com/organizations/{org}/settings/apps"
+    ))
 }
 
 fn say(notes: &mut impl Write, line: &str) {

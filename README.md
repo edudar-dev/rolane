@@ -142,12 +142,18 @@ Optional symlinks map onto the same commands by `argv[0]`: `rolane-<role> <cmd>`
 
 `rolane init <role>` creates the role's GitHub App and records the role. Only the
 `reviewer` and `implementer` presets exist in v0.1; any other name fails with a message
-saying so. The app is created under your personal account and is private.
+saying so. The app is private and belongs to your personal account by default.
+Use `--org <login>` to create it under a GitHub organization and `--name <name>` to
+choose its initial name. You can use either option independently.
+
+```sh
+rolane init reviewer --org example-team --name "Example Team Reviewer"
+```
 
 1. rolane starts a one-shot web server on `127.0.0.1` (an ephemeral port, loopback only)
    and opens your browser on a local page that posts the app manifest to GitHub.
 2. On GitHub, check the app name and press `Create GitHub App`. The name starts as
-   `rolane-<role>`; app names are unique across GitHub, so change it if it is taken (for
+   `rolane-<role>` by default. App names are unique across GitHub, so change it if taken (for
    example `myname-reviewer`).
 3. GitHub redirects back to the local server. rolane checks a random `state` token,
    exchanges the one-time code for the app, and stores the private key straight in the OS
@@ -172,8 +178,8 @@ stored and what to do: when the key cannot be stored, delete the app and run `in
 again; when only the config write or the bot lookup fails, the key stays in the keyring
 and the error prints the `[roles.<name>]` section to add by hand.
 
-A private app can only be installed on the account that owns it, so organization
-repositories are not offered on the install page. To use the app there, open its settings
+A private app can only be installed on the account that owns it. Use `--org` for
+organization repositories. To use an existing personal app there, open its settings
 on GitHub (Settings, Developer settings, GitHub Apps, then the app's `Advanced` page)
 and either make it public, which lets it be installed on your account and on
 organizations, or transfer it to the organization, which keeps it private but removes

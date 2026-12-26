@@ -52,6 +52,8 @@ fn reports_callback_binding_failure_before_opening_the_browser() {
     let path = dir.config();
     let opener = Opener(Cell::new(false));
     let environment = Environment {
+        org: None,
+        name: None,
         config_path: &path,
         keys: &MemoryStore::default(),
         registry: &Registry,

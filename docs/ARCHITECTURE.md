@@ -96,11 +96,11 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 - Opting in does give the app that power: whoever has its private key can mint a fuller
   token and push or merge, so protect the default branch.
 - The manifest is private (`public = false`), subscribes to no events and sets no
-  webhook, because rolane polls through the API. Its name is `rolane-<role>`; GitHub
-  asks for a unique name on its confirmation page, where it can be edited. The app is
-  created under the personal account. A private app installs only on its owner, so using
-  it on organization repositories means making it public or transferring it, by hand on
-  GitHub.
+  webhook, because rolane polls through the API. The name defaults to `rolane-<role>`
+  and `--name` overrides it. GitHub lets the user edit it on confirmation. The form posts
+  to personal app settings by default or to the organization’s app settings with `--org`.
+  The selected owner determines where the private app can be installed. The role still
+  identifies the key and config entry.
 
 ## Secret storage (D6)
 

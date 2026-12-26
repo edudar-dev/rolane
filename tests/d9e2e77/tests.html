@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tests · d9e2e77 · Support organization ownership and custom names i… · rolane</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJvbGFuZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMyQjFBMkYiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjY0IiBmaWxsPSIjNDEzMTQ1IiAvPgogIDxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjYiIGhlaWdodD0iMTQiIGZpbGw9IiNDNjk3RDAiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjM2IiB3aWR0aD0iNiIgaGVpZ2h0PSIxNCIgZmlsbD0iI0M2OTdEMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMTciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjE3IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMzkiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjM5IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KPC9zdmc+">
+    <link rel="stylesheet" href="report.css">
+  </head>
+  <body class="tests-page">
+    <div class="page">
+      <header class="page-header">
+        
+          <div class="identity">
+  <img class="covane-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9InJvbGFuZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTAiIGZpbGw9IiMyQjFBMkYiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjAiIHdpZHRoPSI2IiBoZWlnaHQ9IjY0IiBmaWxsPSIjNDEzMTQ1IiAvPgogIDxyZWN0IHg9IjEyIiB5PSIxNCIgd2lkdGg9IjYiIGhlaWdodD0iMTQiIGZpbGw9IiNDNjk3RDAiIC8+CiAgPHJlY3QgeD0iMTIiIHk9IjM2IiB3aWR0aD0iNiIgaGVpZ2h0PSIxNCIgZmlsbD0iI0M2OTdEMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMTciIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjE3IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KICA8cmVjdCB4PSIyNCIgeT0iMzkiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiNFRkU5RjAiIC8+CiAgPHJlY3QgeD0iMzYiIHk9IjM5IiB3aWR0aD0iMTYiIGhlaWdodD0iOCIgZmlsbD0iI0VGRTlGMCIgLz4KPC9zdmc+" alt="" width="64" height="64">
+  
+  <h1 class="site-title">rolane</h1>
+  <span class="subtitle">Test &amp; coverage report</span>
+</div>
+<nav class="tabs" aria-label="Report">
+  <a href="index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2a6 6 0 1 0 6 6H8Z M10.5 1.8a5 5 0 0 1 3.7 3.7h-3.7Z"/></svg><span class="tab-label">Coverage</span></a><a href="tests.html" aria-current="page"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z M5.3 8.2l1.9 1.9 3.6-3.9"/></svg><span class="tab-label">Tests</span></a><a href="../index.html"><svg class="tab-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.8-4.1 M2.5 2v2.5H5 M8 5v3.2l2.2 1.4"/></svg><span class="tab-label">History</span></a>
+</nav>
+        
+      </header>
+      
+        <script>// Keeps the name and tabs on one line: the subtitle gives way first, then a long
+// name wraps between its words, and only then do icons replace the tab words.
+// Measured here because it depends on the project's name and on which tabs there are.
+(() => {
+  const header = document.querySelector(".page-header");
+  const title = header.querySelector(".site-title");
+  const overflows = () =>
+    header.scrollWidth > header.clientWidth || title.scrollWidth > title.clientWidth;
+  const fit = () => {
+    for (const level of ["full", "compact", "wrapped", "icons"]) {
+      header.dataset.fit = level;
+      if (!overflows()) break;
+    }
+  };
+  addEventListener("resize", fit);
+  addEventListener("pageshow", fit);
+  fit();
+})();</script>
+      
+      
+        
+  <div class="byline">
+    <span class="revision">d9e2e77</span>
+    <span class="subject">Support organization ownership and custom names in init (#97)</span>
+    <time class="stamp" datetime="2026-12-26T00:45:49Z">26 Dec 2026 · 00:45 UTC</time>
+  </div>
+
+      
+      
+      
+      <main>
+        
+  <p class="not-latest-notice" role="status" data-latest-url="../latest.json" data-history-url="../index.html" hidden></p>
+
+
+<div class="with-rail">
+    <div class="test-cards rail">
+      
+        <section class="test-summary" data-summary-group="all" aria-label="All groups">
+          <h2 class="summary-scope">All groups</h2>
+          <article class="test-metric">
+            <h2>Tests passed</h2>
+            <p class="test-figure">301<span> / 301</span></p>
+            <p class="test-detail">0 failed · 0 skipped<span class="all-passed">. All tests passed.</span></p>
+            
+            <p class="test-detail"><span class="change up">+3</span> tests since baseline</p>
+          </article>
+          
+          
+            <div class="slowest">
+              <h2>Slowest tests</h2>
+              <p class="test-detail">As reported; may include waiting for the test runner.</p>
+              <ol>
+                
+                  <li><a href="#test-185"><span class="time">946 ms</span> <span class="slowest-name">forge::github::lookup_404_for_an_unconfirmed_app_is_an_error</span> <span class="slowest-suite">rolane::suite</span></a></li>
+                
+                  <li><a href="#test-88"><span class="time">598 ms</span> <span class="slowest-name">forge::github::failed_listing_names_the_pull_request_and_never_the_token</span> <span class="slowest-suite">rolane::suite</span></a></li>
+                
+                  <li><a href="#test-91"><span class="time">572 ms</span> <span class="slowest-name">forge::github::failed_minting_is_an_error_even_on_404</span> <span class="slowest-suite">rolane::suite</span></a></li>
+                
+                  <li><a href="#test-86"><span class="time">477 ms</span> <span class="slowest-name">forge::github::failed_lookup_is_an_error_and_mints_nothing</span> <span class="slowest-suite">rolane::suite</span></a></li>
+                
+                  <li><a href="#test-120"><span class="time">469 ms</span> <span class="slowest-name">forge::github::threads_are_collected_across_pages_as_the_given_token</span> <span class="slowest-suite">rolane::suite</span></a></li>
+                
+              </ol>
+            </div>
+          
+        </section>
+      
+        <section class="test-summary" data-summary-group="0" aria-label="Tests">
+          <h2 class="summary-scope">Tests</h2>
+          <article class="test-metric">
+            <h2>Tests passed</h2>
+            <p class="test-figure">301<span> / 301</span></p>
+            <p class="test-detail">0 failed · 0 skipped<span class="all-passed">. All tests passed.</span></p>
+            
+            <p class="test-detail"><span class="change up">+3</span> tests since baseline</p>
+          </article>
+          
+          
+            <div class="slowest">
+              <h2>Slowest tests</h2>
+              <p class="test-detail">As reported; may include waiting for the test runner.</p>
+              <ol>
+                
+                  <li><a href="#test-185"><span class="time">946 ms</span> <span class="slowest-name">forge::github::lookup_404_for_an_unconfirmed_app_is_an_error</span> <span class="slowest-suite">rolane::suite</span></a></li>
+                
+                  <li><a href="#test-88"><span class="time">598 ms</span> <span class="slowest-name">forge::github::failed_listing_names_the_pull_request_and_never_the_token</span> <span class="slowest-suite">rolane::suite</span></a></li>
+                
+                  <li><a href="#test-91"><span class="time">572 ms</span> <span class="slowest-name">forge::github::failed_minting_is_an_error_even_on_404</span> <span class="slowest-suite">rolane::suite</span></a></li>
+                
+                  <li><a href="#test-86"><span class="time">477 ms</span> <span class="slowest-name">forge::github::failed_lookup_is_an_error_and_mints_nothing</span> <span class="slowest-suite">rolane::suite</span></a></li>
+                
+                  <li><a href="#test-120"><span class="time">469 ms</span> <span class="slowest-name">forge::github::threads_are_collected_across_pages_as_the_given_token</span> <span class="slowest-suite">rolane::suite</span></a></li>
+                
+              </ol>
+            </div>
+          
+        </section>
+      
+    </div>
+  <div class="rail-body">
+    <div class="test-suites-head">
+      <h2>Test suites</h2>
+      <div class="test-filters" hidden>
+        <div class="test-groups">
+          <button type="button" data-group-filter="all" aria-pressed="true">All</button>
+          
+            <button type="button" data-group-filter="0" aria-pressed="false">Tests</button>
+          
+        </div>
+        <label class="test-search"><svg width="16" height="16" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><circle cx="6.7" cy="6.7" r="4.8"/><path d="m10 10 4 4"/></svg><input id="test-search" type="search" placeholder="Filter tests" aria-label="Filter tests"></label>
+        <label class="failed-only"><input type="checkbox" id="failed-only"> Failed only</label>
+      </div>
+    </div>
+    <p id="no-test-matches" class="test-state" role="status" hidden>No tests match the filters.</p>
+
+    
+    
+      <section class="test-group" data-test-group="0">
+        <h2>Tests</h2>
+        
+  <details class="package" open>
+    <summary>rolane <span class="count">301</span></summary>
+    
+    
+
+  <details class="suite" open>
+    <summary>cli <span class="count">5</span></summary>
+    <ul>
+      
+        <li class="passed" id="test-1">help_flag_displays_help <span class="time">69 ms</span></li>
+      
+        <li class="passed" id="test-0">init_rejects_an_organization_that_can_escape_the_settings_path <span class="time">68 ms</span></li>
+      
+        <li class="passed" id="test-2">no_arguments_shows_help_instead_of_running <span class="time">69 ms</span></li>
+      
+        <li class="passed" id="test-3">role_help_displays_help <span class="time">71 ms</span></li>
+      
+        <li class="passed" id="test-4">version_flag_displays_package_version <span class="time">102 ms</span></li>
+      
+    </ul>
+  </details>
+
+
+  <details class="suite">
+    <summary>suite <span class="count">296</span></summary>
+    <ul>
+      
+        <li class="passed" id="test-5">cli::argv0_extracts_gh_role <span class="time">100 ms</span></li>
+      
+        <li class="passed" id="test-6">cli::argv0_extracts_rolane_role <span class="time">102 ms</span></li>
+      
+        <li class="passed" id="test-7">cli::argv0_ignores_directories <span class="time">100 ms</span></li>
+      
+        <li class="passed" id="test-8">cli::argv0_ignores_windows_exe_suffix_and_separators <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-10">cli::argv0_keeps_dashes_inside_role_names <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-9">cli::argv0_plain_rolane_has_no_role <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-11">cli::argv0_without_role_name_has_no_role <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-13">cli::cli_definition_is_consistent <span class="time">111 ms</span></li>
+      
+        <li class="passed" id="test-12">cli::co_author_takes_no_arguments <span class="time">111 ms</span></li>
+      
+        <li class="passed" id="test-15">cli::gh_forwards_help_flags_to_the_provider_cli <span class="time">111 ms</span></li>
+      
+        <li class="passed" id="test-14">cli::gh_passes_trailing_arguments_through_verbatim <span class="time">110 ms</span></li>
+      
+        <li class="passed" id="test-16">cli::gh_shim_forwards_help_flag_to_the_provider_cli <span class="time">108 ms</span></li>
+      
+        <li class="passed" id="test-19">cli::gh_shim_sends_arguments_to_gh_passthrough <span class="time">109 ms</span></li>
+      
+        <li class="passed" id="test-18">cli::init_accepts_an_organization_and_app_name <span class="time">109 ms</span></li>
+      
+        <li class="passed" id="test-17">cli::init_takes_a_role <span class="time">108 ms</span></li>
+      
+        <li class="passed" id="test-20">cli::plain_invocation_is_not_rewritten <span class="time">29 ms</span></li>
+      
+        <li class="passed" id="test-21">cli::reply_defaults_to_stdin <span class="time">29 ms</span></li>
+      
+        <li class="passed" id="test-22">cli::reply_reads_utf8_file_instead_of_stdin <span class="time">29 ms</span></li>
+      
+        <li class="passed" id="test-23">cli::reply_rejects_both_body_flags <span class="time">29 ms</span></li>
+      
+        <li class="passed" id="test-24">cli::reply_reports_missing_file_without_falling_back <span class="time">82 ms</span></li>
+      
+        <li class="passed" id="test-26">cli::reply_uses_inline_body_without_reading_stdin <span class="time">83 ms</span></li>
+      
+        <li class="passed" id="test-25">cli::rolane_shim_rewrites_to_as_role <span class="time">82 ms</span></li>
+      
+        <li class="passed" id="test-27">cli::role_help_still_lists_gh <span class="time">83 ms</span></li>
+      
+        <li class="passed" id="test-31">cli::status_accepts_json_and_repo <span class="time">88 ms</span></li>
+      
+        <li class="passed" id="test-32">cli::submit_review_accepts_complete_json_inline <span class="time">87 ms</span></li>
+      
+        <li class="passed" id="test-28">cli::submit_review_parses_all_flags <span class="time">57 ms</span></li>
+      
+        <li class="passed" id="test-29">cli::submit_review_rejects_unknown_event <span class="time">85 ms</span></li>
+      
+        <li class="passed" id="test-30">cli::submit_review_requires_head_and_event <span class="time">30 ms</span></li>
+      
+        <li class="passed" id="test-35">cli::threads_and_reply_accept_json <span class="time">42 ms</span></li>
+      
+        <li class="passed" id="test-33">config::co_author_trailer_is_exact <span class="time">42 ms</span></li>
+      
+        <li class="passed" id="test-34">config::github_commands_refuse_other_providers_by_name <span class="time">41 ms</span></li>
+      
+        <li class="passed" id="test-36">config::incomplete_role_error_names_the_missing_field <span class="time">41 ms</span></li>
+      
+        <li class="passed" id="test-37">config::loads_a_role <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-39">config::missing_file_error_names_the_path <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-38">config::origin_lookup_failure_is_propagated <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-41">config::parse_error_names_the_path_and_line <span class="time">16 ms</span></li>
+      
+        <li class="passed" id="test-43">config::parses_https_and_ssh_origin_urls_on_github <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-40">config::records_the_other_known_providers <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-42">config::rejects_other_urls_without_echoing_them <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-44">config::repo_flag_must_be_owner_and_name <span class="time">30 ms</span></li>
+      
+        <li class="passed" id="test-45">config::repo_flag_overrides_origin_without_reading_it <span class="time">30 ms</span></li>
+      
+        <li class="passed" id="test-47">config::save_then_load_keeps_new_and_existing_roles <span class="time">30 ms</span></li>
+      
+        <li class="passed" id="test-46">config::unknown_hosts_and_ssh_aliases_ask_for_repo <span class="time">30 ms</span></li>
+      
+        <li class="passed" id="test-51">config::unknown_role_error_lists_configured_roles <span class="time">64 ms</span></li>
+      
+        <li class="passed" id="test-48">config::unsupported_provider_is_reported <span class="time">61 ms</span></li>
+      
+        <li class="passed" id="test-49">diff::body_is_untouched_when_nothing_is_folded <span class="time">61 ms</span></li>
+      
+        <li class="passed" id="test-50">diff::comments_are_inline_only_when_one_hunk_shows_the_whole_range <span class="time">62 ms</span></li>
+      
+        <li class="passed" id="test-56">diff::files_without_hunks_show_no_lines <span class="time">30 ms</span></li>
+      
+        <li class="passed" id="test-53">diff::folded_comments_are_appended_to_the_body_with_citations <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-52">diff::folding_into_an_empty_body_adds_no_leading_blank_lines <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-54">diff::one_line_range_is_sent_as_a_single_line_comment <span class="time">26 ms</span></li>
+      
+        <li class="passed" id="test-57">diff::parses_the_lines_each_file_kind_shows <span class="time">22 ms</span></li>
+      
+        <li class="passed" id="test-55">diff::rejects_malformed_input_with_the_line_number <span class="time">21 ms</span></li>
+      
+        <li class="passed" id="test-58">forge::answers::an_ordinary_token_that_can_write_contents_is_refused <span class="time">91 ms</span></li>
+      
+        <li class="passed" id="test-59">forge::answers::any_other_app_answer_does_not_confirm_it <span class="time">91 ms</span></li>
+      
+        <li class="passed" id="test-60">forge::answers::any_other_lookup_answer_is_an_error <span class="time">91 ms</span></li>
+      
+        <li class="passed" id="test-61">forge::answers::any_other_minting_answer_is_an_error <span class="time">90 ms</span></li>
+      
+        <li class="passed" id="test-65">forge::answers::app_answer_naming_the_configured_app_confirms_it <span class="time">118 ms</span></li>
+      
+        <li class="passed" id="test-63">forge::answers::contents_that_cannot_be_written_need_no_cap <span class="time">118 ms</span></li>
+      
+        <li class="passed" id="test-64">forge::answers::created_token_is_read <span class="time">118 ms</span></li>
+      
+        <li class="passed" id="test-62">forge::answers::found_installation_gives_its_id <span class="time">118 ms</span></li>
+      
+        <li class="passed" id="test-69">forge::answers::lookup_404_means_not_installed <span class="time">121 ms</span></li>
+      
+        <li class="passed" id="test-67">forge::answers::refusal_reports_the_status_and_githubs_message <span class="time">121 ms</span></li>
+      
+        <li class="passed" id="test-66">forge::answers::unknown_permissions_are_an_error_not_read_only <span class="time">120 ms</span></li>
+      
+        <li class="passed" id="test-68">forge::answers::unreadable_token_response_is_not_echoed <span class="time">120 ms</span></li>
+      
+        <li class="passed" id="test-70">forge::answers::writable_contents_are_lowered_to_read_and_the_rest_is_kept <span class="time">121 ms</span></li>
+      
+        <li class="passed" id="test-75">forge::app_jwt::a_clock_before_1970_is_an_error <span class="time">239 ms</span></li>
+      
+        <li class="passed" id="test-71">forge::app_jwt::a_key_that_is_not_rsa_pem_is_rejected_without_echoing_it <span class="time">121 ms</span></li>
+      
+        <li class="passed" id="test-74">forge::app_jwt::jwt_is_rs256_with_a_backdated_iat_and_a_short_exp <span class="time">237 ms</span></li>
+      
+        <li class="passed" id="test-72">forge::gh_reviews::a_failing_login_lookup_is_an_error <span class="time">118 ms</span></li>
+      
+        <li class="passed" id="test-73">forge::gh_reviews::a_gh_login_is_a_person_not_the_role <span class="time">116 ms</span></li>
+      
+        <li class="passed" id="test-79">forge::gh_reviews::a_gh_login_resolves_threads_itself <span class="time">124 ms</span></li>
+      
+        <li class="passed" id="test-76">forge::gh_reviews::acts_as_the_login_gh_reports <span class="time">120 ms</span></li>
+      
+        <li class="passed" id="test-77">forge::gh_reviews::gh_failures_name_what_failed_and_what_gh_said <span class="time">121 ms</span></li>
+      
+        <li class="passed" id="test-78">forge::gh_reviews::lists_threads_through_graphql_with_the_query_on_stdin <span class="time">121 ms</span></li>
+      
+        <li class="passed" id="test-80">forge::gh_reviews::posts_the_review_as_json_on_stdin <span class="time">120 ms</span></li>
+      
+        <li class="passed" id="test-82">forge::gh_reviews::reads_the_diff_with_the_diff_media_type <span class="time">120 ms</span></li>
+      
+        <li class="passed" id="test-83">forge::gh_reviews::reads_the_pull_request_from_a_fixed_endpoint <span class="time">119 ms</span></li>
+      
+        <li class="passed" id="test-81">forge::gh_reviews::resolves_a_thread_through_graphql <span class="time">117 ms</span></li>
+      
+        <li class="passed" id="test-85">forge::github::access_debug_shows_neither_the_token_nor_the_app_jwt <span class="time">360 ms</span></li>
+      
+        <li class="passed" id="test-84">forge::github::every_call_looks_up_the_installation_as_the_app <span class="time">237 ms</span></li>
+      
+        <li class="passed" id="test-88">forge::github::failed_listing_names_the_pull_request_and_never_the_token <span class="time">598 ms</span></li>
+      
+        <li class="passed" id="test-86">forge::github::failed_lookup_is_an_error_and_mints_nothing <span class="time">477 ms</span></li>
+      
+        <li class="passed" id="test-91">forge::github::failed_minting_is_an_error_even_on_404 <span class="time">572 ms</span></li>
+      
+        <li class="passed" id="test-87">forge::github::failed_reply_is_an_error <span class="time">238 ms</span></li>
+      
+        <li class="passed" id="test-89">forge::github::installed_repository_gets_a_token_limited_to_it <span class="time">239 ms</span></li>
+      
+        <li class="passed" id="test-92">forge::github::lookup_404_for_a_known_app_means_not_installed <span class="time">297 ms</span></li>
+      
+        <li class="passed" id="test-185">forge::github::lookup_404_for_an_unconfirmed_app_is_an_error <span class="time">946 ms</span></li>
+      
+        <li class="passed" id="test-90">forge::github::missing_or_invalid_key_is_an_error_naming_the_role <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-93">forge::github::repeated_cursor_stops_instead_of_looping <span class="time">308 ms</span></li>
+      
+        <li class="passed" id="test-94">forge::github::reply_posts_the_body_to_the_thread <span class="time">439 ms</span></li>
+      
+        <li class="passed" id="test-120">forge::github::threads_are_collected_across_pages_as_the_given_token <span class="time">469 ms</span></li>
+      
+        <li class="passed" id="test-106">forge::github::writable_contents_still_give_a_token_that_only_reads_them <span class="time">281 ms</span></li>
+      
+        <li class="passed" id="test-95">forge::http::a_path_cannot_change_the_host <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-96">forge::http::a_request_without_a_bearer_carries_no_authorization <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-97">forge::http::authorization_is_hidden_from_debug_output <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-98">forge::http::client_follows_no_redirect_and_leaves_statuses_to_the_caller <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-99">forge::http::diff_request_asks_for_the_diff_media_type <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-100">forge::http::post_carries_its_json_body <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-101">forge::http::request_carries_the_headers_github_requires <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-102">forge::installed::a_failed_mint_is_not_retried_for_every_thread <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-103">forge::installed::a_refused_post_is_known_and_a_lost_answer_is_not <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-104">forge::installed::acts_as_the_apps_bot <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-105">forge::installed::failures_name_what_failed_and_never_the_token <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-107">forge::installed::lists_threads_through_graphql_with_the_installation_token <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-108">forge::installed::posts_the_review_and_returns_its_url <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-109">forge::installed::reading_and_posting_never_use_the_write_token <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-110">forge::installed::reads_head_and_author_of_the_pull_request <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-111">forge::installed::reads_the_diff_with_the_diff_media_type <span class="time">10 ms</span></li>
+      
+        <li class="passed" id="test-112">forge::installed::resolves_threads_only_when_the_app_was_granted_it <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-113">forge::installed::resolves_threads_with_one_token_minted_for_that_alone <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-114">forge::installed::without_the_permission_nothing_is_sent_to_resolve <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-115">forge::registration::a_code_that_could_change_the_path_is_refused_before_any_request <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-116">forge::registration::a_missing_bot_account_or_transport_failure_is_an_error <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-117">forge::registration::a_refused_or_unreadable_conversion_is_an_error_without_the_body <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-118">forge::registration::conversion_posts_the_code_and_keeps_only_id_slug_and_key <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-119">forge::registration::the_bot_user_id_comes_from_the_escaped_bot_login <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-121">forge::registration::the_converted_app_prints_without_its_key <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-122">forge::review_wire::an_empty_approval_sends_neither_body_nor_comments <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-123">forge::review_wire::diff_is_the_body_of_a_200 <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-124">forge::review_wire::only_a_client_error_proves_the_review_was_not_posted <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-125">forge::review_wire::paths_name_the_repository_and_pull_request <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-126">forge::review_wire::posted_review_gives_its_url <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-127">forge::review_wire::pull_request_gives_head_and_author <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-128">forge::review_wire::review_request_carries_commit_event_body_and_comments <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-129">forge::review_wire::unusable_pull_answers_are_errors <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-131">forge::threads::announced_next_page_gives_its_cursor <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-130">forge::threads::deleted_author_is_none <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-132">forge::threads::deleted_opening_author_is_none <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-133">forge::threads::failed_reply_is_an_error <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-134">forge::threads::graphql_errors_fail_even_with_data <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-135">forge::threads::keeps_only_unresolved_threads_with_their_latest_comment <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-136">forge::threads::only_a_confirmed_resolution_succeeds <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-137">forge::threads::outdated_thread_has_no_current_line <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-138">forge::threads::reply_gives_the_new_comment <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-140">forge::threads::requests_carry_their_variables <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-139">forge::threads::resolve_request_carries_the_thread <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-141">forge::threads::thread_owner_is_the_first_comment_not_the_latest <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-142">forge::threads::thread_without_comments_is_an_error <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-143">forge::threads::unusable_answers_are_errors_without_echoing_the_body <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-145">forge::token::token_debug_is_redacted <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-144">gh::api_calls_run_gh_api_as_the_caller_on_the_pinned_host <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-146">gh::api_may_not_leave_github_or_replace_the_authorization <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-148">gh::both_accesses_pin_the_repository_over_an_inherited_one <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-147">gh::clustered_short_flags_cannot_hide_the_repository_or_header_flags <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-149">gh::exit_status_passes_gh_codes_through <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-150">gh::fallback_notice_names_role_and_repository <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-151">gh::flags_that_name_a_repository_are_refused_in_every_form <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-152">gh::header_names_are_found_in_every_form <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-153">gh::installed_role_clears_other_credentials_gh_would_use <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-154">gh::installed_role_gets_its_token_in_the_child_environment_only <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-155">gh::listed_commands_are_allowed <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-157">gh::only_the_pinned_repository_may_be_named_by_url <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-156">gh::other_arguments_are_allowed <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-159">gh::other_short_flags_and_values_after_a_double_dash_are_allowed <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-160">gh::quoted_list_parts_are_checked_like_bare_ones <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-158">gh::repo_view_names_no_repository_or_only_the_pinned_one <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-161">gh::repository_flags_are_refused_before_a_double_dash <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-162">gh::runs_gh_with_the_arguments_unchanged <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-164">gh::subcommands_that_name_a_destination_repository_are_refused <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-165">gh::uninstalled_role_changes_only_the_repository <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-163">gh::unlisted_commands_are_refused_with_the_allowed_list <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-167">gh::urls_inside_flag_values_are_checked <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-166">gh::urls_without_slashes_and_comma_lists_are_checked_in_every_position <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-168">gh::what_gh_said_is_shortened_to_one_line <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-170">init::browser::an_opener_that_cannot_start_is_an_error <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-169">init::browser::an_unplain_url_is_refused_before_anything_starts <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-171">init::browser::ordinary_urls_are_plain <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-172">init::browser::the_opener_gets_the_url_as_one_argument <span class="time">10 ms</span></li>
+      
+        <li class="passed" id="test-174">init::browser::urls_with_shell_syntax_or_other_schemes_are_not_plain <span class="time">11 ms</span></li>
+      
+        <li class="passed" id="test-173">init::browser_reap::reaps_without_waiting_on_the_caller <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-176">init::callback::callback_ignores_extra_params_and_their_order <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-175">init::callback::callback_with_another_state_is_rejected <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-177">init::callback::callback_with_the_right_state_yields_the_code <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-178">init::callback::callback_without_state_or_code_is_rejected <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-179">init::callback::github_error_with_another_state_cannot_fail_the_flow <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-180">init::callback::github_error_with_the_right_state_fails_the_flow <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-181">init::callback::other_paths_are_unrelated <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-182">init::callback::percent_decoding_keeps_invalid_escapes <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-183">init::callback::percent_escapes_in_the_state_are_decoded_before_comparing <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-187">init::callback::states_are_long_hex_and_differ_between_runs <span class="time">71 ms</span></li>
+      
+        <li class="passed" id="test-184">init::create::a_configured_role_is_refused_before_the_browser_opens <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-188">init::create::a_failed_bot_lookup_keeps_the_key_and_says_how_to_finish <span class="time">68 ms</span></li>
+      
+        <li class="passed" id="test-186">init::create::a_failed_config_write_keeps_the_key_and_prints_the_role_to_add <span class="time">48 ms</span></li>
+      
+        <li class="passed" id="test-191">init::create::a_key_that_cannot_be_stored_is_reported_with_the_app_to_delete <span class="time">61 ms</span></li>
+      
+        <li class="passed" id="test-192">init::create::a_role_added_while_waiting_is_not_overwritten <span class="time">61 ms</span></li>
+      
+        <li class="passed" id="test-189">init::create::a_role_without_a_preset_fails_before_anything_happens <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-190">init::create::a_stored_key_is_refused_and_left_alone <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-193">init::create::an_unopenable_install_page_is_a_notice_with_the_address <span class="time">61 ms</span></li>
+      
+        <li class="passed" id="test-194">init::create::both_addresses_are_printed_even_when_the_opener_starts <span class="time">61 ms</span></li>
+      
+        <li class="passed" id="test-198">init::create::creates_the_role_stores_the_key_and_keeps_other_roles <span class="time">60 ms</span></li>
+      
+        <li class="passed" id="test-202">init::create::no_confirmation_in_time_creates_nothing <span class="time">58 ms</span></li>
+      
+        <li class="passed" id="test-212">init::create::organization_and_custom_name_reach_github_without_changing_the_role <span class="time">54 ms</span></li>
+      
+        <li class="passed" id="test-195">init::create_factory::reports_callback_binding_failure_before_opening_the_browser <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-196">init::form::a_state_with_markup_cannot_escape_the_action_attribute <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-197">init::form::escaping_covers_the_characters_that_break_out_of_an_attribute <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-199">init::form::the_form_posts_to_github_with_the_state_and_a_manifest_field <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-200">init::form::the_manifest_cannot_close_its_attribute_or_add_markup <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-201">init::loopback_endpoint::addresses_name_the_bound_port_and_callback_path <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-203">init::loopback_endpoint::binds_only_to_an_ephemeral_loopback_address <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-204">init::loopback_protocol::accepted_callback_returns_its_code <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-205">init::loopback_protocol::github_error_for_the_expected_state_ends_the_flow <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-206">init::loopback_protocol::host_header_name_is_case_insensitive <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-207">init::loopback_protocol::missing_foreign_or_duplicate_host_does_not_reveal_the_form <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-208">init::loopback_protocol::post_is_refused_without_ending_the_flow <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-210">init::loopback_protocol::serves_the_form_to_the_bound_host <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-209">init::loopback_protocol::unrelated_and_forged_requests_are_rejected_without_ending_the_flow <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-211">init::loopback_wait::no_callback_before_the_deadline_is_an_error <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-213">init::loopback_wait::slow_client_cannot_outlast_the_flow_deadline <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-214">init::loopback_wait::slow_head_is_cut_off_and_the_next_callback_can_succeed <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-215">init::preset::implementer_manifest_has_the_permissions_of_d5 <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-218">init::preset::manifest_is_private_uses_the_requested_name_and_redirects_to_the_loopback <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-216">init::preset::manifest_subscribes_to_no_events_and_sets_no_webhook <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-217">init::preset::presets_exist_for_reviewer_and_implementer_only <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-222">init::preset::reviewer_manifest_has_the_permissions_of_d5 <span class="time">10 ms</span></li>
+      
+        <li class="passed" id="test-219">init::role_config::a_configured_role_is_refused_even_when_this_version_cannot_read_it <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-221">init::role_config::a_missing_config_file_is_an_empty_config <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-220">init::role_config::a_stored_key_is_refused <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-224">init::role_config::an_unreadable_config_file_is_an_error_not_an_empty_config <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-223">init::role_config::writing_a_role_keeps_the_others <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-225">init::role_config::writing_a_role_that_appeared_meanwhile_is_refused_and_leaves_it <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-226">init::role_config::writing_creates_the_directory_of_a_first_config <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-228">input::empty_or_blank_input_is_an_error <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-229">input::invalid_utf8_is_an_error <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-227">input::keeps_leading_indentation <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-230">input::read_failure_is_an_error <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-231">input::reads_everything_and_drops_trailing_whitespace <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-232">output::a_downgrade_is_visible_in_text_and_json <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-234">output::dry_run_json_carries_the_review_content <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-233">output::dry_run_text_shows_everything_that_would_be_posted <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-235">output::init_output_names_the_role_and_where_the_key_is_but_holds_no_key <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-236">output::json_carries_the_same_facts <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-237">output::locations_never_invent_a_line <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-238">output::no_threads_says_so <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-239">output::only_an_error_check_makes_the_report_fail <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-240">output::plain_text_has_one_labeled_line_per_fact <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-241">output::plain_text_marks_errors_and_skips <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-242">output::posted_review_json_carries_the_same_facts <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-243">output::posted_review_text_gives_the_url_and_the_counts <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-244">output::reply_output_names_thread_and_comment <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-245">output::threads_json_carries_the_same_facts <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-246">output::threads_left_to_the_maintainer_are_a_json_field <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-248">output::threads_left_to_the_maintainer_are_labeled_in_text <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-247">output::threads_text_has_labeled_blocks_starting_with_the_id <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-249">review::guard::approval_passes_when_own_threads_are_being_resolved_or_allowed <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-251">review::guard::composing_counts_inline_and_folded_comments <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-250">review::guard::head_matches_in_full_or_by_abbreviation <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-252">review::guard::inline_comments_or_folded_text_make_an_empty_body_acceptable <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-253">review::guard::logins_match_ignoring_case_and_the_bot_suffix <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-255">review::guard::moved_head_names_both_short_shas <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-254">review::guard::only_approval_may_be_empty <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-256">review::guard::only_current_unresolved_threads_can_be_resolved <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-257">review::guard::other_authors_pull_requests_keep_the_requested_event <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-258">review::guard::own_pull_requests_cannot_be_approved_or_blocked <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-259">review::guard::own_unresolved_threads_block_approval_and_are_listed <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-260">review::guard::threads_of_other_authors_never_block <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-262">review::guard::unusable_heads_are_errors <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-261">review::handover::the_note_lists_only_the_named_threads_in_the_given_order <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-263">review::input::body_alone_is_a_review <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-265">review::input::full_review_keeps_every_field <span class="time">8 ms</span></li>
+      
+        <li class="passed" id="test-266">review::input::invalid_input_names_the_field <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-264">review::submit::a_dry_run_reads_and_plans_but_writes_nothing <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-267">review::submit::a_dry_run_without_permission_plans_the_same_review <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-268">review::submit::a_failed_post_resolves_no_thread <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-269">review::submit::a_failed_resolution_reports_the_posted_review_and_still_tries_the_rest <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-270">review::submit::a_moved_head_fails_before_anything_else_is_read <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-271">review::submit::a_persons_login_never_gives_a_verdict <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-272">review::submit::a_review_is_posted_then_its_threads_are_resolved <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-273">review::submit::an_empty_approval_that_was_downgraded_says_why_it_cannot_be_posted <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-274">review::submit::an_unknown_post_outcome_says_the_review_may_exist_and_resolves_nothing <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-275">review::submit::an_unreadable_diff_is_an_error <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-276">review::submit::approval_is_refused_while_own_threads_stay_open <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-277">review::submit::approval_passes_when_the_review_resolves_the_threads_and_adds_new_comments <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-278">review::submit::comments_outside_the_diff_are_folded_into_the_body <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-279">review::submit::only_approval_is_guarded <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-280">review::submit::own_pull_requests_get_a_comment_review_with_their_inline_comments <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-281">review::submit::resolving_a_thread_that_is_not_open_is_an_error <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-282">review::submit::the_guardrail_judges_the_requested_event_before_any_downgrade <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-284">review::submit::the_note_follows_folded_comments_and_can_be_the_whole_body <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-283">review::submit::the_notice_says_why_a_persons_verdict_became_a_comment <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-285">review::submit::the_plan_attaches_the_review_to_the_full_head_sha <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-286">review::submit::without_permission_approval_is_guarded_as_before <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-289">review::submit::without_permission_the_threads_are_listed_in_the_review_and_left_open <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-288">review::submit::without_verified_threads_a_review_says_nothing_about_resolving <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-287">secrets::errors_carrying_secret_bytes_are_described_without_them <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-290">secrets::memory_store_keeps_one_key_per_role <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-291">secrets::memory_store_reports_whether_a_key_is_stored <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-292">secrets::missing_entry_error_names_service_and_account <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-294">secrets::other_keyring_errors_keep_their_cause <span class="time">9 ms</span></li>
+      
+        <li class="passed" id="test-293">secrets::secret_debug_is_redacted <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-295">secrets::unavailable_store_error_reports_why_it_failed_to_open <span class="time">7 ms</span></li>
+      
+        <li class="passed" id="test-296">status::forge_failure_is_an_error_not_a_fallback <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-297">status::installed_role_mints_and_uninstalled_role_falls_back <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-299">status::keyring_failure_is_an_error_and_skips_the_forge_steps <span class="time">6 ms</span></li>
+      
+        <li class="passed" id="test-298">status::missing_repository_still_checks_the_keyring <span class="time">5 ms</span></li>
+      
+        <li class="passed" id="test-300">status::no_roles_is_an_error <span class="time">6 ms</span></li>
+      
+    </ul>
+  </details>
+
+  </details>
+
+
+      </section>
+    
+
+  </div>
+</div>
+
+      </main>
+      <footer class="page-footer">
+        <p>
+<svg class="covane-logo covane-logo-tight" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="4" y="4" width="8" height="56" fill="#263A4B" />
+  <rect x="4" y="4" width="8" height="26" class="logo-accent" fill="#76B1E3" />
+  <rect x="4" y="50" width="8" height="10" class="logo-accent" fill="#76B1E3" />
+  <rect x="18" y="4" width="42" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="19.3" width="26" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="26" y="34.7" width="18" height="10" class="logo-bars" fill="#E5ECF3" />
+  <rect x="18" y="50" width="34" height="10" class="logo-bars" fill="#E5ECF3" />
+</svg><span>Generated by <a href="https://covane.edudar.dev">covane</a></span></p>
+      </footer>
+    </div>
+    
+    
+      <script>(() => {
+  const format = new Intl.DateTimeFormat(undefined, { dateStyle: "short", timeStyle: "short" });
+  for (const time of document.querySelectorAll("time[datetime]")) {
+    time.textContent = format.format(new Date(time.dateTime));
+  }
+})();</script>
+    
+    
+      <script>(() => {
+  const controls = document.querySelector('.test-filters');
+  if (!controls) return;
+  controls.hidden = false;
+  const noMatches = document.querySelector('#no-test-matches');
+  const search = document.querySelector('#test-search');
+  const failed = document.querySelector('#failed-only');
+  const buttons = [...controls.querySelectorAll('[data-group-filter]')];
+  const summaries = [...document.querySelectorAll('[data-summary-group]')];
+  let selected = 'all';
+  const showSummary = () => summaries.forEach(summary => {
+    summary.hidden = summary.dataset.summaryGroup !== selected;
+    const label = summary.querySelector('.summary-scope');
+    if (label) label.hidden = true;
+  });
+  showSummary();
+  const filterNode = (node, prefix, query, failuresOnly) => {
+    const label = node.querySelector(':scope > summary').textContent;
+    const nextPrefix = prefix ? `${prefix} ${label}` : label;
+    const directCases = [...node.querySelectorAll(':scope > ul > li')];
+    directCases.forEach(row => {
+      row.hidden = (failuresOnly && !row.classList.contains('failed')) ||
+        !`${nextPrefix} ${row.textContent}`.toLocaleLowerCase().includes(query);
+    });
+    const children = [...node.querySelectorAll(':scope > .package, :scope > .suite')];
+    const hasVisibleChild = children.map(child => filterNode(child, nextPrefix, query, failuresOnly)).some(Boolean);
+    node.hidden = directCases.every(row => row.hidden) && !hasVisibleChild;
+    if (query || failuresOnly) node.open = !node.hidden;
+    return !node.hidden;
+  };
+  const apply = () => {
+    const query = search.value.trim().toLocaleLowerCase();
+    const failuresOnly = failed.checked;
+    const sections = [...document.querySelectorAll('[data-test-group]')];
+    sections.forEach(section => {
+      const groupMatches = selected === 'all' || section.dataset.testGroup === selected;
+      if (section.classList.contains('test-group')) {
+        const entries = [...section.querySelectorAll(':scope > .package, :scope > .suite')];
+        const hasVisibleEntry = entries.map(entry => filterNode(entry, '', query, failuresOnly)).some(Boolean);
+        section.hidden = !groupMatches || !hasVisibleEntry;
+      } else {
+        section.hidden = !groupMatches || !section.textContent.toLocaleLowerCase().includes(query);
+      }
+    });
+    const failures = document.querySelector('.failures');
+    if (failures) failures.hidden = [...failures.querySelectorAll('[data-test-group]')].every(row => row.hidden);
+    noMatches.hidden = sections.some(section => !section.hidden);
+    const allPassed = summaries.some(summary => !summary.hidden && summary.querySelector('.all-passed'));
+    noMatches.textContent = failuresOnly && !query && allPassed
+      ? 'All tests passed.' : 'No tests match the filters.';
+  };
+  buttons.forEach(button => button.addEventListener('click', () => {
+    selected = button.dataset.groupFilter;
+    buttons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+    showSummary();
+    apply();
+  }));
+  failed.addEventListener('change', apply);
+  search.addEventListener('input', apply);
+})();</script>
+    
+      <script>(() => {
+  const rail = document.querySelector('.test-cards.rail');
+  // The list of slowest tests is as tall as its names are long, so only a measurement
+  // says whether the whole rail can stay in view.
+  if (!rail || !rail.querySelector('.slowest')) return;
+  const stickyTop = 24;
+  const fit = () => rail.classList.toggle('outgrows-window', rail.offsetHeight + stickyTop > innerHeight);
+  new ResizeObserver(fit).observe(rail);
+  addEventListener('resize', fit);
+})();</script>
+    
+      <script>// Takes a reader to the row the address names: opens the folders above it, which not
+// every browser does itself, and drops whatever hides it.
+(() => {
+  const reveal = () => {
+    const row = location.hash.startsWith('#test-') && document.getElementById(location.hash.slice(1));
+    if (!row) return;
+    if (row.closest('[hidden]')) {
+      const search = document.querySelector('#test-search');
+      search.value = '';
+      document.querySelector('#failed-only').checked = false;
+      search.dispatchEvent(new Event('input'));
+    }
+    // Back and Forward can name a row outside the selected group.
+    if (row.closest('[hidden]')) document.querySelector('[data-group-filter="all"]').click();
+    for (let folder = row.closest('details'); folder; folder = folder.parentElement.closest('details')) {
+      folder.open = true;
+    }
+    row.tabIndex = -1;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView();
+  };
+  // A second visit to the same row leaves the address unchanged, without a hashchange.
+  document.querySelectorAll('.slowest a').forEach(link => link.addEventListener('click', () => {
+    if (link.hash === location.hash) reveal();
+  }));
+  addEventListener('hashchange', reveal);
+  reveal();
+})();</script>
+    
+      <script>(() => {
+  const notice = document.querySelector(".not-latest-notice");
+  if (!notice) return;
+  const { latestUrl, historyUrl } = notice.dataset;
+  if (!latestUrl || typeof fetch !== "function") return;
+  const pathname = location.pathname;
+  const trimmed = pathname.endsWith("/")
+    ? pathname.slice(0, -1)
+    : pathname.slice(0, pathname.lastIndexOf("/"));
+  const rawFolder = trimmed.slice(trimmed.lastIndexOf("/") + 1);
+  if (!rawFolder) return;
+  let currentFolder;
+  try {
+    currentFolder = decodeURIComponent(rawFolder);
+  } catch {
+    return;
+  }
+  const basePath = historyUrl ? historyUrl.slice(0, historyUrl.lastIndexOf("/") + 1) : "../";
+  fetch(latestUrl, { cache: "no-cache" })
+    .then(response => (response.ok ? response.json() : null))
+    .then(latest => {
+      if (
+        !latest || typeof latest.folder !== "string" || !latest.folder ||
+        latest.folder.includes("/") || latest.folder === "." || latest.folder === ".." ||
+        latest.folder === currentFolder
+      ) {
+        return;
+      }
+      const strong = document.createElement("strong");
+      strong.textContent = "Not the latest commit.";
+      const detail = document.createElement("span");
+      const label = latest.commit || latest.folder;
+      detail.textContent = latest.unavailable
+        ? `Latest commit ${label} has no coverage data (${latest.unavailable}).`
+        : `Viewing an earlier commit; latest is ${label}.`;
+      const links = document.createElement("span");
+      links.className = "notice-links";
+      const latestLink = document.createElement("a");
+      latestLink.href = `${basePath}${encodeURIComponent(latest.folder)}/index.html`;
+      latestLink.textContent = "View latest commit";
+      links.append(latestLink);
+      if (historyUrl) {
+        const historyLink = document.createElement("a");
+        historyLink.href = historyUrl;
+        historyLink.textContent = "View history";
+        links.append(historyLink);
+      }
+      notice.replaceChildren(strong, detail, links);
+      notice.hidden = false;
+    })
+    .catch(() => {});
+})();</script>
+    
+  </body>
+</html>

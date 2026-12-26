@@ -1,4 +1,4 @@
-// v0.1 presets. Adding a role here updates the controls, badge, example and setup together.
+// Adding a role here updates the controls, badge, example and setup together.
 const PRESETS = [
   {
     bubbleMark: "M-5-15h2v2h2v-2h2v-2h2v-2h2v-2h3v4h-2v2h-2v2h-2v2H0v2h-2v-2h-2v-2h-1z",
@@ -7,7 +7,7 @@ const PRESETS = [
     summary: "Submits reviews, leaves inline comments and tracks verified threads.",
     writes: ["Pull requests"], reads: ["Contents", "Issues"],
     example: "Approve PR #14",
-    command: "submit-review 14 --head 4f2c9ab --event APPROVE &lt; review.json",
+    command: "submit-review 14 --head 4f2c9ab --event APPROVE --body-file review.json",
   },
   {
     bubbleMark: "M-3-21h4v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-4v-3h2v-2h2v-3h-2v-2h-2z",
@@ -27,8 +27,8 @@ export function roleGuide() {
     overview: `<section class="how" id="how">
 <h2>How it works</h2>
 <p>A coding agent runs <code>rolane as &lt;role&gt; &lt;command&gt;</code> without using your
-personal credentials. Each role has its own bot identity and permissions. In v0.1, each bot
-is a GitHub App you own.</p>
+personal credentials. Each role has its own bot identity and permissions. Each bot runs
+as a GitHub App owned by you or your organization.</p>
 <div class="flow">
 ${step(AGENT, "Agent", "Runs a command")}<i></i>
 ${step(KEY, "Role", "Limits access", "-5 -5 66 66")}<i></i>
@@ -38,7 +38,7 @@ ${PRESETS.map(example).join("\n")}
 </section>
 <section class="preset" id="presets">
 <h2>Role presets</h2>
-<div class="choices" role="group" aria-label="v0.1 role presets">
+<div class="choices" role="group" aria-label="Role presets">
 ${PRESETS.map(choice).join("\n")}
 </div>
 <div aria-live="polite">${PRESETS.map(permissions).join("\n")}</div>

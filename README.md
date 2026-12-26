@@ -7,9 +7,9 @@
 `rolane` is a small, forge-agnostic command-line tool that gives coding agents scoped
 SDLC role identities. Instead of every agent sharing your personal credentials, each
 role (for example `reviewer` or `implementer`) acts as its own bot account with only the
-permissions that role needs. In v0.1 a role is a GitHub App; other forges are planned.
+permissions that role needs. Each role is backed by a GitHub App.
 
-Status: early development, at version 0.1. Every command under [Commands](#commands) is
+Status: early development, at version 0.3. Every command under [Commands](#commands) is
 implemented.
 
 Website: <https://rolane.edudar.dev>
@@ -61,7 +61,7 @@ irm https://github.com/edudar-dev/rolane/releases/latest/download/install.ps1 | 
 The installers verify the archive against the release's `SHA256SUMS.txt`. `install.sh`
 installs to `~/.local/bin` and says so if that is not on your `PATH`; `install.ps1`
 installs to `%LOCALAPPDATA%\rolane\bin` and adds it to your user `PATH`. Set
-`ROLANE_INSTALL_DIR` to install elsewhere, or `ROLANE_VERSION` (for example `v0.1.0`) to
+`ROLANE_INSTALL_DIR` to install elsewhere, or `ROLANE_VERSION` (for example `v0.3.0`) to
 install a particular release.
 
 To install by hand, download the archive for your platform and `SHA256SUMS.txt` from the
@@ -107,7 +107,7 @@ bot_user_id = 234567890
 ```
 
 Private keys never live in the file. They are stored in the OS keyring under service
-`rolane` and account `<role>`. v0.1 ships presets for:
+`rolane` and account `<role>`. The presets are:
 
 - `reviewer`: submits native reviews with inline comments and reports the threads it has
   verified, resolving them if you allow it (see
@@ -123,7 +123,7 @@ human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
 ## Commands
 
 ```text
-rolane init <role>                       create and install the role's GitHub App
+rolane init <role> [--org LOGIN] [--name NAME]  create and install the role's GitHub App
 rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
 rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
         [--repo o/r] [--dry-run] [--allow-unresolved] [--json]
@@ -141,7 +141,7 @@ Optional symlinks map onto the same commands by `argv[0]`: `rolane-<role> <cmd>`
 ## Creating a role
 
 `rolane init <role>` creates the role's GitHub App and records the role. Only the
-`reviewer` and `implementer` presets exist in v0.1; any other name fails with a message
+`reviewer` and `implementer` presets exist; any other name fails with a message
 saying so. The app is private and belongs to your personal account by default.
 Use `--org <login>` to create it under a GitHub organization and `--name <name>` to
 choose its initial name. You can use either option independently.

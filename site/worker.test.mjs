@@ -9,7 +9,7 @@ import worker from "./worker.js";
 
 const SITE = "https://rolane.example";
 const RELEASES = "https://github.com/edudar-dev/rolane/releases";
-const PINNED_TAG = "v0.1.0";
+const PINNED_TAG = "v0.3.0";
 const NEWER_TAG = "v9.8.7";
 const CACHE_SECONDS = 300;
 
@@ -217,6 +217,8 @@ test("Quick start explains how to choose the app owner and name", async () => {
   assert.ok(setup.includes("your personal account"));
   assert.ok(setup.includes("rolane-&lt;role&gt;"));
   assert.ok(setup.includes("rolane init --help"));
+  assert.ok(setup.includes("v0.3.0"));
+  assert.ok(setup.includes('rolane init reviewer --org example-team --name "Example Team Reviewer"'));
 });
 
 test("the role model and versioned presets are reachable from the index", async () => {
@@ -226,12 +228,12 @@ test("the role model and versioned presets are reachable from the index", async 
     assert.ok(html.includes(`id="${id}"`), id);
   }
   assert.ok(html.includes("rolane as &lt;role&gt; &lt;command&gt;"));
-  assert.ok(html.includes('aria-label="v0.1 role presets"'));
+  assert.ok(html.includes('aria-label="Role presets"'));
   assert.ok(html.includes("push to <code>main</code> or merge pull requests"));
 });
 
 for (const [role, example, issues] of [
-  ["reviewer", "submit-review 14 --head 4f2c9ab --event APPROVE &lt; review.json", "Read"],
+  ["reviewer", "submit-review 14 --head 4f2c9ab --event APPROVE --body-file review.json", "Read"],
   ["implementer", "gh pr create --fill", "Read and write"],
 ]) {
   test(`the ${role} option connects its example, permissions, badge and setup`, async () => {

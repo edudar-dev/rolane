@@ -7,7 +7,7 @@ import { roleGuide } from "./roles.js";
 
 const RELEASES = "https://github.com/edudar-dev/rolane/releases";
 // Served when the latest release cannot be fetched, so it has to be a published one.
-const PINNED_TAG = "v0.1.0";
+const PINNED_TAG = "v0.3.0";
 const CACHE_SECONDS = 300;
 const RELEASE_LOOKUP_TIMEOUT_MS = 2000;
 const INSTALLER_PATHS = new Set(["/install.sh", "/install.ps1"]);
@@ -117,9 +117,15 @@ folder, run the check below there, unpack the archive and put <code>rolane</code
 private key goes into your OS keyring.</p>
 ${guide.setup}
 <p>By default, the private app belongs to your personal account and starts with the name
-<code>rolane-&lt;role&gt;</code>. Check <code>rolane init --help</code> for the options your
-version supports. Use <code>--org</code> with the organization login to create the app there
-and <code>--name</code> to choose the app name. These flags are unavailable in v0.2.0.</p>
+<code>rolane-&lt;role&gt;</code>. A private app can only be installed on its owner’s account.</p>
+<details>
+<summary>Organization ownership and custom names</summary>
+<p>Starting in v0.3.0, use <code>--org</code> with the organization login for organization
+repositories. Use <code>--name</code> to choose the initial app name. You can use either
+option independently. Run <code>rolane init --help</code> for details.</p>
+<pre><code>rolane init reviewer --org example-team --name "Example Team Reviewer"</code></pre>
+</details>
+<p>Confirm the app on GitHub, then choose the repositories where it can act.</p>
 <p>In a local clone of a repository where you installed the app, check that rolane can get
 a token.</p>
 <pre><code>rolane status</code></pre>

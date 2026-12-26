@@ -209,6 +209,16 @@ test("the introduction links directly to installation and setup", async () => {
   }
 });
 
+test("Quick start explains how to choose the app owner and name", async () => {
+  const html = await page();
+  const setup = html.split('id="quick-start"')[1].split("</section>")[0];
+  assert.match(setup, /<code>--org<\/code>[^.]*organization/);
+  assert.match(setup, /<code>--name<\/code>[^.]*app name/);
+  assert.ok(setup.includes("your personal account"));
+  assert.ok(setup.includes("rolane-&lt;role&gt;"));
+  assert.ok(setup.includes("rolane init --help"));
+});
+
 test("the role model and versioned presets are reachable from the index", async () => {
   const html = await page();
   for (const id of ["how", "presets", "platforms"]) {

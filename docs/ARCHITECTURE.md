@@ -31,6 +31,8 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `clones` | Which local folder is the clone of a repository |
 | `issue` | How an issue is named |
 | `plan` | The harness command that plans an issue |
+| `implement` | The harness command that implements an issue, and whether one already runs |
+| `session_log` | The log of a detached session, held while it runs |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |
 | `forge` | GitHub authentication, token minting, HTTPS, reviews and threads |
@@ -228,19 +230,32 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 
 ## Harness sessions (D18)
 
-`rolane plan <issue> --with claude|codex` finds the clone and starts the harness there with a
-one-line request that names the issue. It does not read the issue, follow the session or
-handle its result; the harness does that with its own tools, skills and permissions.
+`rolane plan <issue> --with claude|codex` and `rolane implement` (or `fix`) find the clone and
+start the harness there with a short request that names the issue. They do not read the issue,
+follow the session or handle its result; the harness does that with its own tools, skills
+and permissions.
 
 - A number means the clone or worktree of the current directory. A URL means the clone in
   `code_roots` whose `origin` is that repository; only folders directly inside a root are
   looked at. None or several is an error.
-- Claude Code runs as a background session (`claude --bg`) in plan mode, so it asks before
-  it edits.
-- Codex runs in the foreground (`codex exec`) with a permission profile that extends
+- To plan, Claude Code runs as a background session (`claude --bg`) in plan mode, so it asks
+  before it edits.
+- To plan, Codex runs in the foreground (`codex exec`) with a permission profile that extends
   `:read-only` with network access, which it needs to read the issue. The approval policy
   is `never`, so that no command is approved to run outside the sandbox. The profile exists
   only for that run, so resuming the session needs an explicit `--sandbox`.
+- To implement, the harness works in a worktree it creates itself, so the clone's own files
+  stay as they are. Claude Code runs as a background session in `auto` permission mode. Codex
+  runs in its workspace sandbox (`codex exec --approve-for-me`), where its automatic reviewer
+  decides on each command that needs more, such as a commit, the network or the keyring. Modes
+  that skip approvals or the sandbox are never used. Only the request, not rolane, tells the
+  agent not to merge.
+- An implementing Codex session is detached from the terminal and writes to
+  `~/.local/state/rolane/implement/<owner>/<name>/<number>.log`, to which later sessions for the
+  issue append. A failure after the start shows only there.
+- One implementing session per issue: a second is refused while a Codex session holds that log,
+  or while `claude agents --json` lists the issue's background session as anything but
+  `done`. A session renamed by hand is no longer recognised.
 - These are the only limits rolane sets: the person's own harness settings and MCP servers
   apply.
 - No role token is minted or passed on. Harnesses are a fixed list; there is no setting for

@@ -8,6 +8,7 @@ mod forge;
 mod gh;
 mod init;
 mod input;
+mod issue;
 mod output;
 mod review;
 mod secrets;

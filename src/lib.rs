@@ -8,6 +8,7 @@ pub mod forge;
 pub mod gh;
 pub mod init;
 pub mod input;
+pub mod issue;
 pub mod output;
 pub mod review;
 pub mod secrets;

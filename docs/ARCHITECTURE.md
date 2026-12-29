@@ -29,6 +29,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `cli`, `input`, `output` | Argument shapes and `argv[0]` shim, body sources, text and JSON |
 | `config` | Role configuration, `code_roots` and repository detection |
 | `clones` | Which local folder is the clone of a repository |
+| `issue` | How an issue is named, and its text and comments |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |
 | `forge` | GitHub authentication, token minting, HTTPS, reviews and threads |

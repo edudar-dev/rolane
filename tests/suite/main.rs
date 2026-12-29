@@ -1,6 +1,7 @@
 mod support;
 
 mod cli;
+mod clones;
 mod config;
 mod diff;
 mod forge;

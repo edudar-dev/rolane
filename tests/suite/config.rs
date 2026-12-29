@@ -1,7 +1,7 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use rolane::config::{Config, DetectedRepo, Provider, Repo, Role, origin};
+use rolane::config::{Config, DetectedRepo, Provider, Repo, Role, clone_git, origin, origin_of};
 
 fn from_origin(url: &str) -> Result<DetectedRepo, String> {
     origin::resolve_repo(None, || Ok(url.to_owned()))
@@ -246,4 +246,42 @@ fn co_author_trailer_is_exact() {
         "Co-authored-by: myname-implementer[bot] \
          <234567890+myname-implementer[bot]@users.noreply.github.com>"
     );
+}
+
+#[test]
+fn code_roots_may_start_at_the_home_folder_and_must_not_be_relative() {
+    let home = std::env::temp_dir();
+    let roots = |text: &str| {
+        let config: Config = toml::from_str(text).expect("valid config");
+        config.code_roots(&home)
+    };
+    assert_eq!(roots(""), Ok(vec![]));
+    assert_eq!(
+        roots("code_roots = [\"~/code\", \"~\"]"),
+        Ok(vec![home.join("code"), home.clone()])
+    );
+    let error = roots("code_roots = [\"code\"]").unwrap_err();
+    assert!(error.contains("`code`"), "{error}");
+}
+
+#[test]
+fn a_clone_is_read_by_folder_whatever_repository_git_was_pointed_at() {
+    let git = clone_git(Path::new("widget-clone"));
+    assert_eq!(git.get_current_dir(), Some(Path::new("widget-clone")));
+    let removed = git
+        .get_envs()
+        .filter(|(_, value)| value.is_none())
+        .map(|(name, _)| name.to_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(removed, ["GIT_COMMON_DIR", "GIT_DIR", "GIT_WORK_TREE"]);
+}
+
+#[test]
+fn reads_the_origin_of_a_real_clone() {
+    let clone = TempDir::new();
+    let url = "https://github.com/my-org/widget.rs";
+    for args in [&["init", "--quiet"][..], &["remote", "add", "origin", url]] {
+        assert!(clone_git(&clone.0).args(args).status().unwrap().success());
+    }
+    assert_eq!(origin_of(&clone.0).unwrap().for_github(), Ok(widget()));
 }

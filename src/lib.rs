@@ -216,6 +216,7 @@ fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
     };
     let mut command = match args.with {
         Harness::Claude => plan::claude_command(&repo, number, &folder),
+        Harness::Codex => plan::codex_command(&repo, number, &folder),
     };
     let status = command.status().map_err(|error| {
         let program = command.get_program().display();

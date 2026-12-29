@@ -124,7 +124,7 @@ human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
 
 ```text
 rolane init <role> [--org LOGIN] [--name NAME]  create and install the role's GitHub App
-rolane plan <issue> --with claude        start a session that plans an issue
+rolane plan <issue> --with claude|codex  start a session that plans an issue
 rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
 rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
         [--repo o/r] [--dry-run] [--allow-unresolved] [--json]
@@ -219,14 +219,18 @@ run it once after a local rebuild to approve the new binary's Keychain access (D
 
 ## Planning an issue
 
-`rolane plan <issue> --with claude` starts a Claude Code background session in your clone
-of the issue's repository and asks it to plan the work. It returns at once. Claude reads
-the issue itself and runs in plan mode, so it stops for your approval before it edits.
-`claude agents` lists the session, named like `widget#7`.
+`rolane plan <issue> --with claude|codex` starts an agent session in your clone of the
+issue's repository and asks it to plan the work. The agent reads the issue itself.
+
+- **Claude Code** runs in the background, and the command returns at once. It is in plan
+  mode, so it stops for your approval before it edits. `claude agents` lists the session,
+  named like `widget#7`.
+- **Codex** runs in the terminal until it prints the plan, in a read-only sandbox. It prints
+  a session id; `codex resume <id>` continues from there.
 
 ```sh
 rolane plan https://github.com/my-org/widget/issues/7 --with claude   # from anywhere
-rolane plan 7 --with claude                                # from a clone of the repository
+rolane plan 7 --with codex                                 # from a clone of the repository
 ```
 
 For an issue URL, rolane finds your clone by its `origin`, whatever the folder is called.

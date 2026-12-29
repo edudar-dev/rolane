@@ -101,5 +101,5 @@ fn plan_says_when_git_cannot_run() {
 fn plan_runs_only_known_harnesses() {
     let output = run(&["plan", "7", "--with", "sh"]);
     assert_that!(output.status.success()).is_false();
-    assert_that!(stderr(&output)).contains("possible values: claude");
+    assert_that!(stderr(&output)).contains("possible values: claude, codex");
 }

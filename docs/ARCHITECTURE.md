@@ -228,7 +228,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 
 ## Harness sessions (D18)
 
-`rolane plan <issue> --with claude` finds the clone and starts the harness there with a
+`rolane plan <issue> --with claude|codex` finds the clone and starts the harness there with a
 one-line request that names the issue. It does not read the issue, follow the session or
 handle its result; the harness does that with its own tools, skills and permissions.
 
@@ -236,8 +236,11 @@ handle its result; the harness does that with its own tools, skills and permissi
   `code_roots` whose `origin` is that repository; only folders directly inside a root are
   looked at. None or several is an error.
 - Claude Code runs as a background session (`claude --bg`) in plan mode, so it asks before
-  it edits. Plan mode is the only limit rolane sets: the person's own Claude settings and
-  MCP servers apply.
+  it edits.
+- Codex runs in the foreground (`codex exec`) with a permission profile that extends
+  `:read-only` with network access, which it needs to read the issue.
+- These are the only limits rolane sets: the person's own harness settings and MCP servers
+  apply.
 - No role token is minted or passed on. Harnesses are a fixed list; there is no setting for
   another command (D7).
 

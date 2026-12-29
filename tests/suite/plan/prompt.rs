@@ -70,3 +70,12 @@ fn control_characters_do_not_reach_the_name_or_the_prompt() {
     assert!(session.prompt.contains("| a\tb\n"));
     assert!(!session.prompt.contains(['\u{1b}', '\u{7}']));
 }
+
+#[test]
+fn no_at_sign_from_github_reaches_the_prompt() {
+    let text = "see @~/.ssh/config and\t@src/lib.rs";
+    let prompt = session(text, text, vec![post(Some("mallory"), text)]).prompt;
+    assert!(!prompt.contains('@'), "{prompt}");
+    let shown = "| see \u{ff20}~/.ssh/config and\t\u{ff20}src/lib.rs\n";
+    assert_eq!(prompt.matches(shown).count(), 3, "{prompt}");
+}

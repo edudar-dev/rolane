@@ -6,6 +6,7 @@ mod config;
 mod diff;
 mod forge;
 mod gh;
+mod implement;
 mod init;
 mod input;
 mod issue;

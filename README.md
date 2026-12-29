@@ -125,6 +125,8 @@ human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
 ```text
 rolane init <role> [--org LOGIN] [--name NAME]  create and install the role's GitHub App
 rolane plan <issue> --with claude|codex  start a session that plans an issue
+rolane implement <issue> --with claude|codex
+                                         start a session that implements an issue (or: fix)
 rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
 rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
         [--repo o/r] [--dry-run] [--allow-unresolved] [--json]
@@ -241,6 +243,21 @@ the roles:
 ```toml
 code_roots = ["~/code"]
 ```
+
+## Implementing an issue
+
+`rolane implement <issue> --with claude|codex`, or `rolane fix`, takes the same issue numbers
+and URLs. The agent works in a new worktree, so your clone's files stay as they are, and
+finishes with a pull request for you to merge. If something blocks it, it stops and says so.
+The command returns at once and the session goes on without the terminal. A second one for
+the same issue is refused while the first still works.
+
+- **Claude Code** runs in `auto` permission mode. `claude agents` lists the session, and
+  `claude attach <id>` opens it, also while it works. Run `claude` once in a new clone first
+  to accept its trust question.
+- **Codex** runs in its workspace sandbox with automatic approval review. rolane prints where
+  its output goes; the session id is at the top. Once it has finished, open the session in the
+  Codex app or with `codex resume <id>`.
 
 ## Threads and replies
 

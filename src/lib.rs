@@ -6,6 +6,7 @@ pub mod config;
 pub mod diff;
 pub mod forge;
 pub mod gh;
+pub mod implement;
 pub mod init;
 pub mod input;
 pub mod issue;
@@ -17,11 +18,12 @@ pub mod session_log;
 pub mod status;
 
 use std::ffi::OsString;
+use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use cli::{
-    Command, Harness, InitArgs, PlanArgs, ReplyArgs, RoleCommand, StatusArgs, SubmitReviewArgs,
+    Command, Harness, InitArgs, ReplyArgs, RoleCommand, SessionArgs, StatusArgs, SubmitReviewArgs,
     ThreadsArgs,
 };
 use config::{Config, DetectedRepo, Repo, detect_repo};
@@ -33,6 +35,7 @@ pub fn run(command: &Command) -> Result<ExitCode, String> {
         Command::Init(args) => init(args),
         Command::Status(args) => status(args),
         Command::Plan(args) => plan(args),
+        Command::Implement(args) => implement(args),
         Command::As(args) => match &args.command {
             RoleCommand::SubmitReview(submit_args) => submit_review(&args.role, submit_args),
             RoleCommand::Threads(threads_args) => threads(&args.role, threads_args),
@@ -198,13 +201,13 @@ fn current_repo() -> Result<(Repo, PathBuf), String> {
     Ok((repo, folder))
 }
 
-/// Hands an issue to a harness, in the clone of its repository (D18).
-fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
-    let (repo, number, folder) = match IssueReference::parse(&args.issue)? {
+/// The issue's repository, its number and the clone to work from.
+fn locate_issue(issue: &str) -> Result<(Repo, u64, PathBuf), String> {
+    match IssueReference::parse(issue)? {
         IssueReference::Url(repo, number) => {
             let roots = Config::load(&config::default_path()?)?.code_roots(&config::home()?)?;
             let folder = clones::find_clone(&repo, &roots, config::origin_of)?;
-            (repo, number, folder)
+            Ok((repo, number, folder))
         }
         IssueReference::Number(number) => {
             let (repo, folder) = current_repo().map_err(|error| {
@@ -212,22 +215,86 @@ fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
                     "{error}; run this in a clone of the issue's repository or pass the issue URL"
                 )
             })?;
-            (repo, number, folder)
+            Ok((repo, number, folder))
         }
-    };
-    let mut command = match args.with {
+    }
+}
+
+/// Hands an issue to a harness to plan, in the clone of its repository (D18).
+fn plan(args: &SessionArgs) -> Result<ExitCode, String> {
+    let (repo, number, folder) = locate_issue(&args.issue)?;
+    run_harness(match args.with {
         Harness::Claude => plan::claude_command(&repo, number, &folder),
         Harness::Codex => plan::codex_command(&repo, number, &folder),
-    };
-    let status = command.status().map_err(|error| {
-        let program = command.get_program().display();
-        format!("cannot start `{program}` in {}: {error}", folder.display())
+    })
+}
+
+/// Hands an issue to a harness to implement, unless a session already does (D18).
+fn implement(args: &SessionArgs) -> Result<ExitCode, String> {
+    let (repo, number, folder) = locate_issue(&args.issue)?;
+    let issue = format!("{}/{}#{number}", repo.owner, repo.name);
+    let path = session_log::log_path(&config::home()?, &repo, number);
+    // Held until the session is started, so two commands at once cannot both pass.
+    let log = session_log::claim(&path)?.ok_or_else(|| {
+        format!(
+            "a session already works on {issue}; its output is in {}",
+            path.display()
+        )
     })?;
+    if let Some(id) = unfinished_claude_session(&repo, number)? {
+        return Err(format!(
+            "a Claude Code session already works on {issue} or waits for you; open it with \
+             `claude attach {id}`"
+        ));
+    }
+    match args.with {
+        Harness::Claude => run_harness(implement::claude_command(&repo, number, &folder)),
+        Harness::Codex => {
+            let mut command = implement::codex_command(&repo, number, &folder, log)?;
+            command
+                .spawn()
+                .map_err(|error| start_error(&command, &error))?;
+            println!(
+                "Codex works on {issue}. Its output, with the session id at the top, goes to\n{}\n\
+                 When it has finished, continue in the Codex app or with `codex resume <id>`.",
+                path.display()
+            );
+            Ok(ExitCode::SUCCESS)
+        }
+    }
+}
+
+/// Asks Claude Code, if it is installed.
+fn unfinished_claude_session(repo: &Repo, number: u64) -> Result<Option<String>, String> {
+    let mut command = std::process::Command::new("claude");
+    let output = match command.args(["agents", "--json"]).output() {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        output => output.map_err(|error| start_error(&command, &error))?,
+    };
+    if !output.status.success() {
+        let reason = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("`claude agents --json` failed: {}", reason.trim()));
+    }
+    let agents = String::from_utf8_lossy(&output.stdout);
+    implement::unfinished_claude_session(&agents, repo, number)
+}
+
+fn run_harness(mut command: std::process::Command) -> Result<ExitCode, String> {
+    let status = command
+        .status()
+        .map_err(|error| start_error(&command, &error))?;
     Ok(if status.success() {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
     })
+}
+
+fn start_error(command: &std::process::Command, error: &std::io::Error) -> String {
+    let program = command.get_program().display();
+    let folder = command.get_current_dir();
+    let place = folder.map_or(String::new(), |folder| format!(" in {}", folder.display()));
+    format!("cannot start `{program}`{place}: {error}")
 }
 
 /// Prints the report, and fails when any role has an error (D11).

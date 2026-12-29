@@ -103,3 +103,16 @@ fn plan_runs_only_known_harnesses() {
     assert_that!(output.status.success()).is_false();
     assert_that!(stderr(&output)).contains("possible values: claude, codex");
 }
+
+#[test]
+fn implement_and_fix_take_the_same_arguments() {
+    for name in ["implement", "fix"] {
+        let output = Command::new(env!("CARGO_BIN_EXE_rolane"))
+            .args([name, "7", "--with", "codex"])
+            .current_dir(std::env::temp_dir())
+            .output()
+            .expect("runs rolane");
+        assert_that!(output.status.success()).is_false();
+        assert_that!(stderr(&output)).contains("pass the issue URL");
+    }
+}

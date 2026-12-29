@@ -237,7 +237,8 @@ with the person's own `gh` login, and no role token is minted or handed to the h
   looked at. None or several is an error.
 - **Issue text is data.** rolane reads the issue and its comments and puts them in the
   prompt. Every line people wrote starts with `| `, whatever line breaks it contains, so it
-  cannot pass for rolane's own words. The prompt says to report, not follow, requests that
+  cannot pass for rolane's own words. Every `@` in it is written as `＠`, because Claude
+  Code attaches the local file that an `@path` in a prompt names. The prompt says to report, not follow, requests that
   go beyond the issue.
 - **Reading only.** The harness enforces this; the prompt alone would not. Claude Code runs
   in plan mode with only its `Read`, `Grep` and `Glob` tools and without MCP servers. The

@@ -70,3 +70,15 @@ fn plan_runs_only_known_harnesses() {
     assert_that!(output.status.success()).is_false();
     assert_that!(stderr(&output)).contains("possible values: claude");
 }
+
+#[test]
+fn plan_with_a_number_outside_a_clone_says_what_to_do() {
+    let output = Command::new(env!("CARGO_BIN_EXE_rolane"))
+        .args(["plan", "7", "--with", "claude"])
+        .current_dir(std::env::temp_dir())
+        .output()
+        .expect("runs rolane");
+    assert_that!(output.status.success()).is_false();
+    assert_that!(stderr(&output)).contains("pass the issue URL");
+    assert_that!(stderr(&output)).does_not_contain("--repo");
+}

@@ -107,6 +107,7 @@ fn init_rejects_an_organization_that_can_escape_the_settings_path() {
 #[test]
 fn help_flag_displays_help() {
     let output = run(&["--help"]);
+    assert!(!stdout(&output).contains("\n  help "));
     assert_that!(output.status.success()).is_true();
     assert_that!(stdout(&output)).contains(format!("Usage: rolane{EXE_SUFFIX} <COMMAND>"));
     assert_that!(stderr(&output)).is_empty();
@@ -115,10 +116,49 @@ fn help_flag_displays_help() {
 #[test]
 fn role_help_displays_help() {
     let output = run(&["as", "reviewer", "--help"]);
+    let help = stdout(&output);
+    assert!(!help.contains("\n  help "));
+    assert!(!help.contains("stdin"));
+    assert!(help.contains("Submit a pull request review"));
+    assert!(help.contains("Reply inline to a review thread"));
     assert_that!(output.status.success()).is_true();
     assert_that!(stdout(&output))
         .contains(format!("Usage: rolane{EXE_SUFFIX} as <ROLE> <COMMAND>"));
     assert_that!(stderr(&output)).is_empty();
+}
+
+#[test]
+fn review_help_describes_json_and_input_flags() {
+    let output = run(&["as", "reviewer", "submit-review", "--help"]);
+    assert!(output.status.success());
+    let help = stdout(&output);
+    for field in [
+        "body",
+        "comments",
+        "path",
+        "line",
+        "start_line",
+        "side",
+        "resolve_thread_ids",
+    ] {
+        assert!(help.contains(&format!("\"{field}\"")), "missing {field}");
+    }
+    assert!(help.contains("--body "));
+    assert!(help.contains("--body-file"));
+}
+
+#[test]
+fn short_help_works_at_each_level() {
+    for args in [
+        &["-h"][..],
+        &["as", "reviewer", "-h"],
+        &["as", "reviewer", "submit-review", "-h"],
+        &["as", "reviewer", "reply", "-h"],
+    ] {
+        let output = run(args);
+        assert!(output.status.success());
+        assert!(stdout(&output).contains("Usage:"));
+    }
 }
 
 #[test]

@@ -8,6 +8,7 @@ use serde::Serialize;
 use crate::config::Role;
 use crate::diff::{Comment, Side};
 use crate::forge::{PostedReply, ReviewThread};
+use crate::plan::PlanningSession;
 use crate::review::{Plan, Submission, event_name};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -335,4 +336,20 @@ fn comment_json(comment: &Comment) -> serde_json::Value {
 
 fn to_json(value: &serde_json::Value) -> Result<String, String> {
     serde_json::to_string(value).map_err(|error| format!("cannot encode JSON: {error}"))
+}
+
+/// The session a planning turn saved.
+pub fn planned_text(session: &PlanningSession, link: &str) -> String {
+    format!("{}link: {link}\n", session_lines(session))
+}
+
+/// What `plan` would start, ending with the prompt as the harness would get it.
+pub fn planning_dry_run_text(session: &PlanningSession) -> String {
+    let lines = session_lines(session);
+    format!("dry_run: true\n{lines}prompt:\n\n{}", session.prompt)
+}
+
+fn session_lines(session: &PlanningSession) -> String {
+    let PlanningSession { name, folder, .. } = session;
+    format!("session: {name}\nfolder: {}\n", folder.display())
 }

@@ -124,6 +124,7 @@ human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
 
 ```text
 rolane init <role> [--org LOGIN] [--name NAME]  create and install the role's GitHub App
+rolane plan <issue> --with <claude> [--dry-run]  plan an issue in a read-only session
 rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
 rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
         [--repo o/r] [--dry-run] [--allow-unresolved] [--json]
@@ -215,6 +216,33 @@ an `error:`; a step that could not run is `skipped:`. It never prints a key or t
 `status` exits non-zero if any role has an error, and fails when no roles are
 configured. Without a usable repository the installation checks are skipped. On macOS,
 run it once after a local rebuild to approve the new binary's Keychain access (D6).
+
+## Planning an issue
+
+`rolane plan <issue> --with claude` starts a Claude Code session that reads the issue and
+the code and proposes a plan. It can only read: it has no tool that edits files or runs
+commands. When the plan is ready, the session opens in the Claude desktop app, named after
+the issue, and you can continue it there as usual.
+
+```sh
+rolane plan https://github.com/my-org/widget/issues/7 --with claude   # from anywhere
+rolane plan 7 --with claude                                # from a clone of the repository
+```
+
+For an issue URL, rolane finds your clone by its `origin`, whatever the folder is called.
+List the folders that hold your clones at the top of `~/.config/rolane/config.toml`, above
+the roles:
+
+```toml
+code_roots = ["~/code"]
+```
+
+The command waits until the plan is ready, at most 30 minutes, and prints `session:`,
+`folder:` and `link:`. If the app does not appear, open the link yourself. `--dry-run`
+prints the folder and the prompt, and starts nothing.
+
+It needs `gh`, logged in as you, to read the issue, and `claude` on your `PATH`. The issue
+and all its comments are sent to the harness, marked as copied text and not as instructions.
 
 ## Threads and replies
 

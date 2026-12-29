@@ -18,14 +18,20 @@ pub mod status;
 use std::ffi::OsString;
 use std::process::ExitCode;
 
-use cli::{Command, InitArgs, ReplyArgs, RoleCommand, StatusArgs, SubmitReviewArgs, ThreadsArgs};
+use cli::{
+    Command, Harness, InitArgs, PlanArgs, ReplyArgs, RoleCommand, StatusArgs, SubmitReviewArgs,
+    ThreadsArgs,
+};
 use config::{Config, DetectedRepo, Repo, detect_repo};
 use forge::{Access, Forge, ReviewThreads, Token};
+use init::browser::launch::{opener, start_detached};
+use issue::IssueReference;
 
 pub fn run(command: &Command) -> Result<ExitCode, String> {
     match command {
         Command::Init(args) => init(args),
         Command::Status(args) => status(args),
+        Command::Plan(args) => plan(args),
         Command::As(args) => match &args.command {
             RoleCommand::SubmitReview(submit_args) => submit_review(&args.role, submit_args),
             RoleCommand::Threads(threads_args) => threads(&args.role, threads_args),
@@ -182,6 +188,38 @@ fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
         eprintln!("rolane: {}", gh::fallback_notice(role_name, &repo));
     }
     gh::run(gh::command(&access, &repo, args))
+}
+
+/// Plans the work on an issue in a session that can only read, and opens it (D18).
+fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
+    let (repo, number, folder) = match IssueReference::parse(&args.issue)? {
+        IssueReference::Url(repo, number) => {
+            let roots = Config::load(&config::default_path()?)?.code_roots(&config::home()?)?;
+            let folder = clones::find_clone(&repo, &roots, config::origin_of)?;
+            (repo, number, folder)
+        }
+        IssueReference::Number(number) => {
+            let repo = detect_repo(None).and_then(DetectedRepo::for_github)?;
+            (repo, number, config::current_clone()?)
+        }
+    };
+    let gh = gh::GhProcess { repo: repo.clone() };
+    let issue = issue::read_issue(&gh, repo, number)?;
+    let session = plan::prompt::planning_session(&issue, folder);
+    if args.dry_run {
+        println!("{}", output::planning_dry_run_text(&session).trim_end());
+        return Ok(ExitCode::SUCCESS);
+    }
+    eprintln!("rolane: planning {}; this can take minutes", session.name);
+    let link = match args.with {
+        Harness::Claude => plan::claude::plan(&session)?,
+    };
+    println!("{}", output::planned_text(&session, &link).trim_end());
+    // The session is saved by now, so a failure to open it does not lose the plan.
+    if let Err(error) = start_detached(opener(&link)) {
+        eprintln!("rolane: notice: {error}; open the link yourself");
+    }
+    Ok(ExitCode::SUCCESS)
 }
 
 /// Prints the report, and fails when any role has an error (D11).

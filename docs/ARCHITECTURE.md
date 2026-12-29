@@ -36,13 +36,14 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `review` | Review input, guardrails, submission and thread handover |
 | `gh` | The pinned `gh` pass-through |
 | `status` | What each role can do on a repository |
+| `plan` | Planning sessions: the prompt, and one module per harness |
 | `diff` | Which diff lines accept inline comments |
 
 ## Command line (D1)
 
 - The tool is `rolane`, a standalone Rust binary installed as `rolane` on `PATH`.
 - One binary with role-scoped subcommands: `rolane as <role> <cmd>` and
-  `rolane init <role>`, plus `rolane status`.
+  `rolane init <role>`, plus `rolane status` and `rolane plan <issue>`.
 - Optional `argv[0]` symlinks: `rolane-<role> <cmd>` is `rolane as <role> <cmd>`, and
   `gh-<role> <args...>` is `rolane as <role> gh <args...>`. Directories and a Windows
   `.exe` suffix are ignored; plain `rolane` has no role.
@@ -224,6 +225,30 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
   `gh api` with endpoints rolane builds, `GH_HOST` pinned, no role token), as that
   login. It uses the same checks as the installed path. The acting identity is
   `<slug>[bot]` there and `gh api user` here.
+
+## Planning sessions (D18)
+
+`rolane plan <issue> --with <harness>` runs one turn of a harness on an issue and opens the
+saved session in the harness's desktop app. It is not a role command: it reads the issue
+with the person's own `gh` login, and no role token is minted or handed to the harness.
+
+- **Folder.** A number means the clone of the current directory. A URL means the clone in
+  `code_roots` whose `origin` is that repository; only folders directly inside a root are
+  looked at. None or several is an error.
+- **Issue text is data.** rolane reads the issue and its comments and puts them in the
+  prompt. Every line people wrote starts with `| `, whatever line breaks it contains, so it
+  cannot pass for rolane's own words. The prompt says to report, not follow, requests that
+  go beyond the issue.
+- **Reading only.** The harness enforces this; the prompt alone would not. Claude Code runs
+  in plan mode with only its `Read`, `Grep` and `Glob` tools and without MCP servers. The
+  limits belong to this turn, so the person can continue the session normally in the app.
+- **One turn.** rolane waits for the turn to end, because the app cannot open a session that
+  another process is running. A turn over 30 minutes is stopped. A turn that fails is an
+  error with the harness's reason.
+- **Opening.** The app opens through a link with the session's ID. The link is also printed,
+  because rolane cannot tell whether the app opened it.
+- **Known programs only.** Harnesses are a fixed list; there is no setting for another
+  command (D7).
 
 ## Code scanning (D16)
 

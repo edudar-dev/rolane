@@ -5,6 +5,7 @@ use rolane::config::Role;
 use rolane::diff::{Comment, Side};
 use rolane::forge::{PostedReply, ReviewThread};
 use rolane::output::*;
+use rolane::plan::PlanningSession;
 use rolane::review::{Plan, Submission};
 
 fn healthy() -> RoleStatus {
@@ -382,4 +383,28 @@ fn dry_run_json_carries_the_review_content() {
     );
     assert_eq!(value["comments"][0]["start_line"], serde_json::Value::Null);
     assert!(value.get("review_url").is_none());
+}
+
+fn planning_session() -> PlanningSession {
+    PlanningSession {
+        name: "widget#7 Fix it".into(),
+        folder: "widget-clone".into(),
+        prompt: "Plan it.\n".into(),
+    }
+}
+
+#[test]
+fn a_planned_session_is_printed_with_its_link() {
+    assert_eq!(
+        planned_text(&planning_session(), "app://threads/1"),
+        "session: widget#7 Fix it\nfolder: widget-clone\nlink: app://threads/1\n"
+    );
+}
+
+#[test]
+fn a_planning_dry_run_ends_with_the_prompt() {
+    assert_eq!(
+        planning_dry_run_text(&planning_session()),
+        "dry_run: true\nsession: widget#7 Fix it\nfolder: widget-clone\nprompt:\n\nPlan it.\n"
+    );
 }

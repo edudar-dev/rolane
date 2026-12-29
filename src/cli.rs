@@ -34,6 +34,26 @@ pub enum Command {
     Status(StatusArgs),
     /// Run a command as a role identity.
     As(AsArgs),
+    /// Start a read-only session that plans the work on an issue, saved in the harness's app.
+    Plan(PlanArgs),
+}
+
+/// The agent program that runs a session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum Harness {
+    Claude,
+}
+
+#[derive(Debug, Args)]
+pub struct PlanArgs {
+    /// Issue URL, or its number in the repository of the current directory.
+    pub issue: String,
+    /// Harness to plan with.
+    #[arg(long, value_enum)]
+    pub with: Harness,
+    /// Print the folder and the prompt without starting a session.
+    #[arg(long)]
+    pub dry_run: bool,
 }
 
 #[derive(Debug, Args)]

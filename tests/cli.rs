@@ -56,3 +56,17 @@ fn no_arguments_shows_help_instead_of_running() {
     assert_that!(stdout(&output)).is_empty();
     assert_that!(stderr(&output)).contains(format!("Usage: rolane{EXE_SUFFIX} <COMMAND>"));
 }
+
+#[test]
+fn plan_refuses_what_is_not_an_issue() {
+    let output = run(&["plan", "seven", "--with", "claude"]);
+    assert_that!(output.status.success()).is_false();
+    assert_that!(stderr(&output)).contains("issue URL");
+}
+
+#[test]
+fn plan_runs_only_known_harnesses() {
+    let output = run(&["plan", "7", "--with", "sh"]);
+    assert_that!(output.status.success()).is_false();
+    assert_that!(stderr(&output)).contains("possible values: claude");
+}

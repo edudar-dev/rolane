@@ -207,18 +207,27 @@ pub fn origin_of(folder: &Path) -> Result<DetectedRepo, String> {
     resolve_repo(None, || git_origin_url(folder))
 }
 
+/// The top folder of the clone or worktree the current directory is in.
+pub fn current_clone() -> Result<PathBuf, String> {
+    git_output(Path::new("."), &["rev-parse", "--show-toplevel"])
+        .map(|folder| PathBuf::from(folder.trim_end_matches(['\r', '\n'])))
+        .map_err(|error| format!("cannot find the clone of the current directory: {error}"))
+}
+
 fn git_origin_url(folder: &Path) -> Result<String, String> {
+    git_output(folder, &["remote", "get-url", "origin"])
+        .map_err(|error| format!("cannot read the origin remote ({error}); pass --repo owner/repo"))
+}
+
+fn git_output(folder: &Path, args: &[&str]) -> Result<String, String> {
     let output = Command::new("git")
-        .args(["remote", "get-url", "origin"])
+        .args(args)
         .current_dir(folder)
         .output()
         .map_err(|error| format!("cannot run git: {error}"))?;
     if !output.status.success() {
         let reason = String::from_utf8_lossy(&output.stderr);
-        return Err(format!(
-            "cannot read the origin remote ({}); pass --repo owner/repo",
-            reason.trim()
-        ));
+        return Err(reason.trim().to_owned());
     }
-    String::from_utf8(output.stdout).map_err(|_| "the origin URL is not UTF-8".to_owned())
+    String::from_utf8(output.stdout).map_err(|_| "git did not answer with UTF-8".to_owned())
 }

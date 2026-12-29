@@ -247,3 +247,19 @@ fn co_author_trailer_is_exact() {
          <234567890+myname-implementer[bot]@users.noreply.github.com>"
     );
 }
+
+#[test]
+fn code_roots_may_start_at_the_home_folder_and_must_not_be_relative() {
+    let home = std::env::temp_dir();
+    let roots = |text: &str| {
+        let config: Config = toml::from_str(text).expect("valid config");
+        config.code_roots(&home)
+    };
+    assert_eq!(roots(""), Ok(vec![]));
+    assert_eq!(
+        roots("code_roots = [\"~/code\", \"~\"]"),
+        Ok(vec![home.join("code"), home.clone()])
+    );
+    let error = roots("code_roots = [\"code\"]").unwrap_err();
+    assert!(error.contains("`code`"), "{error}");
+}

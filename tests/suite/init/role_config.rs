@@ -82,3 +82,17 @@ fn writing_creates_the_directory_of_a_first_config() {
         Ok(reviewer())
     );
 }
+
+#[test]
+fn writing_a_role_keeps_the_code_roots() {
+    let dir = TempDir::new();
+    let root = dir.0.join("code");
+    let setting = toml::Table::from_iter([(
+        "code_roots".to_owned(),
+        toml::Value::from(vec![root.display().to_string()]),
+    )]);
+    std::fs::write(dir.config(), setting.to_string()).unwrap();
+    write_role("reviewer", &reviewer(), &dir.config()).unwrap();
+    let config = Config::load(&dir.config()).unwrap();
+    assert_eq!(config.code_roots(&dir.0), Ok(vec![root]));
+}

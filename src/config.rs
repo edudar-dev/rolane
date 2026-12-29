@@ -42,6 +42,8 @@ impl Role {
 /// cannot read neither blocks the others nor gets lost on save.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Config {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    code_roots: Vec<PathBuf>,
     #[serde(default)]
     roles: BTreeMap<String, toml::Table>,
 }
@@ -68,6 +70,21 @@ impl Config {
             std::fs::write(path, &text)
         };
         write().map_err(|error| format!("cannot write {}: {error}", path.display()))
+    }
+
+    /// The folders that hold local clones, with a leading `~` standing for `home`.
+    pub fn code_roots(&self, home: &Path) -> Result<Vec<PathBuf>, String> {
+        let absolute = |root: &PathBuf| match root.strip_prefix("~") {
+            Ok(below) if below.as_os_str().is_empty() => Ok(home.to_owned()),
+            Ok(below) => Ok(home.join(below)),
+            // A relative root would depend on where the command is run.
+            Err(_) if root.is_relative() => Err(format!(
+                "`code_roots` needs absolute folders or ones below `~`, got `{}`",
+                root.display()
+            )),
+            Err(_) => Ok(root.clone()),
+        };
+        self.code_roots.iter().map(absolute).collect()
     }
 
     /// Every configured role name, sorted, including roles this version cannot read.
@@ -110,11 +127,14 @@ impl Config {
 
 /// `~/.config/rolane/config.toml` on every platform.
 pub fn default_path() -> Result<PathBuf, String> {
+    Ok(home()?.join(".config").join("rolane").join("config.toml"))
+}
+
+pub fn home() -> Result<PathBuf, String> {
     // A relative home would read a config out of the current directory.
-    let home = std::env::home_dir()
+    std::env::home_dir()
         .filter(|home| home.is_absolute())
-        .ok_or("cannot determine the home directory")?;
-    Ok(home.join(".config").join("rolane").join("config.toml"))
+        .ok_or_else(|| "cannot determine the home directory".to_owned())
 }
 
 /// A forge repository.
@@ -179,12 +199,18 @@ impl DetectedRepo {
 
 /// The repository for a command: `--repo`, or the `origin` of the current directory.
 pub fn detect_repo(repo_flag: Option<&str>) -> Result<DetectedRepo, String> {
-    resolve_repo(repo_flag, git_origin_url)
+    resolve_repo(repo_flag, || git_origin_url(Path::new(".")))
 }
 
-fn git_origin_url() -> Result<String, String> {
+/// The repository the `origin` of the clone in `folder` points at.
+pub fn origin_of(folder: &Path) -> Result<DetectedRepo, String> {
+    resolve_repo(None, || git_origin_url(folder))
+}
+
+fn git_origin_url(folder: &Path) -> Result<String, String> {
     let output = Command::new("git")
         .args(["remote", "get-url", "origin"])
+        .current_dir(folder)
         .output()
         .map_err(|error| format!("cannot run git: {error}"))?;
     if !output.status.success() {

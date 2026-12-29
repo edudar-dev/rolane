@@ -1,0 +1,93 @@
+use std::path::{Path, PathBuf};
+
+use crate::support::temp_dir::TempDir;
+use rolane::clones::find_clone;
+use rolane::config::{DetectedRepo, Repo, origin::resolve_repo};
+
+fn widget() -> Repo {
+    Repo {
+        owner: "my-org".to_owned(),
+        name: "widget".to_owned(),
+    }
+}
+
+/// A folder that looks like a clone; its `origin` is the text of the `origin` file.
+fn add_clone(root: &TempDir, folder: &str, origin: &str) -> PathBuf {
+    let path = root.0.join(folder);
+    std::fs::create_dir_all(path.join(".git")).expect("creates clone");
+    std::fs::write(path.join("origin"), origin).expect("writes origin");
+    path.canonicalize().expect("resolves clone")
+}
+
+fn origin_file(folder: &Path) -> Result<DetectedRepo, String> {
+    let url = std::fs::read_to_string(folder.join("origin")).map_err(|error| error.to_string())?;
+    resolve_repo(None, || Ok(url))
+}
+
+fn find(roots: &[&TempDir]) -> Result<PathBuf, String> {
+    let roots = roots.iter().map(|root| root.0.clone()).collect::<Vec<_>>();
+    find_clone(&widget(), &roots, origin_file)
+}
+
+#[test]
+fn finds_a_clone_by_origin_when_its_folder_has_another_name() {
+    let root = TempDir::new();
+    add_clone(&root, "widget", "https://github.com/my-org/other");
+    let clone = add_clone(&root, "renamed", "git@github.com:My-Org/Widget.git");
+    assert_eq!(find(&[&root]), Ok(clone));
+}
+
+#[test]
+fn the_same_repository_name_on_another_provider_is_not_the_clone() {
+    let root = TempDir::new();
+    add_clone(&root, "widget", "https://gitlab.com/my-org/widget");
+    let error = find(&[&root]).unwrap_err();
+    assert!(error.contains("no clone of my-org/widget"), "{error}");
+}
+
+#[test]
+fn a_linked_worktree_is_not_a_second_clone() {
+    let root = TempDir::new();
+    let clone = add_clone(&root, "widget", "https://github.com/my-org/widget");
+    let worktree = root.0.join("worktree");
+    std::fs::create_dir(&worktree).unwrap();
+    std::fs::write(worktree.join(".git"), "gitdir: elsewhere").unwrap();
+    std::fs::write(worktree.join("origin"), "https://github.com/my-org/widget").unwrap();
+    assert_eq!(find(&[&root]), Ok(clone));
+}
+
+#[test]
+fn a_root_listed_twice_does_not_make_two_clones() {
+    let root = TempDir::new();
+    let clone = add_clone(&root, "widget", "https://github.com/my-org/widget");
+    assert_eq!(find(&[&root, &root]), Ok(clone));
+}
+
+#[test]
+fn several_clones_are_an_error_that_lists_them() {
+    let (first, second) = (TempDir::new(), TempDir::new());
+    let one = add_clone(&first, "widget", "https://github.com/my-org/widget");
+    let two = add_clone(&second, "copy", "https://github.com/my-org/widget");
+    let error = find(&[&first, &second]).unwrap_err();
+    for clone in [one, two] {
+        assert!(error.contains(&clone.display().to_string()), "{error}");
+    }
+}
+
+#[test]
+fn a_missing_clone_error_says_which_folders_could_not_be_read() {
+    let root = TempDir::new();
+    let unread = root.0.join("local-only");
+    std::fs::create_dir_all(unread.join(".git")).unwrap();
+    let error = find(&[&root]).unwrap_err();
+    assert!(error.contains("local-only"), "{error}");
+}
+
+#[test]
+fn no_roots_and_a_missing_root_are_errors() {
+    let error = find(&[]).unwrap_err();
+    assert!(error.contains("code_roots"), "{error}");
+    let missing = PathBuf::from("no-such-root-folder");
+    let error = find_clone(&widget(), &[missing], origin_file).unwrap_err();
+    assert!(error.contains("no-such-root-folder"), "{error}");
+}

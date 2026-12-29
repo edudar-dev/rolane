@@ -1,12 +1,92 @@
 use asserting::prelude::*;
 use std::env::consts::EXE_SUFFIX;
-use std::process::{Command, Output};
+use std::io::Write;
+use std::path::PathBuf;
+use std::process::{Command, Output, Stdio};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 fn run(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_rolane"))
         .args(args)
         .output()
         .expect("runs rolane")
+}
+
+/// The exit code of a command that fails with an error message.
+const FAILURE: i32 = 1;
+
+const REVIEWER_CONFIG: &str = "[roles.reviewer]\nprovider = \"github\"\napp_id = 1\n\
+                               slug = \"myname-reviewer\"\nbot_user_id = 2\n";
+const REVIEWER_TRAILER: &str =
+    "Co-authored-by: myname-reviewer[bot] <2+myname-reviewer[bot]@users.noreply.github.com>";
+
+/// A temporary home folder, removed on drop, so no test reads the real config.
+struct TestHome(PathBuf);
+
+impl TestHome {
+    fn new() -> Self {
+        static NEXT: AtomicU32 = AtomicU32::new(0);
+        let unique = NEXT.fetch_add(1, Ordering::Relaxed);
+        let path =
+            std::env::temp_dir().join(format!("rolane-cli-test-{}-{unique}", std::process::id()));
+        std::fs::create_dir_all(&path).expect("creates the test home");
+        Self(path)
+    }
+
+    fn with_config(text: &str) -> Self {
+        let home = Self::new();
+        let path = home.config_file();
+        std::fs::create_dir_all(path.parent().expect("has a folder")).expect("creates the folder");
+        std::fs::write(&path, text).expect("writes the config");
+        home
+    }
+
+    fn config_file(&self) -> PathBuf {
+        self.0.join(".config").join("rolane").join("config.toml")
+    }
+
+    /// The config path as error messages show it.
+    fn config_path(&self) -> String {
+        self.config_file().display().to_string()
+    }
+
+    /// The command, run in the home folder, which is outside any clone.
+    fn command(&self, args: &[&str]) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_rolane"));
+        command
+            .args(args)
+            .current_dir(&self.0)
+            .env("HOME", &self.0)
+            .env("USERPROFILE", &self.0);
+        command
+    }
+
+    fn run(&self, args: &[&str]) -> Output {
+        self.command(args).output().expect("runs rolane")
+    }
+
+    fn run_with_stdin(&self, args: &[&str], input: &str) -> Output {
+        let mut child = self
+            .command(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("starts rolane");
+        let mut stdin = child.stdin.take().expect("has standard input");
+        stdin
+            .write_all(input.as_bytes())
+            .expect("writes standard input");
+        drop(stdin);
+        child.wait_with_output().expect("runs rolane")
+    }
+}
+
+impl Drop for TestHome {
+    fn drop(&mut self) {
+        // Nothing to report from a destructor; a leftover folder only wastes space.
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 fn stdout(output: &Output) -> String {
@@ -59,20 +139,102 @@ fn no_arguments_shows_help_instead_of_running() {
 
 #[test]
 fn role_commands_outside_a_clone_advise_the_repo_flag() {
-    let home = std::env::temp_dir().join(format!("rolane-cli-test-{}", std::process::id()));
-    let folder = home.join(".config").join("rolane");
-    std::fs::create_dir_all(&folder).expect("creates the config folder");
-    let role = "[roles.reviewer]\nprovider = \"github\"\napp_id = 1\nslug = \"myname-reviewer\"\n\
-                bot_user_id = 2\n";
-    std::fs::write(folder.join("config.toml"), role).expect("writes the config");
-    let output = Command::new(env!("CARGO_BIN_EXE_rolane"))
-        .args(["as", "reviewer", "threads", "7"])
-        .current_dir(&home)
-        .env("HOME", &home)
-        .env("USERPROFILE", &home)
-        .output();
-    std::fs::remove_dir_all(&home).expect("removes the test home");
-    assert_that!(stderr(&output.expect("runs rolane"))).contains("pass --repo owner/repo");
+    let home = TestHome::with_config(REVIEWER_CONFIG);
+    let output = home.run(&["as", "reviewer", "threads", "7"]);
+    assert_that!(stderr(&output)).contains("pass --repo owner/repo");
+}
+
+#[test]
+fn co_author_prints_the_role_trailer() {
+    let home = TestHome::with_config(REVIEWER_CONFIG);
+    let output = home.run(&["as", "reviewer", "co-author"]);
+    assert_that!(output.status.success()).is_true();
+    assert_that!(stdout(&output).trim_end()).is_equal_to(REVIEWER_TRAILER);
+    assert_that!(stderr(&output)).is_empty();
+}
+
+#[test]
+fn a_missing_config_fails_naming_its_path() {
+    let home = TestHome::new();
+    let output = home.run(&["as", "reviewer", "co-author"]);
+    assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+    assert_that!(stdout(&output)).is_empty();
+    assert_that!(stderr(&output)).contains(format!("no config file at {}", home.config_path()));
+}
+
+#[test]
+fn an_unknown_role_fails_naming_the_config_path() {
+    let home = TestHome::with_config(REVIEWER_CONFIG);
+    let output = home.run(&["as", "writer", "co-author"]);
+    assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+    assert_that!(stdout(&output)).is_empty();
+    assert_that!(stderr(&output)).contains(format!(
+        "unknown role `writer` (configured: reviewer) in {}",
+        home.config_path()
+    ));
+}
+
+#[test]
+fn submit_review_rejects_a_bad_review_before_reading_the_config() {
+    let home = TestHome::new();
+    let output = home.run_with_stdin(
+        &[
+            "as",
+            "reviewer",
+            "submit-review",
+            "7",
+            "--head",
+            "abc",
+            "--event",
+            "COMMENT",
+        ],
+        "not json",
+    );
+    assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+    assert_that!(stdout(&output)).is_empty();
+    assert_that!(stderr(&output)).contains("the review is not valid JSON");
+    assert_that!(stderr(&output)).does_not_contain("config");
+}
+
+#[test]
+fn reply_rejects_an_empty_body_before_reading_the_config() {
+    let home = TestHome::new();
+    let output = home.run_with_stdin(&["as", "reviewer", "reply", "PRRT_1"], " \n");
+    assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+    assert_that!(stdout(&output)).is_empty();
+    assert_that!(stderr(&output)).contains("the body on standard input is empty");
+    assert_that!(stderr(&output)).does_not_contain("config");
+}
+
+#[test]
+fn gh_refuses_an_unlisted_command_before_reading_the_config() {
+    let home = TestHome::new();
+    let output = home.run(&["as", "reviewer", "gh", "auth", "token"]);
+    assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+    assert_that!(stdout(&output)).is_empty();
+    assert_that!(stderr(&output)).contains("rolane runs only these gh commands");
+    assert_that!(stderr(&output)).does_not_contain("config");
+}
+
+#[test]
+fn status_rejects_an_invalid_repo_flag() {
+    let home = TestHome::with_config(REVIEWER_CONFIG);
+    let output = home.run(&["status", "--repo", "not-a-repo"]);
+    assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+    assert_that!(stdout(&output)).is_empty();
+    assert_that!(stderr(&output)).contains("--repo must be owner/repo, got `not-a-repo`");
+}
+
+#[test]
+fn status_without_roles_fails_naming_the_config_path() {
+    let home = TestHome::with_config("");
+    let output = home.run(&["status"]);
+    assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+    assert_that!(stdout(&output)).is_empty();
+    assert_that!(stderr(&output)).contains(format!(
+        "no roles are configured; add a [roles.<name>] section in {}",
+        home.config_path()
+    ));
 }
 
 #[test]

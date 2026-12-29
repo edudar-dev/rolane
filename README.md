@@ -124,6 +124,7 @@ human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
 
 ```text
 rolane init <role> [--org LOGIN] [--name NAME]  create and install the role's GitHub App
+rolane plan <issue> --with claude        start a session that plans an issue
 rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
 rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
         [--repo o/r] [--dry-run] [--allow-unresolved] [--json]
@@ -215,6 +216,26 @@ an `error:`; a step that could not run is `skipped:`. It never prints a key or t
 `status` exits non-zero if any role has an error, and fails when no roles are
 configured. Without a usable repository the installation checks are skipped. On macOS,
 run it once after a local rebuild to approve the new binary's Keychain access (D6).
+
+## Planning an issue
+
+`rolane plan <issue> --with claude` starts a Claude Code background session in your clone
+of the issue's repository and asks it to plan the work. It returns at once. Claude reads
+the issue itself and runs in plan mode, so it stops for your approval before it edits.
+`claude agents` lists the session, named like `widget#7`.
+
+```sh
+rolane plan https://github.com/my-org/widget/issues/7 --with claude   # from anywhere
+rolane plan 7 --with claude                                # from a clone of the repository
+```
+
+For an issue URL, rolane finds your clone by its `origin`, whatever the folder is called.
+List the folders that hold your clones at the top of `~/.config/rolane/config.toml`, above
+the roles:
+
+```toml
+code_roots = ["~/code"]
+```
 
 ## Threads and replies
 

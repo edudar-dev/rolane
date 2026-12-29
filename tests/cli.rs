@@ -56,3 +56,50 @@ fn no_arguments_shows_help_instead_of_running() {
     assert_that!(stdout(&output)).is_empty();
     assert_that!(stderr(&output)).contains(format!("Usage: rolane{EXE_SUFFIX} <COMMAND>"));
 }
+
+#[test]
+fn role_commands_outside_a_clone_advise_the_repo_flag() {
+    let home = std::env::temp_dir().join(format!("rolane-cli-test-{}", std::process::id()));
+    let folder = home.join(".config").join("rolane");
+    std::fs::create_dir_all(&folder).expect("creates the config folder");
+    let role = "[roles.reviewer]\nprovider = \"github\"\napp_id = 1\nslug = \"myname-reviewer\"\n\
+                bot_user_id = 2\n";
+    std::fs::write(folder.join("config.toml"), role).expect("writes the config");
+    let output = Command::new(env!("CARGO_BIN_EXE_rolane"))
+        .args(["as", "reviewer", "threads", "7"])
+        .current_dir(&home)
+        .env("HOME", &home)
+        .env("USERPROFILE", &home)
+        .output();
+    std::fs::remove_dir_all(&home).expect("removes the test home");
+    assert_that!(stderr(&output.expect("runs rolane"))).contains("pass --repo owner/repo");
+}
+
+#[test]
+fn plan_with_a_number_outside_a_clone_says_what_to_do() {
+    let output = Command::new(env!("CARGO_BIN_EXE_rolane"))
+        .args(["plan", "7", "--with", "claude"])
+        .current_dir(std::env::temp_dir())
+        .output()
+        .expect("runs rolane");
+    assert_that!(output.status.success()).is_false();
+    assert_that!(stderr(&output)).contains("pass the issue URL");
+}
+
+#[test]
+fn plan_says_when_git_cannot_run() {
+    let output = Command::new(env!("CARGO_BIN_EXE_rolane"))
+        .args(["plan", "7", "--with", "claude"])
+        .env("PATH", "")
+        .output()
+        .expect("runs rolane");
+    assert_that!(output.status.success()).is_false();
+    assert_that!(stderr(&output)).contains("cannot run git");
+}
+
+#[test]
+fn plan_runs_only_known_harnesses() {
+    let output = run(&["plan", "7", "--with", "sh"]);
+    assert_that!(output.status.success()).is_false();
+    assert_that!(stderr(&output)).contains("possible values: claude");
+}

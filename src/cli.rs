@@ -34,6 +34,23 @@ pub enum Command {
     Status(StatusArgs),
     /// Run a command as a role identity.
     As(AsArgs),
+    /// Start an agent session that plans the work on an issue.
+    Plan(PlanArgs),
+}
+
+/// The agent program that runs a session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum Harness {
+    Claude,
+}
+
+#[derive(Debug, Args)]
+pub struct PlanArgs {
+    /// Issue URL, or its number in the repository of the current directory.
+    pub issue: String,
+    /// Harness to plan with.
+    #[arg(long, value_enum)]
+    pub with: Harness,
 }
 
 #[derive(Debug, Args)]

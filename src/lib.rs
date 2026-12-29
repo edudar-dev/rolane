@@ -8,22 +8,30 @@ pub mod forge;
 pub mod gh;
 pub mod init;
 pub mod input;
+pub mod issue;
 pub mod output;
+pub mod plan;
 pub mod review;
 pub mod secrets;
 pub mod status;
 
 use std::ffi::OsString;
+use std::path::PathBuf;
 use std::process::ExitCode;
 
-use cli::{Command, InitArgs, ReplyArgs, RoleCommand, StatusArgs, SubmitReviewArgs, ThreadsArgs};
+use cli::{
+    Command, Harness, InitArgs, PlanArgs, ReplyArgs, RoleCommand, StatusArgs, SubmitReviewArgs,
+    ThreadsArgs,
+};
 use config::{Config, DetectedRepo, Repo, detect_repo};
 use forge::{Access, Forge, ReviewThreads, Token};
+use issue::IssueReference;
 
 pub fn run(command: &Command) -> Result<ExitCode, String> {
     match command {
         Command::Init(args) => init(args),
         Command::Status(args) => status(args),
+        Command::Plan(args) => plan(args),
         Command::As(args) => match &args.command {
             RoleCommand::SubmitReview(submit_args) => submit_review(&args.role, submit_args),
             RoleCommand::Threads(threads_args) => threads(&args.role, threads_args),
@@ -100,7 +108,7 @@ fn submit_review(role_name: &str, args: &SubmitReviewArgs) -> Result<ExitCode, S
     let role = Config::load(&path)?
         .role(role_name)
         .map_err(|error| format!("{error} in {}", path.display()))?;
-    let repo = detect_repo(args.repo.as_deref()).and_then(DetectedRepo::for_github)?;
+    let repo = detect_repo(args.repo.as_deref())?;
     let request = review::Request {
         pr: args.pr,
         head: args.head.clone(),
@@ -153,7 +161,7 @@ fn act_as_installed_role(
     let role = Config::load(&path)?
         .role(role_name)
         .map_err(|error| format!("{error} in {}", path.display()))?;
-    let repo = detect_repo(repo_flag).and_then(DetectedRepo::for_github)?;
+    let repo = detect_repo(repo_flag)?;
     let forge = forge::connect(role_name, &role)?;
     match forge.access(&repo)? {
         Access::Installed(token, _) => Ok((forge, token, repo)),
@@ -172,7 +180,7 @@ fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
     let role = Config::load(&path)?
         .role(role_name)
         .map_err(|error| format!("{error} in {}", path.display()))?;
-    let repo = detect_repo(None).and_then(DetectedRepo::for_github)?;
+    let repo = detect_repo(None)?;
     gh::check_against_repo(&repo, args)?;
     // Only a confirmed missing installation falls back; every error stops here (D11).
     let access = forge::connect(role_name, &role)?.access(&repo)?;
@@ -182,11 +190,49 @@ fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
     gh::run(gh::command(&access, &repo, args))
 }
 
+/// The clone of the current directory and the GitHub repository it belongs to.
+fn current_repo() -> Result<(Repo, PathBuf), String> {
+    let folder = config::current_clone()?;
+    let repo = config::origin_of(&folder).and_then(DetectedRepo::for_github)?;
+    Ok((repo, folder))
+}
+
+/// Hands an issue to a harness, in the clone of its repository (D18).
+fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
+    let (repo, number, folder) = match IssueReference::parse(&args.issue)? {
+        IssueReference::Url(repo, number) => {
+            let roots = Config::load(&config::default_path()?)?.code_roots(&config::home()?)?;
+            let folder = clones::find_clone(&repo, &roots, config::origin_of)?;
+            (repo, number, folder)
+        }
+        IssueReference::Number(number) => {
+            let (repo, folder) = current_repo().map_err(|error| {
+                format!(
+                    "{error}; run this in a clone of the issue's repository or pass the issue URL"
+                )
+            })?;
+            (repo, number, folder)
+        }
+    };
+    let mut command = match args.with {
+        Harness::Claude => plan::claude_command(&repo, number, &folder),
+    };
+    let status = command.status().map_err(|error| {
+        let program = command.get_program().display();
+        format!("cannot start `{program}` in {}: {error}", folder.display())
+    })?;
+    Ok(if status.success() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
+}
+
 /// Prints the report, and fails when any role has an error (D11).
 fn status(args: &StatusArgs) -> Result<ExitCode, String> {
     let path = config::default_path()?;
     let config = Config::load(&path)?;
-    let detected = detect_repo(args.repo.as_deref()).and_then(DetectedRepo::for_github);
+    let detected = detect_repo(args.repo.as_deref());
     // A wrong `--repo` is a mistake to fix; a directory without a usable origin only
     // leaves the installation checks out.
     if args.repo.is_some()

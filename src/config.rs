@@ -52,7 +52,8 @@ impl Config {
     pub fn load(path: &Path) -> Result<Self, String> {
         let text = std::fs::read_to_string(path).map_err(|error| match error.kind() {
             ErrorKind::NotFound => format!(
-                "no config file at {}; add a [roles.<name>] section there",
+                "no config file at {}; create it with the [roles.<name>] sections or `code_roots` \
+                 that the command needs",
                 path.display()
             ),
             _ => format!("cannot read {}: {error}", path.display()),
@@ -189,22 +190,27 @@ impl DetectedRepo {
         match self.remote_provider {
             None | Some(RemoteProvider::Github) => Ok(self.repo),
             Some(other) => Err(format!(
-                "origin is on {}, but roles act through GitHub Apps; \
-                 pass --repo owner/repo for a GitHub repository",
+                "origin is on {}, but rolane works only with GitHub",
                 other.display_name()
             )),
         }
     }
 }
 
-/// The repository for a command: `--repo`, or the `origin` of the current directory.
-pub fn detect_repo(repo_flag: Option<&str>) -> Result<DetectedRepo, String> {
-    resolve_repo(repo_flag, || git_origin_url(Command::new("git")))
+/// The GitHub repository for a command that takes `--repo`: the one it names, or the
+/// `origin` of the current directory.
+pub fn detect_repo(repo_flag: Option<&str>) -> Result<Repo, String> {
+    let repo = resolve_repo(repo_flag, || git_origin_url(Command::new("git")))
+        .and_then(DetectedRepo::for_github);
+    match repo_flag {
+        Some(_) => repo,
+        None => repo.map_err(|error| format!("{error}; pass --repo owner/repo")),
+    }
 }
 
 /// The repository the `origin` of the clone in `folder` points at.
 pub fn origin_of(folder: &Path) -> Result<DetectedRepo, String> {
-    resolve_repo(None, || git_origin_url(clone_git(folder)))
+    resolve_repo(None, || git_origin_url(clone_command("git", folder)))
 }
 
 /// The top folder of the clone or worktree the current directory is in.
@@ -217,20 +223,20 @@ pub fn current_clone() -> Result<PathBuf, String> {
 /// What points `git` at a repository other than the one in its working directory.
 const REPOSITORY_VARS: [&str; 3] = ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"];
 
-/// `git` in the clone in `folder`, also when rolane was started where `git` had been
+/// `program` in the clone in `folder`, also when rolane was started where `git` had been
 /// pointed at another repository, such as in a hook.
-pub fn clone_git(folder: &Path) -> Command {
-    let mut git = Command::new("git");
-    git.current_dir(folder);
+pub fn clone_command(program: &str, folder: &Path) -> Command {
+    let mut command = Command::new(program);
+    command.current_dir(folder);
     for variable in REPOSITORY_VARS {
-        git.env_remove(variable);
+        command.env_remove(variable);
     }
-    git
+    command
 }
 
 fn git_origin_url(git: Command) -> Result<String, String> {
     git_output(git, &["remote", "get-url", "origin"])
-        .map_err(|error| format!("cannot read the origin remote ({error}); pass --repo owner/repo"))
+        .map_err(|error| format!("cannot read the origin remote ({error})"))
 }
 
 fn git_output(mut git: Command, args: &[&str]) -> Result<String, String> {

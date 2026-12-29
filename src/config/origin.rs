@@ -22,7 +22,7 @@ pub fn resolve_repo(
 /// Accepts `https://`, `ssh://` and scp-like `[user@]host:path` remotes on a known
 /// provider's host.
 fn parse_remote_url(url: &str) -> Result<DetectedRepo, String> {
-    let not_a_repo = || "origin is not an HTTPS or SSH owner/repo URL; pass --repo owner/repo";
+    let not_a_repo = || "origin is not an HTTPS or SSH owner/repo URL";
     let (host, path) = match url.split_once("://") {
         Some(("https" | "ssh", rest)) => {
             let (authority, path) = rest.split_once('/').ok_or_else(not_a_repo)?;
@@ -51,7 +51,7 @@ fn parse_remote_url(url: &str) -> Result<DetectedRepo, String> {
     let repo = parse_repo_path(path.strip_suffix(".git").unwrap_or(path)).ok_or_else(not_a_repo)?;
     let remote_provider = RemoteProvider::from_host(host).ok_or(
         "origin is not on a recognised provider (github.com, gitlab.com, bitbucket.org, \
-         codeberg.org); pass --repo owner/repo",
+         codeberg.org)",
     )?;
     Ok(DetectedRepo {
         repo,

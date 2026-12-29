@@ -16,6 +16,7 @@ pub mod secrets;
 pub mod status;
 
 use std::ffi::OsString;
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use cli::{
@@ -107,7 +108,7 @@ fn submit_review(role_name: &str, args: &SubmitReviewArgs) -> Result<ExitCode, S
     let role = Config::load(&path)?
         .role(role_name)
         .map_err(|error| format!("{error} in {}", path.display()))?;
-    let repo = detect_repo(args.repo.as_deref()).and_then(DetectedRepo::for_github)?;
+    let repo = detect_repo(args.repo.as_deref())?;
     let request = review::Request {
         pr: args.pr,
         head: args.head.clone(),
@@ -160,7 +161,7 @@ fn act_as_installed_role(
     let role = Config::load(&path)?
         .role(role_name)
         .map_err(|error| format!("{error} in {}", path.display()))?;
-    let repo = detect_repo(repo_flag).and_then(DetectedRepo::for_github)?;
+    let repo = detect_repo(repo_flag)?;
     let forge = forge::connect(role_name, &role)?;
     match forge.access(&repo)? {
         Access::Installed(token, _) => Ok((forge, token, repo)),
@@ -179,7 +180,7 @@ fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
     let role = Config::load(&path)?
         .role(role_name)
         .map_err(|error| format!("{error} in {}", path.display()))?;
-    let repo = detect_repo(None).and_then(DetectedRepo::for_github)?;
+    let repo = detect_repo(None)?;
     gh::check_against_repo(&repo, args)?;
     // Only a confirmed missing installation falls back; every error stops here (D11).
     let access = forge::connect(role_name, &role)?.access(&repo)?;
@@ -189,8 +190,12 @@ fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
     gh::run(gh::command(&access, &repo, args))
 }
 
-const NO_CURRENT_REPO: &str = "the current directory has no `origin` on github.com that rolane \
-    can read; run this in a clone of the issue's repository or pass the issue URL";
+/// The clone of the current directory and the GitHub repository it belongs to.
+fn current_repo() -> Result<(Repo, PathBuf), String> {
+    let folder = config::current_clone()?;
+    let repo = config::origin_of(&folder).and_then(DetectedRepo::for_github)?;
+    Ok((repo, folder))
+}
 
 /// Hands an issue to a harness, in the clone of its repository (D18).
 fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
@@ -201,11 +206,12 @@ fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
             (repo, number, folder)
         }
         IssueReference::Number(number) => {
-            // The reason from `detect_repo` advises `--repo`, which `plan` does not have.
-            let repo = detect_repo(None)
-                .and_then(DetectedRepo::for_github)
-                .map_err(|_| NO_CURRENT_REPO)?;
-            (repo, number, config::current_clone()?)
+            let (repo, folder) = current_repo().map_err(|error| {
+                format!(
+                    "{error}; run this in a clone of the issue's repository or pass the issue URL"
+                )
+            })?;
+            (repo, number, folder)
         }
     };
     let mut command = match args.with {
@@ -226,7 +232,7 @@ fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
 fn status(args: &StatusArgs) -> Result<ExitCode, String> {
     let path = config::default_path()?;
     let config = Config::load(&path)?;
-    let detected = detect_repo(args.repo.as_deref()).and_then(DetectedRepo::for_github);
+    let detected = detect_repo(args.repo.as_deref());
     // A wrong `--repo` is a mistake to fix; a directory without a usable origin only
     // leaves the installation checks out.
     if args.repo.is_some()

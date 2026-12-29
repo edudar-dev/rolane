@@ -14,6 +14,12 @@ fn claude_gets_the_issue_url_in_plan_mode_in_the_clone() {
         .get_args()
         .map(|arg| arg.to_str().unwrap())
         .collect::<Vec<_>>();
+    let removed = command
+        .get_envs()
+        .filter(|(_, value)| value.is_none())
+        .map(|(name, _)| name)
+        .collect::<Vec<_>>();
+    assert_eq!(removed, ["GIT_COMMON_DIR", "GIT_DIR", "GIT_WORK_TREE"]);
     assert_eq!(command.get_program(), "claude");
     assert_eq!(command.get_current_dir(), Some(Path::new("widget-clone")));
     assert_eq!(

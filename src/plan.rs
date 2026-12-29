@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::process::Command;
 
-use crate::config::Repo;
+use crate::config::{Repo, clone_command};
 
 /// Starts a saved Claude Code session in the background, in plan mode, which cannot edit
 /// before the person approves the plan.
@@ -14,9 +14,8 @@ pub fn claude_command(repo: &Repo, number: u64, folder: &Path) -> Command {
         "Plan the work on https://github.com/{owner}/{name}/issues/{number}. \
          Only plan: do not implement anything."
     );
-    let mut command = Command::new("claude");
+    let mut command = clone_command("claude", folder);
     command
-        .current_dir(folder)
         .args(["--bg", "--permission-mode", "plan"])
         .args(["--name", &format!("{name}#{number}")])
         .arg(request);

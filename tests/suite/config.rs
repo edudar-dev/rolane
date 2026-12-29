@@ -1,7 +1,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use rolane::config::{Config, DetectedRepo, Provider, Repo, Role, clone_git, origin, origin_of};
+use rolane::config::{
+    Config, DetectedRepo, Provider, Repo, Role, clone_command, origin, origin_of,
+};
 
 fn from_origin(url: &str) -> Result<DetectedRepo, String> {
     origin::resolve_repo(None, || Ok(url.to_owned()))
@@ -54,12 +56,11 @@ fn github_commands_refuse_other_providers_by_name() {
         .for_github()
         .unwrap_err();
     assert!(error.contains("GitLab"), "{error}");
-    assert!(error.contains("--repo"), "{error}");
     assert!(!error.contains("my-org"), "{error}");
 }
 
 #[test]
-fn unknown_hosts_and_ssh_aliases_ask_for_repo() {
+fn unknown_hosts_and_ssh_aliases_are_refused() {
     for url in [
         "github-alias:my-org/widget.rs",
         "https://git.example.com/my-org/widget.rs",
@@ -68,7 +69,6 @@ fn unknown_hosts_and_ssh_aliases_ask_for_repo() {
     ] {
         let error = from_origin(url).unwrap_err();
         assert!(error.contains("recognised provider"), "{url}: {error}");
-        assert!(error.contains("--repo"), "{url}: {error}");
         assert!(!error.contains("example"), "{url}: {error}");
     }
 }
@@ -86,7 +86,7 @@ fn rejects_other_urls_without_echoing_them() {
         "git@github.com:secret/..",
     ] {
         let error = from_origin(url).unwrap_err();
-        assert!(error.contains("--repo"), "{url}: {error}");
+        assert!(error.contains("HTTPS or SSH"), "{url}: {error}");
         assert!(!error.contains("secret"), "{url}: {error}");
     }
 }
@@ -249,6 +249,13 @@ fn co_author_trailer_is_exact() {
 }
 
 #[test]
+fn a_missing_config_file_error_names_both_settings() {
+    let error = Config::load(Path::new("no-such-folder/config.toml")).unwrap_err();
+    assert!(error.contains("[roles.<name>]"), "{error}");
+    assert!(error.contains("code_roots"), "{error}");
+}
+
+#[test]
 fn code_roots_may_start_at_the_home_folder_and_must_not_be_relative() {
     let home = std::env::temp_dir();
     let roots = |text: &str| {
@@ -266,7 +273,7 @@ fn code_roots_may_start_at_the_home_folder_and_must_not_be_relative() {
 
 #[test]
 fn a_clone_is_read_by_folder_whatever_repository_git_was_pointed_at() {
-    let git = clone_git(Path::new("widget-clone"));
+    let git = clone_command("git", Path::new("widget-clone"));
     assert_eq!(git.get_current_dir(), Some(Path::new("widget-clone")));
     let removed = git
         .get_envs()
@@ -281,7 +288,13 @@ fn reads_the_origin_of_a_real_clone() {
     let clone = TempDir::new();
     let url = "https://github.com/my-org/widget.rs";
     for args in [&["init", "--quiet"][..], &["remote", "add", "origin", url]] {
-        assert!(clone_git(&clone.0).args(args).status().unwrap().success());
+        assert!(
+            clone_command("git", &clone.0)
+                .args(args)
+                .status()
+                .unwrap()
+                .success()
+        );
     }
     assert_eq!(origin_of(&clone.0).unwrap().for_github(), Ok(widget()));
 }

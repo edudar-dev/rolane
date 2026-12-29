@@ -71,6 +71,23 @@ fn a_claude_session_that_works_or_waits_is_unfinished() {
 }
 
 #[test]
+fn a_claude_session_is_recognised_whatever_the_case_of_the_repository() {
+    let agents = agent("implement My-Org/Widget#7", "working");
+    let found = unfinished_claude_session(&agents, &widget(), 7);
+    assert_eq!(found, Ok(Some("0a1b2c3d".to_owned())));
+}
+
+#[test]
+fn a_terminal_session_does_not_hide_the_background_session_of_the_same_name() {
+    let agents = r#"[
+        {"name": "implement my-org/widget#7", "kind": "interactive", "status": "idle"},
+        {"id": "0a1b2c3d", "name": "implement my-org/widget#7", "state": "working"}
+    ]"#;
+    let found = unfinished_claude_session(agents, &widget(), 7);
+    assert_eq!(found, Ok(Some("0a1b2c3d".to_owned())));
+}
+
+#[test]
 fn a_finished_claude_session_does_not_count() {
     let agents = agent("implement my-org/widget#7", "done");
     assert_eq!(unfinished_claude_session(&agents, &widget(), 7), Ok(None));

@@ -255,7 +255,7 @@ fn implement(args: &SessionArgs) -> Result<ExitCode, String> {
                 .spawn()
                 .map_err(|error| start_error(&command, &error))?;
             println!(
-                "Codex works on {issue}. Its output, with the session id at the top, goes to\n{}\n\
+                "Codex works on {issue}. Its output starts with the session id and is added to\n{}\n\
                  When it has finished, continue in the Codex app or with `codex resume <id>`.",
                 path.display()
             );

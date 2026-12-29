@@ -81,10 +81,15 @@ pub fn unfinished_claude_session(
     let sessions = serde_json::from_str::<Vec<ClaudeSession>>(agents)
         .map_err(|error| format!("cannot read the output of `claude agents --json`: {error}"))?;
     let name = session_name(repo, number);
-    let unfinished = sessions.into_iter().find(|session| {
-        session.name.as_ref() == Some(&name) && session.state.as_deref() != Some("done")
-    });
-    Ok(unfinished.and_then(|session| session.id))
+    // GitHub ignores case in names. Only background sessions have an id.
+    Ok(sessions
+        .into_iter()
+        .filter(|session| session.state.as_deref() != Some("done"))
+        .filter(|session| {
+            let found = session.name.as_deref();
+            found.is_some_and(|found| found.eq_ignore_ascii_case(&name))
+        })
+        .find_map(|session| session.id))
 }
 
 fn session_name(repo: &Repo, number: u64) -> String {

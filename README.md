@@ -256,8 +256,9 @@ the same issue is refused while the first still works.
   `claude attach <id>` opens it, also while it works. Run `claude` once in a new clone first
   to accept its trust question.
 - **Codex** runs in its workspace sandbox with automatic approval review. rolane prints where
-  its output goes; the session id is at the top. Once it has finished, open the session in the
-  Codex app or with `codex resume <id>`.
+  its output goes. Each session's output starts with its id and follows that of earlier
+  sessions for the issue. Once it has finished, open the session in the Codex app or with
+  `codex resume <id>`.
 
 ## Threads and replies
 

@@ -232,7 +232,8 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 
 `rolane plan <issue> --with claude|codex` and `rolane implement` (or `fix`) find the clone and
 start the harness there with a short request that names the issue. They do not read the issue,
-follow the session or handle its result; the harness does that with its own tools, skills and permissions.
+follow the session or handle its result; the harness does that with its own tools, skills
+and permissions.
 
 - A number means the clone or worktree of the current directory. A URL means the clone in
   `code_roots` whose `origin` is that repository; only folders directly inside a root are
@@ -253,8 +254,8 @@ follow the session or handle its result; the harness does that with its own tool
   `~/.local/state/rolane/implement/<owner>/<name>/<number>.log`, to which later sessions for the
   issue append. A failure after the start shows only there.
 - One implementing session per issue: a second is refused while a Codex session holds that log,
-  or while `claude agents --json` lists the issue's session as anything but `done`. A session
-  renamed by hand is no longer recognised.
+  or while `claude agents --json` lists the issue's background session as anything but
+  `done`. A session renamed by hand is no longer recognised.
 - These are the only limits rolane sets: the person's own harness settings and MCP servers
   apply.
 - No role token is minted or passed on. Harnesses are a fixed list; there is no setting for

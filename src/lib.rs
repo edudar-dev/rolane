@@ -190,6 +190,9 @@ fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
     gh::run(gh::command(&access, &repo, args))
 }
 
+const NO_CURRENT_REPO: &str = "the current directory has no `origin` on github.com that rolane \
+    can read; run this in a clone of the issue's repository or pass the issue URL";
+
 /// Plans the work on an issue in a session that can only read, and opens it (D18).
 fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
     let (repo, number, folder) = match IssueReference::parse(&args.issue)? {
@@ -199,7 +202,10 @@ fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
             (repo, number, folder)
         }
         IssueReference::Number(number) => {
-            let repo = detect_repo(None).and_then(DetectedRepo::for_github)?;
+            // The reason from `detect_repo` advises `--repo`, which `plan` does not have.
+            let repo = detect_repo(None)
+                .and_then(DetectedRepo::for_github)
+                .map_err(|_| NO_CURRENT_REPO)?;
             (repo, number, config::current_clone()?)
         }
     };

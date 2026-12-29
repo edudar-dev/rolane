@@ -1,7 +1,7 @@
 //! Running a harness program for one turn.
 
 use std::io::{ErrorKind, Read, Write};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{Receiver, channel};
 use std::thread::spawn;
 use std::time::{Duration, Instant};
@@ -13,20 +13,27 @@ pub struct Finished {
     pub stderr: String,
 }
 
+/// Starts a harness program, which the person may not have installed.
+pub fn start(command: &mut Command) -> Result<Child, String> {
+    command.spawn().map_err(|error| {
+        let program = command.get_program().to_string_lossy();
+        match error.kind() {
+            ErrorKind::NotFound => format!("`{program}` is not installed or not on PATH"),
+            _ => format!("cannot run `{program}`: {error}"),
+        }
+    })
+}
+
 /// Runs the program with `input` on its standard input until it ends. One that is still
 /// running after `limit` is stopped, which is an error.
 pub fn run(mut command: Command, input: &str, limit: Duration) -> Result<Finished, String> {
     let deadline = Instant::now() + limit;
     let program = command.get_program().to_string_lossy().into_owned();
-    let mut child = command
+    command
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|error| match error.kind() {
-            ErrorKind::NotFound => format!("`{program}` is not installed or not on PATH"),
-            _ => format!("cannot run `{program}`: {error}"),
-        })?;
+        .stderr(Stdio::piped());
+    let mut child = start(&mut command)?;
     // Each pipe has its own thread, so a full one cannot block the others.
     if let Some(mut stdin) = child.stdin.take() {
         let input = input.to_owned();

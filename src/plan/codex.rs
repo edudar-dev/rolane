@@ -1,15 +1,86 @@
 //! A planning session in Codex, through the protocol of `codex app-server`: one JSON
 //! message per line in each direction.
 
+use std::io::{BufRead, BufReader, Write};
+use std::process::{ChildStdin, ChildStdout, Command, Stdio};
+use std::sync::mpsc::{RecvTimeoutError, channel};
+use std::time::{Duration, Instant};
+
 use serde_json::{Map, Value, json};
 
-use super::{PlanningSession, session_link};
+use super::turn::start;
+use super::{PlanningSession, TURN_LIMIT, session_link};
 
 const PROGRAM: &str = "codex";
 /// Opening the link is also what lists the thread in the app's sidebar.
 const LINK_PREFIX: &str = "codex://threads/";
+/// Features that bring tools of their own: account connectors and plugins.
+const TOOL_FEATURES: [&str; 2] = ["apps", "plugins"];
 /// The JSON-RPC code for a method that is not available.
 const METHOD_NOT_FOUND: i32 = -32601;
+
+/// Runs the planning turn and returns the link to the saved thread.
+pub fn plan(session: &PlanningSession) -> Result<String, String> {
+    let mut command = Command::new(PROGRAM);
+    command
+        .arg("app-server")
+        .args(
+            TOOL_FEATURES
+                .iter()
+                .flat_map(|feature| ["--disable", feature]),
+        )
+        .current_dir(&session.folder)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped());
+    let mut server = start(&mut command)?;
+    let link = match (server.stdin.take(), server.stdout.take()) {
+        (Some(mut stdin), Some(stdout)) => converse(
+            session,
+            |message| write_line(&mut stdin, &message),
+            lines_within(TURN_LIMIT, stdout),
+        ),
+        _ => Err(format!("cannot talk to `{PROGRAM}`")),
+    };
+    // The server runs until it is stopped. It may have ended by itself, which is fine: the
+    // thread is saved as the turn goes.
+    let _ = server.kill();
+    let _ = server.wait();
+    link
+}
+
+fn write_line(stdin: &mut ChildStdin, message: &Value) -> Result<(), String> {
+    writeln!(stdin, "{message}").map_err(|error| format!("cannot write to `{PROGRAM}`: {error}"))
+}
+
+/// The server's lines until it ends, or an error once `limit` has passed.
+fn lines_within(
+    limit: Duration,
+    stdout: ChildStdout,
+) -> impl Iterator<Item = Result<String, String>> {
+    let deadline = Instant::now() + limit;
+    let (sender, receiver) = channel();
+    std::thread::spawn(move || {
+        for line in BufReader::new(stdout).lines() {
+            let line = line.map_err(|error| format!("cannot read from `{PROGRAM}`: {error}"));
+            if sender.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    std::iter::from_fn(move || {
+        let left = deadline.saturating_duration_since(Instant::now());
+        match receiver.recv_timeout(left) {
+            Ok(line) => Some(line),
+            Err(RecvTimeoutError::Disconnected) => None,
+            Err(RecvTimeoutError::Timeout) => {
+                let minutes = limit.as_secs() / 60;
+                Some(Err(format!(
+                    "`{PROGRAM}` did not finish within {minutes} minutes"
+                )))
+            }
+        }
+    })
+}
 
 /// Starts a read-only thread without tools from outside the sandbox, names it and runs the
 /// planning turn in it. Returns the link to the thread once the turn is complete.

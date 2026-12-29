@@ -42,6 +42,7 @@ pub enum Command {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum Harness {
     Claude,
+    Codex,
 }
 
 #[derive(Debug, Args)]

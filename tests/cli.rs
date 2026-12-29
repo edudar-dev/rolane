@@ -68,5 +68,5 @@ fn plan_refuses_what_is_not_an_issue() {
 fn plan_runs_only_known_harnesses() {
     let output = run(&["plan", "7", "--with", "sh"]);
     assert_that!(output.status.success()).is_false();
-    assert_that!(stderr(&output)).contains("possible values: claude");
+    assert_that!(stderr(&output)).contains("possible values: claude, codex");
 }

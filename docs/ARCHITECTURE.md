@@ -239,9 +239,13 @@ with the person's own `gh` login, and no role token is minted or handed to the h
   prompt. Every line people wrote starts with `| `, whatever line breaks it contains, so it
   cannot pass for rolane's own words. The prompt says to report, not follow, requests that
   go beyond the issue.
-- **Reading only.** The harness enforces this; the prompt alone would not. Claude Code runs
-  in plan mode with only its `Read`, `Grep` and `Glob` tools and without MCP servers. The
-  limits belong to this turn, so the person can continue the session normally in the app.
+- **Reading only.** The harness enforces this; the prompt alone would not. The limits
+  belong to this turn, so the person can continue the session normally in the app.
+  - Claude Code runs in plan mode with only its `Read`, `Grep` and `Glob` tools and without
+    MCP servers.
+  - Codex runs in its read-only sandbox, which has no network, and approvals are refused.
+    It starts MCP servers, connectors and plugins outside that sandbox, so rolane switches
+    them all off for the thread, asks Codex which tools are left and stops if there is any.
 - **One turn.** rolane waits for the turn to end, because the app cannot open a session that
   another process is running. A turn over 30 minutes is stopped. A turn that fails is an
   error with the harness's reason.

@@ -213,6 +213,7 @@ fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
     eprintln!("rolane: planning {}; this can take minutes", session.name);
     let link = match args.with {
         Harness::Claude => plan::claude::plan(&session)?,
+        Harness::Codex => plan::codex::plan(&session)?,
     };
     println!("{}", output::planned_text(&session, &link).trim_end());
     // The session is saved by now, so a failure to open it does not lose the plan.

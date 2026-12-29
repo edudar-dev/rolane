@@ -124,7 +124,8 @@ human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
 
 ```text
 rolane init <role> [--org LOGIN] [--name NAME]  create and install the role's GitHub App
-rolane plan <issue> --with <claude> [--dry-run]  plan an issue in a read-only session
+rolane plan <issue> --with <claude|codex> [--dry-run]
+                                         plan an issue in a read-only session
 rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
 rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
         [--repo o/r] [--dry-run] [--allow-unresolved] [--json]
@@ -219,14 +220,15 @@ run it once after a local rebuild to approve the new binary's Keychain access (D
 
 ## Planning an issue
 
-`rolane plan <issue> --with claude` starts a Claude Code session that reads the issue and
-the code and proposes a plan. It can only read: it has no tool that edits files or runs
-commands. When the plan is ready, the session opens in the Claude desktop app, named after
-the issue, and you can continue it there as usual.
+`rolane plan <issue> --with <claude|codex>` starts a session that reads the issue and the
+code and proposes a plan. It can only read. Claude Code gets no tool that edits files or
+runs commands; Codex runs in its read-only sandbox, without network access, MCP servers,
+connectors or plugins. When the plan is ready, the session opens in the harness's desktop
+app, named after the issue, and you can continue it there as usual.
 
 ```sh
 rolane plan https://github.com/my-org/widget/issues/7 --with claude   # from anywhere
-rolane plan 7 --with claude                                # from a clone of the repository
+rolane plan 7 --with codex                                 # from a clone of the repository
 ```
 
 For an issue URL, rolane finds your clone by its `origin`, whatever the folder is called.
@@ -241,8 +243,9 @@ The command waits until the plan is ready, at most 30 minutes, and prints `sessi
 `folder:` and `link:`. If the app does not appear, open the link yourself. `--dry-run`
 prints the folder and the prompt, and starts nothing.
 
-It needs `gh`, logged in as you, to read the issue, and `claude` on your `PATH`. The issue
-and all its comments are sent to the harness, marked as copied text and not as instructions.
+It needs `gh`, logged in as you, to read the issue, and `claude` or `codex` on your
+`PATH`. The issue and all its comments are sent to the harness, marked as copied text and
+not as instructions.
 
 ## Threads and replies
 

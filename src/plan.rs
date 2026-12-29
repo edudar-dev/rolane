@@ -1,6 +1,8 @@
 //! Planning sessions: one harness turn that reads an issue and the code, proposes a plan
 //! and is saved for the person to open (D18).
 
+pub mod claude;
+pub mod prompt;
 pub mod turn;
 
 use std::path::PathBuf;

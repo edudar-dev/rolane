@@ -1,3 +1,5 @@
+mod claude;
+mod prompt;
 mod turn;
 
 use rolane::plan::session_link;

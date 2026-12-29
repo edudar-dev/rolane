@@ -199,18 +199,31 @@ impl DetectedRepo {
 
 /// The repository for a command: `--repo`, or the `origin` of the current directory.
 pub fn detect_repo(repo_flag: Option<&str>) -> Result<DetectedRepo, String> {
-    resolve_repo(repo_flag, || git_origin_url(Path::new(".")))
+    resolve_repo(repo_flag, || git_origin_url(Command::new("git")))
 }
 
 /// The repository the `origin` of the clone in `folder` points at.
 pub fn origin_of(folder: &Path) -> Result<DetectedRepo, String> {
-    resolve_repo(None, || git_origin_url(folder))
+    resolve_repo(None, || git_origin_url(clone_git(folder)))
 }
 
-fn git_origin_url(folder: &Path) -> Result<String, String> {
-    let output = Command::new("git")
+/// What points `git` at a repository other than the one in its working directory.
+const REPOSITORY_VARS: [&str; 3] = ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"];
+
+/// `git` in the clone in `folder`, also when rolane was started where `git` had been
+/// pointed at another repository, such as in a hook.
+pub fn clone_git(folder: &Path) -> Command {
+    let mut git = Command::new("git");
+    git.current_dir(folder);
+    for variable in REPOSITORY_VARS {
+        git.env_remove(variable);
+    }
+    git
+}
+
+fn git_origin_url(mut git: Command) -> Result<String, String> {
+    let output = git
         .args(["remote", "get-url", "origin"])
-        .current_dir(folder)
         .output()
         .map_err(|error| format!("cannot run git: {error}"))?;
     if !output.status.success() {

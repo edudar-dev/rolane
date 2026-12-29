@@ -238,7 +238,9 @@ handle its result; the harness does that with its own tools, skills and permissi
 - Claude Code runs as a background session (`claude --bg`) in plan mode, so it asks before
   it edits.
 - Codex runs in the foreground (`codex exec`) with a permission profile that extends
-  `:read-only` with network access, which it needs to read the issue.
+  `:read-only` with network access, which it needs to read the issue. The approval policy
+  is `never`, so that no command is approved to run outside the sandbox. The profile exists
+  only for that run, so resuming the session needs an explicit `--sandbox`.
 - These are the only limits rolane sets: the person's own harness settings and MCP servers
   apply.
 - No role token is minted or passed on. Harnesses are a fixed list; there is no setting for

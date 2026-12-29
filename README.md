@@ -226,7 +226,8 @@ issue's repository and asks it to plan the work. The agent reads the issue itsel
   mode, so it stops for your approval before it edits. `claude agents` lists the session,
   named like `widget#7`.
 - **Codex** runs in the terminal until it prints the plan, in a read-only sandbox. It prints
-  a session id; `codex resume <id>` continues from there.
+  a session id. `codex resume <id> --sandbox workspace-write` continues from there and lets
+  Codex edit; without `--sandbox`, Codex cannot reopen the session.
 
 ```sh
 rolane plan https://github.com/my-org/widget/issues/7 --with claude   # from anywhere

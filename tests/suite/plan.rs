@@ -60,6 +60,8 @@ fn codex_gets_the_issue_url_with_read_only_files_in_the_clone() {
             "permissions.rolane-plan.extends=\":read-only\"",
             "--config",
             "permissions.rolane-plan.network.enabled=true",
+            "--config",
+            "approval_policy=\"never\"",
             REQUEST,
         ]
     );

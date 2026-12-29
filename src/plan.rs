@@ -26,6 +26,8 @@ pub fn codex_command(repo: &Repo, number: u64, folder: &Path) -> Command {
         .args(["--config", "default_permissions=\"rolane-plan\""])
         .args(["--config", "permissions.rolane-plan.extends=\":read-only\""])
         .args(["--config", "permissions.rolane-plan.network.enabled=true"])
+        // Otherwise an automatic reviewer could let a command run outside the sandbox.
+        .args(["--config", "approval_policy=\"never\""])
         .arg(request(repo, number))
         // Codex waits for more of the request on an input that is not a terminal.
         .stdin(Stdio::null());

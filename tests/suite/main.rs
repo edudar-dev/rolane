@@ -13,4 +13,5 @@ mod output;
 mod plan;
 mod review;
 mod secrets;
+mod session_log;
 mod status;

@@ -31,6 +31,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `clones` | Which local folder is the clone of a repository |
 | `issue` | How an issue is named |
 | `plan` | The harness command that plans an issue |
+| `session_log` | The log of a detached session, held while it runs |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |
 | `forge` | GitHub authentication, token minting, HTTPS, reviews and threads |

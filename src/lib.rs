@@ -13,6 +13,7 @@ pub mod output;
 pub mod plan;
 pub mod review;
 pub mod secrets;
+pub mod session_log;
 pub mod status;
 
 use std::ffi::OsString;

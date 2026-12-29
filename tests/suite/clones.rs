@@ -16,7 +16,7 @@ fn add_clone(root: &TempDir, folder: &str, origin: &str) -> PathBuf {
     let path = root.0.join(folder);
     std::fs::create_dir_all(path.join(".git")).expect("creates clone");
     std::fs::write(path.join("origin"), origin).expect("writes origin");
-    path.canonicalize().expect("resolves clone")
+    path
 }
 
 fn origin_file(folder: &Path) -> Result<DetectedRepo, String> {

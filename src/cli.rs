@@ -14,6 +14,7 @@ const GH_SHIM_PREFIX: &str = "gh-";
 /// Scoped SDLC role identities for agents.
 #[derive(Debug, Parser)]
 #[command(name = "rolane", version, about, arg_required_else_help = true)]
+#[command(disable_help_subcommand = true)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Command,
@@ -33,6 +34,7 @@ pub enum Command {
     /// Show configured roles and whether repo-scoped tokens can be minted.
     Status(StatusArgs),
     /// Run a command as a role identity.
+    #[command(disable_help_subcommand = true)]
     As(AsArgs),
     /// Start an agent session that plans the work on an issue.
     Plan(PlanArgs),
@@ -86,11 +88,34 @@ pub struct AsArgs {
 
 #[derive(Debug, Subcommand)]
 pub enum RoleCommand {
-    /// Submit a pull request review. Reads JSON from stdin by default.
+    /// Submit a pull request review.
+    ///
+    /// Supply one JSON object via --body, --body-file or standard input.
+    ///
+    /// Example:
+    /// {
+    ///   "body": "Please fix the error handling.",
+    ///   "comments": [
+    ///     {"path": "src/lib.rs", "line": 12, "body": "Propagate the error."},
+    ///     {"path": "src/lib.rs", "start_line": 20, "line": 24,
+    ///      "side": "RIGHT", "body": "Check this range."}
+    ///   ],
+    ///   "resolve_thread_ids": ["PRRT_example1"]
+    /// }
+    ///
+    /// The review body is required and may be empty. COMMENT and REQUEST_CHANGES
+    /// need text or an inline comment. Both arrays are optional.
+    ///
+    /// Each comment needs a file path, a positive line number and a body.
+    /// Optional start_line begins a range ending at line. Side defaults to
+    /// RIGHT (new file). Use LEFT for the old file.
+    ///
+    /// Use thread IDs from threads to resolve verified fixes after posting.
+    #[command(verbatim_doc_comment)]
     SubmitReview(SubmitReviewArgs),
     /// List review threads on a pull request.
     Threads(ThreadsArgs),
-    /// Reply inline to a review thread. Reads the body from stdin by default.
+    /// Reply inline to a review thread.
     Reply(ReplyArgs),
     /// Print the `Co-authored-by` trailer line for this role's bot.
     CoAuthor,

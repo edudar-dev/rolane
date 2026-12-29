@@ -272,7 +272,8 @@ leaves the thread open for the reviewer. It prints `thread_id:`, `comment_id:` a
 
 Both `reply` and `submit-review` read UTF-8 from standard input by default. Use either
 `--body` for inline text or `--body-file` for a file. Both commands trim trailing whitespace
-and reject blank input.
+and reject blank input. Run `rolane as reviewer submit-review --help` for the review JSON
+format.
 
 ```sh
 rolane as implementer reply PRRT_example --body "Fixed in abc1234."

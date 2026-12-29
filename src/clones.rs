@@ -1,6 +1,6 @@
 //! Finding the local clone of a repository under the configured root folders.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use crate::config::{DetectedRepo, Repo};
@@ -54,19 +54,21 @@ pub fn find_clone(
 }
 
 /// Every clone in the roots, once each even when roots repeat or link to each other. A
-/// linked worktree has a `.git` file instead of a folder and belongs to its clone.
-fn clones_in(roots: &[PathBuf]) -> Result<BTreeSet<PathBuf>, String> {
-    let mut clones = BTreeSet::new();
+/// linked worktree has a `.git` file instead of a folder and belongs to its clone. Resolved
+/// paths only tell clones apart: on Windows they have a form many programs do not take.
+fn clones_in(roots: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
+    let mut clones = BTreeMap::new();
     for root in roots {
         let unreadable = |error| format!("cannot read `{}`: {error}", root.display());
         for entry in root.read_dir().map_err(unreadable)? {
             let folder = entry.map_err(unreadable)?.path();
             if folder.join(".git").is_dir() {
-                clones.insert(folder.canonicalize().map_err(unreadable)?);
+                let resolved = folder.canonicalize().map_err(unreadable)?;
+                clones.entry(resolved).or_insert(folder);
             }
         }
     }
-    Ok(clones)
+    Ok(clones.into_values().collect())
 }
 
 fn is_on_github(origin: &DetectedRepo, repo: &Repo) -> bool {

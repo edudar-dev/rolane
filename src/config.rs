@@ -199,30 +199,43 @@ impl DetectedRepo {
 
 /// The repository for a command: `--repo`, or the `origin` of the current directory.
 pub fn detect_repo(repo_flag: Option<&str>) -> Result<DetectedRepo, String> {
-    resolve_repo(repo_flag, || git_origin_url(Path::new(".")))
+    resolve_repo(repo_flag, || git_origin_url(Command::new("git")))
 }
 
 /// The repository the `origin` of the clone in `folder` points at.
 pub fn origin_of(folder: &Path) -> Result<DetectedRepo, String> {
-    resolve_repo(None, || git_origin_url(folder))
+    resolve_repo(None, || git_origin_url(clone_git(folder)))
 }
 
 /// The top folder of the clone or worktree the current directory is in.
 pub fn current_clone() -> Result<PathBuf, String> {
-    git_output(Path::new("."), &["rev-parse", "--show-toplevel"])
+    git_output(Command::new("git"), &["rev-parse", "--show-toplevel"])
         .map(|folder| PathBuf::from(folder.trim_end_matches(['\r', '\n'])))
         .map_err(|error| format!("cannot find the clone of the current directory: {error}"))
 }
 
-fn git_origin_url(folder: &Path) -> Result<String, String> {
-    git_output(folder, &["remote", "get-url", "origin"])
+/// What points `git` at a repository other than the one in its working directory.
+const REPOSITORY_VARS: [&str; 3] = ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR"];
+
+/// `git` in the clone in `folder`, also when rolane was started where `git` had been
+/// pointed at another repository, such as in a hook.
+pub fn clone_git(folder: &Path) -> Command {
+    let mut git = Command::new("git");
+    git.current_dir(folder);
+    for variable in REPOSITORY_VARS {
+        git.env_remove(variable);
+    }
+    git
+}
+
+fn git_origin_url(git: Command) -> Result<String, String> {
+    git_output(git, &["remote", "get-url", "origin"])
         .map_err(|error| format!("cannot read the origin remote ({error}); pass --repo owner/repo"))
 }
 
-fn git_output(folder: &Path, args: &[&str]) -> Result<String, String> {
-    let output = Command::new("git")
+fn git_output(mut git: Command, args: &[&str]) -> Result<String, String> {
+    let output = git
         .args(args)
-        .current_dir(folder)
         .output()
         .map_err(|error| format!("cannot run git: {error}"))?;
     if !output.status.success() {

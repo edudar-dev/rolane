@@ -2,6 +2,7 @@
 //! and is saved for the person to open (D18).
 
 pub mod claude;
+pub mod codex;
 pub mod prompt;
 pub mod turn;
 

@@ -10,6 +10,7 @@ mod init;
 mod input;
 mod issue;
 mod output;
+mod plan;
 mod review;
 mod secrets;
 mod status;

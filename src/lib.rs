@@ -10,6 +10,7 @@ pub mod init;
 pub mod input;
 pub mod issue;
 pub mod output;
+pub mod plan;
 pub mod review;
 pub mod secrets;
 pub mod status;

@@ -8,7 +8,9 @@ pub mod forge;
 pub mod gh;
 pub mod init;
 pub mod input;
+pub mod issue;
 pub mod output;
+pub mod plan;
 pub mod review;
 pub mod secrets;
 pub mod status;
@@ -16,14 +18,19 @@ pub mod status;
 use std::ffi::OsString;
 use std::process::ExitCode;
 
-use cli::{Command, InitArgs, ReplyArgs, RoleCommand, StatusArgs, SubmitReviewArgs, ThreadsArgs};
+use cli::{
+    Command, Harness, InitArgs, PlanArgs, ReplyArgs, RoleCommand, StatusArgs, SubmitReviewArgs,
+    ThreadsArgs,
+};
 use config::{Config, DetectedRepo, Repo, detect_repo};
 use forge::{Access, Forge, ReviewThreads, Token};
+use issue::IssueReference;
 
 pub fn run(command: &Command) -> Result<ExitCode, String> {
     match command {
         Command::Init(args) => init(args),
         Command::Status(args) => status(args),
+        Command::Plan(args) => plan(args),
         Command::As(args) => match &args.command {
             RoleCommand::SubmitReview(submit_args) => submit_review(&args.role, submit_args),
             RoleCommand::Threads(threads_args) => threads(&args.role, threads_args),
@@ -180,6 +187,39 @@ fn gh(role_name: &str, args: &[OsString]) -> Result<ExitCode, String> {
         eprintln!("rolane: {}", gh::fallback_notice(role_name, &repo));
     }
     gh::run(gh::command(&access, &repo, args))
+}
+
+const NO_CURRENT_REPO: &str = "the current directory has no `origin` on github.com that rolane \
+    can read; run this in a clone of the issue's repository or pass the issue URL";
+
+/// Hands an issue to a harness, in the clone of its repository (D18).
+fn plan(args: &PlanArgs) -> Result<ExitCode, String> {
+    let (repo, number, folder) = match IssueReference::parse(&args.issue)? {
+        IssueReference::Url(repo, number) => {
+            let roots = Config::load(&config::default_path()?)?.code_roots(&config::home()?)?;
+            let folder = clones::find_clone(&repo, &roots, config::origin_of)?;
+            (repo, number, folder)
+        }
+        IssueReference::Number(number) => {
+            // The reason from `detect_repo` advises `--repo`, which `plan` does not have.
+            let repo = detect_repo(None)
+                .and_then(DetectedRepo::for_github)
+                .map_err(|_| NO_CURRENT_REPO)?;
+            (repo, number, config::current_clone()?)
+        }
+    };
+    let mut command = match args.with {
+        Harness::Claude => plan::claude_command(&repo, number, &folder),
+    };
+    let status = command.status().map_err(|error| {
+        let program = command.get_program().display();
+        format!("cannot start `{program}` in {}: {error}", folder.display())
+    })?;
+    Ok(if status.success() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    })
 }
 
 /// Prints the report, and fails when any role has an error (D11).

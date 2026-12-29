@@ -27,7 +27,10 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | Module | Responsibility |
 |---|---|
 | `cli`, `input`, `output` | Argument shapes and `argv[0]` shim, body sources, text and JSON |
-| `config` | Role configuration and repository detection |
+| `config` | Role configuration, `code_roots` and repository detection |
+| `clones` | Which local folder is the clone of a repository |
+| `issue` | How an issue is named |
+| `plan` | The harness command that plans an issue |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |
 | `forge` | GitHub authentication, token minting, HTTPS, reviews and threads |
@@ -40,7 +43,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 
 - The tool is `rolane`, a standalone Rust binary installed as `rolane` on `PATH`.
 - One binary with role-scoped subcommands: `rolane as <role> <cmd>` and
-  `rolane init <role>`, plus `rolane status`.
+  `rolane init <role>`, plus `rolane status` and `rolane plan <issue>`.
 - Optional `argv[0]` symlinks: `rolane-<role> <cmd>` is `rolane as <role> <cmd>`, and
   `gh-<role> <args...>` is `rolane as <role> gh <args...>`. Directories and a Windows
   `.exe` suffix are ignored; plain `rolane` has no role.
@@ -222,6 +225,21 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
   `gh api` with endpoints rolane builds, `GH_HOST` pinned, no role token), as that
   login. It uses the same checks as the installed path. The acting identity is
   `<slug>[bot]` there and `gh api user` here.
+
+## Harness sessions (D18)
+
+`rolane plan <issue> --with claude` finds the clone and starts the harness there with a
+one-line request that names the issue. It does not read the issue, follow the session or
+handle its result; the harness does that with its own tools, skills and permissions.
+
+- A number means the clone or worktree of the current directory. A URL means the clone in
+  `code_roots` whose `origin` is that repository; only folders directly inside a root are
+  looked at. None or several is an error.
+- Claude Code runs as a background session (`claude --bg`) in plan mode, so it asks before
+  it edits. Plan mode is the only limit rolane sets: the person's own Claude settings and
+  MCP servers apply.
+- No role token is minted or passed on. Harnesses are a fixed list; there is no setting for
+  another command (D7).
 
 ## Code scanning (D16)
 

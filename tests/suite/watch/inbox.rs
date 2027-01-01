@@ -176,6 +176,22 @@ fn a_failed_later_page_is_asked_for_again_without_the_tag() {
 }
 
 #[test]
+fn after_a_rate_limited_post_the_listing_is_asked_for_without_the_tag() {
+    let (mut inbox, http) = inbox();
+    http.installed().answers_with(200, "[]", tagged());
+    count(inbox.comments(&widget(), Some(SINCE)));
+    let headers = Headers {
+        retry_after: Some(120),
+        ..Headers::default()
+    };
+    http.answers_with(403, "", headers).answers(200, "[]");
+    assert!(inbox.reply(&widget(), 7, "hello").is_err());
+    http.sent();
+    count(inbox.comments(&widget(), Some(SINCE)));
+    assert!(!http.sent()[0].contains("unless"));
+}
+
+#[test]
 fn without_a_starting_time_one_page_is_enough() {
     let (mut inbox, http) = inbox();
     http.installed().answers(200, &page(PAGE_SIZE, SINCE));

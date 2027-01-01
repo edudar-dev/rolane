@@ -19,7 +19,6 @@ pub mod status;
 pub mod watch;
 
 use std::ffi::OsString;
-use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -27,7 +26,7 @@ use cli::{
     Command, Harness, InitArgs, ReplyArgs, RoleCommand, SessionArgs, StatusArgs, SubmitReviewArgs,
     ThreadsArgs,
 };
-use config::{Config, DetectedRepo, Repo, detect_repo};
+use config::{Config, DetectedRepo, Repo, detect_repo, start_error};
 use forge::{Access, Forge, ReviewThreads, Token};
 use issue::{Assignment, IssueReference};
 
@@ -244,20 +243,14 @@ fn implement(args: &SessionArgs) -> Result<ExitCode, String> {
         notes: None,
     };
     let issue = format!("{}/{}#{number}", repo.owner, repo.name);
-    let path = session_log::log_path(&config::home()?, &repo, number);
-    // Held until the session is started, so two commands at once cannot both pass.
-    let log = session_log::claim(&path)?.ok_or_else(|| {
-        format!(
-            "a session already works on {issue}; its output is in {}",
-            path.display()
-        )
-    })?;
-    if let Some(id) = unfinished_claude_session(&repo, number)? {
-        return Err(format!(
-            "a Claude Code session already works on {issue} or waits for you; open it with \
-             `claude attach {id}`"
-        ));
-    }
+    let home = config::home()?;
+    let path = session_log::log_path(&home, &repo, number);
+    // Held until the session is started.
+    let log = implement::claim_issue(&home, &repo, number, implement::claude_agents).map_err(
+        |refusal| match refusal {
+            implement::Refusal::Busy(why) | implement::Refusal::Failed(why) => why,
+        },
+    )?;
     match args.with {
         Harness::Claude => run_harness(implement::claude_command(&assignment, &folder)),
         Harness::Codex => {
@@ -275,21 +268,6 @@ fn implement(args: &SessionArgs) -> Result<ExitCode, String> {
     }
 }
 
-/// Asks Claude Code, if it is installed.
-fn unfinished_claude_session(repo: &Repo, number: u64) -> Result<Option<String>, String> {
-    let mut command = std::process::Command::new("claude");
-    let output = match command.args(["agents", "--json"]).output() {
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
-        output => output.map_err(|error| start_error(&command, &error))?,
-    };
-    if !output.status.success() {
-        let reason = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("`claude agents --json` failed: {}", reason.trim()));
-    }
-    let agents = String::from_utf8_lossy(&output.stdout);
-    implement::unfinished_claude_session(&agents, repo, number)
-}
-
 fn run_harness(mut command: std::process::Command) -> Result<ExitCode, String> {
     let status = command
         .status()
@@ -299,13 +277,6 @@ fn run_harness(mut command: std::process::Command) -> Result<ExitCode, String> {
     } else {
         ExitCode::FAILURE
     })
-}
-
-fn start_error(command: &std::process::Command, error: &std::io::Error) -> String {
-    let program = command.get_program().display();
-    let folder = command.get_current_dir();
-    let place = folder.map_or(String::new(), |folder| format!(" in {}", folder.display()));
-    format!("cannot start `{program}`{place}: {error}")
 }
 
 /// Prints the report, and fails when any role has an error (D11).

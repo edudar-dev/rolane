@@ -253,6 +253,14 @@ pub fn clone_command(program: &str, folder: &Path) -> Command {
     command
 }
 
+/// Names the program, and the folder it was to run in, which is often what is missing.
+pub fn start_error(command: &Command, error: &std::io::Error) -> String {
+    let program = command.get_program().display();
+    let folder = command.get_current_dir();
+    let place = folder.map_or(String::new(), |folder| format!(" in {}", folder.display()));
+    format!("cannot start `{program}`{place}: {error}")
+}
+
 fn git_origin_url(git: Command) -> Result<String, String> {
     git_output(git, &["remote", "get-url", "origin"])
         .map_err(|error| format!("cannot read the origin remote ({error})"))

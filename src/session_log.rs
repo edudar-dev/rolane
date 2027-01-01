@@ -3,6 +3,7 @@
 use std::fs::{File, OpenOptions};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use crate::config::Repo;
 
@@ -58,4 +59,32 @@ fn open_unless_held(mut options: OpenOptions, path: &Path) -> io::Result<Option<
         Err(error) if error.raw_os_error() == Some(ERROR_SHARING_VIOLATION) => Ok(None),
         Err(error) => Err(error),
     }
+}
+
+/// Sends the program's output to `log` and keeps it running when the terminal closes.
+pub fn write_into(command: &mut Command, log: File) -> Result<(), String> {
+    let errors = log
+        .try_clone()
+        .map_err(|error| format!("cannot share the session log: {error}"))?;
+    command.stdout(log).stderr(errors);
+    detach(command);
+    Ok(())
+}
+
+#[cfg(unix)]
+fn detach(command: &mut Command) {
+    use std::os::unix::process::CommandExt;
+
+    const NEW_GROUP: i32 = 0;
+    command.process_group(NEW_GROUP);
+}
+
+/// A new process group and no console, so closing this one does not end the program.
+#[cfg(windows)]
+fn detach(command: &mut Command) {
+    use std::os::windows::process::CommandExt;
+
+    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    command.creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
 }

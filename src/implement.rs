@@ -2,13 +2,15 @@
 //! and does the work with its own skills; rolane only starts one session at a time.
 
 use std::fs::File;
+use std::io::ErrorKind;
 use std::path::Path;
 use std::process::{Command, Stdio};
 
 use serde::Deserialize;
 
-use crate::config::{Repo, clone_command};
+use crate::config::{Repo, clone_command, start_error};
 use crate::issue::Assignment;
+use crate::session_log;
 
 /// Starts a saved Claude Code session in the background, in a worktree it creates.
 pub fn claude_command(issue: &Assignment, folder: &Path) -> Command {
@@ -26,37 +28,65 @@ pub fn claude_command(issue: &Assignment, folder: &Path) -> Command {
 /// Its sandbox blocks commits and the network; `--approve-for-me` has its own reviewer
 /// decide on each command that needs them.
 pub fn codex_command(issue: &Assignment, folder: &Path, log: File) -> Result<Command, String> {
-    let errors = log
-        .try_clone()
-        .map_err(|error| format!("cannot share the session log: {error}"))?;
     let mut command = clone_command("codex", folder);
     command
         .args(["exec", "--worktree", "--approve-for-me"])
         .arg(request(issue))
-        .stdin(Stdio::null())
-        .stdout(log)
-        .stderr(errors);
-    detach(&mut command);
+        .stdin(Stdio::null());
+    session_log::write_into(&mut command, log)?;
     Ok(command)
 }
 
-/// Keeps the session running when the terminal it was started from closes.
-#[cfg(unix)]
-fn detach(command: &mut Command) {
-    use std::os::unix::process::CommandExt;
-
-    const NEW_GROUP: i32 = 0;
-    command.process_group(NEW_GROUP);
+/// Why no implementing session may start.
+#[derive(Debug)]
+pub enum Refusal {
+    /// One already works on the issue.
+    Busy(String),
+    Failed(String),
 }
 
-/// Keeps the session running when the console it was started from closes.
-#[cfg(windows)]
-fn detach(command: &mut Command) {
-    use std::os::windows::process::CommandExt;
+/// Takes the issue for one implementing session and returns its log, which is to be
+/// held until the session has started, so that two cannot both pass.
+pub fn claim_issue(
+    home: &Path,
+    repo: &Repo,
+    number: u64,
+    claude_agents: impl FnOnce() -> Result<Option<String>, String>,
+) -> Result<File, Refusal> {
+    let issue = format!("{}/{}#{number}", repo.owner, repo.name);
+    let path = session_log::log_path(home, repo, number);
+    let log = session_log::claim(&path)
+        .map_err(Refusal::Failed)?
+        .ok_or_else(|| {
+            Refusal::Busy(format!(
+                "a session already works on {issue}; its output is in {}",
+                path.display()
+            ))
+        })?;
+    let Some(agents) = claude_agents().map_err(Refusal::Failed)? else {
+        return Ok(log);
+    };
+    match unfinished_claude_session(&agents, repo, number).map_err(Refusal::Failed)? {
+        Some(id) => Err(Refusal::Busy(format!(
+            "a Claude Code session already works on {issue} or waits for you; open it with \
+             `claude attach {id}`"
+        ))),
+        None => Ok(log),
+    }
+}
 
-    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    command.creation_flags(CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
+/// What `claude agents --json` prints, or `None` when Claude Code is not installed.
+pub fn claude_agents() -> Result<Option<String>, String> {
+    let mut command = Command::new("claude");
+    let output = match command.args(["agents", "--json"]).output() {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        output => output.map_err(|error| start_error(&command, &error))?,
+    };
+    if !output.status.success() {
+        let reason = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("`claude agents --json` failed: {}", reason.trim()));
+    }
+    Ok(Some(String::from_utf8_lossy(&output.stdout).into_owned()))
 }
 
 /// An entry of `claude agents --json`; sessions open in a terminal have fewer fields.

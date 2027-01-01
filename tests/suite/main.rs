@@ -16,3 +16,4 @@ mod review;
 mod secrets;
 mod session_log;
 mod status;
+mod watch;

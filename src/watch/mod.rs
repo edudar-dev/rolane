@@ -3,3 +3,4 @@
 pub mod command;
 pub mod inbox;
 pub mod seen;
+pub mod watcher;

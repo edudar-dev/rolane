@@ -3,7 +3,9 @@ use std::process::Command;
 
 use crate::support::temp_dir::TempDir;
 use rolane::config::Repo;
-use rolane::implement::{claude_command, codex_command, unfinished_claude_session};
+use rolane::implement::{
+    Refusal, claim_issue, claude_command, codex_command, unfinished_claude_session,
+};
 use rolane::issue::Assignment;
 use rolane::session_log::claim;
 
@@ -132,4 +134,37 @@ fn claude_sessions_for_anything_else_do_not_count() {
 fn an_unreadable_claude_session_list_is_an_error() {
     let error = unfinished_claude_session("no sessions", &widget(), 7).unwrap_err();
     assert!(error.contains("claude agents --json"), "{error}");
+}
+
+#[test]
+fn an_issue_is_claimed_for_one_implementing_session() {
+    let home = TempDir::new();
+    let none = || Ok(None);
+    let held = claim_issue(&home.0, &widget(), 7, none).unwrap();
+    let second = claim_issue(&home.0, &widget(), 7, none).unwrap_err();
+    assert!(
+        matches!(&second, Refusal::Busy(why) if why.contains("7.log")),
+        "{second:?}"
+    );
+    drop(held);
+    assert!(claim_issue(&home.0, &widget(), 7, none).is_ok());
+}
+
+#[test]
+fn an_unfinished_claude_session_keeps_the_issue() {
+    let home = TempDir::new();
+    let agents = || Ok(Some(agent("implement my-org/widget#7", "blocked")));
+    let refusal = claim_issue(&home.0, &widget(), 7, agents).unwrap_err();
+    assert!(
+        matches!(&refusal, Refusal::Busy(why) if why.contains("claude attach 0a1b2c3d")),
+        "{refusal:?}"
+    );
+}
+
+#[test]
+fn a_session_list_that_cannot_be_read_claims_nothing() {
+    let home = TempDir::new();
+    let broken = || Err("cannot start `claude`".to_owned());
+    let refusal = claim_issue(&home.0, &widget(), 7, broken).unwrap_err();
+    assert!(matches!(refusal, Refusal::Failed(_)), "{refusal:?}");
 }

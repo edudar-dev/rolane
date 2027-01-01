@@ -298,3 +298,29 @@ fn reads_the_origin_of_a_real_clone() {
     }
     assert_eq!(origin_of(&clone.0).unwrap().for_github(), Ok(widget()));
 }
+
+#[test]
+fn the_maintainer_is_a_login_at_the_top_of_the_file_and_survives_a_save() {
+    let dir = TempDir::new();
+    let path = dir.0.join("config.toml");
+    let saved = config(&format!("maintainer = \"octocat\"\n{TWO_ROLES}"));
+    saved.save(&path).unwrap();
+    assert_eq!(Config::load(&path).unwrap().maintainer(), Ok("octocat"));
+}
+
+#[test]
+fn a_missing_or_unusable_maintainer_says_what_to_add() {
+    for text in [
+        "",
+        "maintainer = \"\"",
+        "maintainer = \"@octocat\"",
+        "maintainer = \"myname-implementer[bot]\"",
+        "maintainer = \"two names\"",
+    ] {
+        let error = config(text).maintainer().map(str::to_owned).unwrap_err();
+        assert!(
+            error.contains("maintainer = \"<login>\""),
+            "{text}: {error}"
+        );
+    }
+}

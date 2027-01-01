@@ -44,6 +44,8 @@ impl Role {
 pub struct Config {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     code_roots: Vec<PathBuf>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    maintainer: Option<String>,
     #[serde(default)]
     roles: BTreeMap<String, toml::Table>,
 }
@@ -71,6 +73,19 @@ impl Config {
             std::fs::write(path, &text)
         };
         write().map_err(|error| format!("cannot write {}: {error}", path.display()))
+    }
+
+    /// The GitHub login whose comments `watch` acts on.
+    pub fn maintainer(&self) -> Result<&str, String> {
+        // A login has no spaces, `@` or `[bot]`, and a bot's comments never count.
+        let is_login = |login: &&str| {
+            !login.is_empty() && login.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+        };
+        self.maintainer.as_deref().filter(is_login).ok_or_else(|| {
+            "no usable `maintainer` is configured; add `maintainer = \"<login>\"` with your \
+             GitHub login at the top of the config file, above the roles"
+                .to_owned()
+        })
     }
 
     /// The folders that hold local clones, with a leading `~` standing for `home`.

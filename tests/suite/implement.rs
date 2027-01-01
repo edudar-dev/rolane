@@ -4,6 +4,7 @@ use std::process::Command;
 use crate::support::temp_dir::TempDir;
 use rolane::config::Repo;
 use rolane::implement::{claude_command, codex_command, unfinished_claude_session};
+use rolane::issue::Assignment;
 use rolane::session_log::claim;
 
 const REQUEST: &str = "Implement https://github.com/my-org/widget/issues/7. Work in this \
@@ -23,9 +24,32 @@ fn args(command: &Command) -> Vec<&str> {
     args.map(|arg| arg.to_str().unwrap()).collect()
 }
 
+fn issue(repo: &Repo) -> Assignment<'_> {
+    Assignment {
+        repo,
+        number: 7,
+        notes: None,
+    }
+}
+
+#[test]
+fn notes_follow_the_request() {
+    let repo = widget();
+    let assignment = Assignment {
+        notes: Some("keep it small"),
+        ..issue(&repo)
+    };
+    let command = claude_command(&assignment, Path::new("widget-clone"));
+    let request = command.get_args().last().unwrap().to_str().unwrap();
+    assert_eq!(
+        request,
+        format!("{REQUEST}\n\nNotes from the maintainer:\nkeep it small")
+    );
+}
+
 #[test]
 fn claude_works_in_its_own_worktree_with_automatic_approval() {
-    let command = claude_command(&widget(), 7, Path::new("widget-clone"));
+    let command = claude_command(&issue(&widget()), Path::new("widget-clone"));
     assert_eq!(command.get_program(), "claude");
     assert_eq!(command.get_current_dir(), Some(Path::new("widget-clone")));
     assert_eq!(
@@ -47,7 +71,7 @@ fn claude_works_in_its_own_worktree_with_automatic_approval() {
 fn codex_works_in_its_own_worktree_with_automatic_approval() {
     let folder = TempDir::new();
     let log = claim(&folder.0.join("7.log")).unwrap().unwrap();
-    let command = codex_command(&widget(), 7, Path::new("widget-clone"), log).unwrap();
+    let command = codex_command(&issue(&widget()), Path::new("widget-clone"), log).unwrap();
     assert_eq!(command.get_program(), "codex");
     assert_eq!(command.get_current_dir(), Some(Path::new("widget-clone")));
     assert_eq!(

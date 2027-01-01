@@ -29,10 +29,11 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `cli`, `input`, `output` | Argument shapes and `argv[0]` shim, body sources, text and JSON |
 | `config` | Role configuration, `code_roots` and repository detection |
 | `clones` | Which local folder is the clone of a repository |
-| `issue` | How an issue is named |
+| `issue` | How an issue is named, and what is handed to a harness |
 | `plan` | The harness command that plans an issue |
 | `implement` | The harness command that implements an issue, and whether one already runs |
 | `session_log` | The log of a detached session, held while it runs |
+| `watch` | Reading an issue comment as a command |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |
 | `forge` | GitHub authentication, token minting, HTTPS, reviews and threads |

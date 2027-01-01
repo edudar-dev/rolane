@@ -1,0 +1,1036 @@
+{
+  "commit" : "0848c5f",
+  "date" : "2027-01-01T23:42:30Z",
+  "formatVersion" : 1,
+  "hasTestsPage" : true,
+  "lines" : {
+    "covered" : 3741,
+    "total" : 4203
+  },
+  "modules" : [
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 31,
+            "total" : 32
+          },
+          "path" : "cli.rs",
+          "regions" : {
+            "covered" : 37,
+            "total" : 40
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 31,
+        "total" : 32
+      },
+      "name" : "cli.rs",
+      "regions" : {
+        "covered" : 37,
+        "total" : 40
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 89,
+            "total" : 89
+          },
+          "path" : "clones.rs",
+          "regions" : {
+            "covered" : 87,
+            "total" : 89
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 89,
+        "total" : 89
+      },
+      "name" : "clones.rs",
+      "regions" : {
+        "covered" : 87,
+        "total" : 89
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 53,
+            "total" : 53
+          },
+          "path" : "config/origin.rs",
+          "regions" : {
+            "covered" : 57,
+            "total" : 58
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 53,
+        "total" : 53
+      },
+      "name" : "config",
+      "regions" : {
+        "covered" : 57,
+        "total" : 58
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 137,
+            "total" : 149
+          },
+          "path" : "config.rs",
+          "regions" : {
+            "covered" : 168,
+            "total" : 200
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 137,
+        "total" : 149
+      },
+      "name" : "config.rs",
+      "regions" : {
+        "covered" : 168,
+        "total" : 200
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 165,
+            "total" : 171
+          },
+          "path" : "diff.rs",
+          "regions" : {
+            "covered" : 229,
+            "total" : 252
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 165,
+        "total" : 171
+      },
+      "name" : "diff.rs",
+      "regions" : {
+        "covered" : 229,
+        "total" : 252
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 60,
+            "total" : 60
+          },
+          "path" : "forge/answers.rs",
+          "regions" : {
+            "covered" : 73,
+            "total" : 75
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 19,
+            "total" : 20
+          },
+          "path" : "forge/app_jwt.rs",
+          "regions" : {
+            "covered" : 19,
+            "total" : 21
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 63,
+            "total" : 63
+          },
+          "path" : "forge/comments.rs",
+          "regions" : {
+            "covered" : 85,
+            "total" : 88
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 71,
+            "total" : 71
+          },
+          "path" : "forge/gh_reviews.rs",
+          "regions" : {
+            "covered" : 98,
+            "total" : 100
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 88,
+            "total" : 88
+          },
+          "path" : "forge/github.rs",
+          "regions" : {
+            "covered" : 107,
+            "total" : 109
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 4,
+            "total" : 26
+          },
+          "path" : "forge/http.rs",
+          "regions" : {
+            "covered" : 4,
+            "total" : 35
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 8,
+            "total" : 8
+          },
+          "path" : "forge/http/policy.rs",
+          "regions" : {
+            "covered" : 3,
+            "total" : 3
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 30,
+            "total" : 32
+          },
+          "path" : "forge/http/wire.rs",
+          "regions" : {
+            "covered" : 25,
+            "total" : 32
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 87,
+            "total" : 87
+          },
+          "path" : "forge/installed.rs",
+          "regions" : {
+            "covered" : 108,
+            "total" : 108
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 37,
+            "total" : 37
+          },
+          "path" : "forge/limits.rs",
+          "regions" : {
+            "covered" : 39,
+            "total" : 41
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 46,
+            "total" : 46
+          },
+          "path" : "forge/mint.rs",
+          "regions" : {
+            "covered" : 44,
+            "total" : 44
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 9,
+            "total" : 26
+          },
+          "path" : "forge/mod.rs",
+          "regions" : {
+            "covered" : 9,
+            "total" : 30
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 60,
+            "total" : 61
+          },
+          "path" : "forge/registration.rs",
+          "regions" : {
+            "covered" : 65,
+            "total" : 66
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 58,
+            "total" : 58
+          },
+          "path" : "forge/review_wire.rs",
+          "regions" : {
+            "covered" : 68,
+            "total" : 68
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 112,
+            "total" : 112
+          },
+          "path" : "forge/threads.rs",
+          "regions" : {
+            "covered" : 118,
+            "total" : 119
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 752,
+        "total" : 795
+      },
+      "name" : "forge",
+      "regions" : {
+        "covered" : 865,
+        "total" : 939
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 19,
+            "total" : 19
+          },
+          "path" : "gh/process.rs",
+          "regions" : {
+            "covered" : 27,
+            "total" : 27
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 19,
+        "total" : 19
+      },
+      "name" : "gh",
+      "regions" : {
+        "covered" : 27,
+        "total" : 27
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 209,
+            "total" : 243
+          },
+          "path" : "gh.rs",
+          "regions" : {
+            "covered" : 242,
+            "total" : 291
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 209,
+        "total" : 243
+      },
+      "name" : "gh.rs",
+      "regions" : {
+        "covered" : 242,
+        "total" : 291
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 69,
+            "total" : 81
+          },
+          "path" : "implement.rs",
+          "regions" : {
+            "covered" : 77,
+            "total" : 99
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 69,
+        "total" : 81
+      },
+      "name" : "implement.rs",
+      "regions" : {
+        "covered" : 77,
+        "total" : 99
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 4,
+            "total" : 6
+          },
+          "path" : "init/browser.rs",
+          "regions" : {
+            "covered" : 4,
+            "total" : 7
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 21,
+            "total" : 23
+          },
+          "path" : "init/browser/launch.rs",
+          "regions" : {
+            "covered" : 19,
+            "total" : 21
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 3,
+            "total" : 6
+          },
+          "path" : "init/browser/reap.rs",
+          "regions" : {
+            "covered" : 4,
+            "total" : 7
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 63,
+            "total" : 64
+          },
+          "path" : "init/callback.rs",
+          "regions" : {
+            "covered" : 72,
+            "total" : 74
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 114,
+            "total" : 115
+          },
+          "path" : "init/create.rs",
+          "regions" : {
+            "covered" : 114,
+            "total" : 120
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 19,
+            "total" : 19
+          },
+          "path" : "init/form.rs",
+          "regions" : {
+            "covered" : 21,
+            "total" : 21
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 0,
+            "total" : 49
+          },
+          "path" : "init/loopback.rs",
+          "regions" : {
+            "covered" : 0,
+            "total" : 49
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 9,
+            "total" : 9
+          },
+          "path" : "init/loopback/endpoint.rs",
+          "regions" : {
+            "covered" : 15,
+            "total" : 15
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 78,
+            "total" : 86
+          },
+          "path" : "init/loopback/protocol.rs",
+          "regions" : {
+            "covered" : 93,
+            "total" : 108
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 27,
+            "total" : 32
+          },
+          "path" : "init/loopback/wait.rs",
+          "regions" : {
+            "covered" : 15,
+            "total" : 23
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 31,
+            "total" : 32
+          },
+          "path" : "init/role_config.rs",
+          "regions" : {
+            "covered" : 30,
+            "total" : 36
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 369,
+        "total" : 441
+      },
+      "name" : "init",
+      "regions" : {
+        "covered" : 387,
+        "total" : 481
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 43,
+            "total" : 43
+          },
+          "path" : "init.rs",
+          "regions" : {
+            "covered" : 39,
+            "total" : 39
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 43,
+        "total" : 43
+      },
+      "name" : "init.rs",
+      "regions" : {
+        "covered" : 39,
+        "total" : 39
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 26,
+            "total" : 26
+          },
+          "path" : "input.rs",
+          "regions" : {
+            "covered" : 33,
+            "total" : 37
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 26,
+        "total" : 26
+      },
+      "name" : "input.rs",
+      "regions" : {
+        "covered" : 33,
+        "total" : 37
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 33,
+            "total" : 33
+          },
+          "path" : "issue.rs",
+          "regions" : {
+            "covered" : 50,
+            "total" : 53
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 33,
+        "total" : 33
+      },
+      "name" : "issue.rs",
+      "regions" : {
+        "covered" : 50,
+        "total" : 53
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 143,
+            "total" : 310
+          },
+          "path" : "lib.rs",
+          "regions" : {
+            "covered" : 186,
+            "total" : 493
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 143,
+        "total" : 310
+      },
+      "name" : "lib.rs",
+      "regions" : {
+        "covered" : 186,
+        "total" : 493
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 7,
+            "total" : 7
+          },
+          "path" : "main.rs",
+          "regions" : {
+            "covered" : 8,
+            "total" : 8
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 7,
+        "total" : 7
+      },
+      "name" : "main.rs",
+      "regions" : {
+        "covered" : 8,
+        "total" : 8
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 222,
+            "total" : 223
+          },
+          "path" : "output.rs",
+          "regions" : {
+            "covered" : 294,
+            "total" : 300
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 222,
+        "total" : 223
+      },
+      "name" : "output.rs",
+      "regions" : {
+        "covered" : 294,
+        "total" : 300
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 30,
+            "total" : 30
+          },
+          "path" : "plan.rs",
+          "regions" : {
+            "covered" : 30,
+            "total" : 30
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 30,
+        "total" : 30
+      },
+      "name" : "plan.rs",
+      "regions" : {
+        "covered" : 30,
+        "total" : 30
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 121,
+            "total" : 122
+          },
+          "path" : "review/guard.rs",
+          "regions" : {
+            "covered" : 108,
+            "total" : 109
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 12,
+            "total" : 12
+          },
+          "path" : "review/handover.rs",
+          "regions" : {
+            "covered" : 15,
+            "total" : 15
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 83,
+            "total" : 84
+          },
+          "path" : "review/input.rs",
+          "regions" : {
+            "covered" : 105,
+            "total" : 108
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 10,
+            "total" : 11
+          },
+          "path" : "review/mod.rs",
+          "regions" : {
+            "covered" : 11,
+            "total" : 13
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 88,
+            "total" : 93
+          },
+          "path" : "review/submit.rs",
+          "regions" : {
+            "covered" : 108,
+            "total" : 116
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 314,
+        "total" : 322
+      },
+      "name" : "review",
+      "regions" : {
+        "covered" : 347,
+        "total" : 361
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 10,
+            "total" : 10
+          },
+          "path" : "secrets/keyring_error.rs",
+          "regions" : {
+            "covered" : 15,
+            "total" : 15
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 10,
+        "total" : 10
+      },
+      "name" : "secrets",
+      "regions" : {
+        "covered" : 15,
+        "total" : 15
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 14,
+            "total" : 31
+          },
+          "path" : "secrets.rs",
+          "regions" : {
+            "covered" : 14,
+            "total" : 44
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 14,
+        "total" : 31
+      },
+      "name" : "secrets.rs",
+      "regions" : {
+        "covered" : 14,
+        "total" : 44
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 39,
+            "total" : 43
+          },
+          "path" : "session_log.rs",
+          "regions" : {
+            "covered" : 40,
+            "total" : 51
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 39,
+        "total" : 43
+      },
+      "name" : "session_log.rs",
+      "regions" : {
+        "covered" : 40,
+        "total" : 51
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 72,
+            "total" : 72
+          },
+          "path" : "status.rs",
+          "regions" : {
+            "covered" : 74,
+            "total" : 75
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 72,
+        "total" : 72
+      },
+      "name" : "status.rs",
+      "regions" : {
+        "covered" : 74,
+        "total" : 75
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 22,
+            "total" : 22
+          },
+          "path" : "timestamp.rs",
+          "regions" : {
+            "covered" : 37,
+            "total" : 37
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 22,
+        "total" : 22
+      },
+      "name" : "timestamp.rs",
+      "regions" : {
+        "covered" : 37,
+        "total" : 37
+      }
+    },
+    {
+      "files" : [
+        {
+          "lines" : {
+            "covered" : 105,
+            "total" : 106
+          },
+          "path" : "watch/command.rs",
+          "regions" : {
+            "covered" : 145,
+            "total" : 147
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 134,
+            "total" : 136
+          },
+          "path" : "watch/inbox.rs",
+          "regions" : {
+            "covered" : 164,
+            "total" : 172
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 97,
+            "total" : 102
+          },
+          "path" : "watch/install.rs",
+          "regions" : {
+            "covered" : 112,
+            "total" : 145
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 43,
+            "total" : 60
+          },
+          "path" : "watch/journal.rs",
+          "regions" : {
+            "covered" : 41,
+            "total" : 65
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 39,
+            "total" : 62
+          },
+          "path" : "watch/launchctl.rs",
+          "regions" : {
+            "covered" : 47,
+            "total" : 73
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 56,
+            "total" : 66
+          },
+          "path" : "watch/log.rs",
+          "regions" : {
+            "covered" : 58,
+            "total" : 93
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 38,
+            "total" : 40
+          },
+          "path" : "watch/login_service.rs",
+          "regions" : {
+            "covered" : 50,
+            "total" : 60
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 11,
+            "total" : 11
+          },
+          "path" : "watch/pace.rs",
+          "regions" : {
+            "covered" : 14,
+            "total" : 14
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 45,
+            "total" : 46
+          },
+          "path" : "watch/record.rs",
+          "regions" : {
+            "covered" : 47,
+            "total" : 60
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 54,
+            "total" : 59
+          },
+          "path" : "watch/seen.rs",
+          "regions" : {
+            "covered" : 71,
+            "total" : 83
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 76,
+            "total" : 93
+          },
+          "path" : "watch/sessions.rs",
+          "regions" : {
+            "covered" : 81,
+            "total" : 117
+          }
+        },
+        {
+          "lines" : {
+            "covered" : 175,
+            "total" : 177
+          },
+          "path" : "watch/watcher.rs",
+          "regions" : {
+            "covered" : 188,
+            "total" : 197
+          }
+        }
+      ],
+      "lines" : {
+        "covered" : 873,
+        "total" : 958
+      },
+      "name" : "watch",
+      "regions" : {
+        "covered" : 1018,
+        "total" : 1226
+      }
+    }
+  ],
+  "regions" : {
+    "covered" : 4361,
+    "total" : 5245
+  },
+  "subject" : "Read the current app slug from GET /app on submit-review (#138)",
+  "testGroups" : [
+    {
+      "counts" : {
+        "failed" : 0,
+        "skipped" : 0,
+        "total" : 477
+      }
+    }
+  ],
+  "tests" : {
+    "failed" : 0,
+    "skipped" : 0,
+    "total" : 477
+  }
+}

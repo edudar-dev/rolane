@@ -382,8 +382,8 @@ fn a_plan_for_antigravity_is_queued_and_its_wait_is_told_apart() {
     assert_eq!(
         replies.collect::<Vec<_>>(),
         [
-            "reply #7: Queued a plan for Antigravity. It starts once the app is open and the \
-             rolane sidecar is on.",
+            "reply #7: Queued a plan for Antigravity. It starts once the rolane sidecar is set \
+             up and running; the terminal or the log of `rolane watch` says what it waits for.",
             "reply #7: Queued a plan for Antigravity.",
         ]
     );

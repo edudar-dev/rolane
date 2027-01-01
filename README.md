@@ -313,8 +313,9 @@ rolane plan it with codex
 A command stands at the start of the comment: the implementer bot's `@` name or plain
 `rolane`, then `plan`, `implement` or `fix`, optionally `it`, then `with claude`,
 `with codex` or `with agy`, which only plans. The rest goes to the agent as your notes, and
-cannot turn planning into editing. The bot reacts with eyes and replies with what it understood. A comment that
-addresses it in any other way starts nothing and is answered with the accepted forms.
+cannot turn planning into editing. The bot reacts with eyes and replies with what it
+understood. A comment that addresses it in any other way starts nothing and is answered
+with the accepted forms.
 
 It needs the `implementer` role and, next to `code_roots` above the roles, your GitHub
 login:

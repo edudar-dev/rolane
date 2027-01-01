@@ -327,8 +327,9 @@ fn started(command: &CommentCommand, waits: bool) -> String {
     let (_, doing, harness) = wording(command);
     let said = match command.harness {
         // The sidecar creates the conversation, so all that has happened is the queuing.
-        Harness::Agy if waits => "Queued a plan for Antigravity. It starts once the app is open \
-                                  and the rolane sidecar is on."
+        Harness::Agy if waits => "Queued a plan for Antigravity. It starts once the rolane \
+                                  sidecar is set up and running; the terminal or the log of \
+                                  `rolane watch` says what it waits for."
             .to_owned(),
         Harness::Agy => "Queued a plan for Antigravity.".to_owned(),
         Harness::Claude | Harness::Codex => format!("{doing} with {harness}."),

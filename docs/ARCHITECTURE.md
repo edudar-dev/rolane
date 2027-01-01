@@ -285,8 +285,8 @@ conditional requests. The bot's name is read from GitHub, since an app can be re
 - A command gets the eyes reaction, a session (D18) and a reply. Unlike at the terminal, a
   Codex plan is detached and writes to
   `~/.local/state/rolane/plan/<owner>/<name>/<number>-<comment>.log`.
-- Replies name no path, log or local reason; the terminal and `rolane status` do. A failed
-  reply is not repeated.
+- Replies name no path, log or local reason; the terminal, or the log of a watcher run as
+  a service, does. A failed reply is not repeated.
 - A failure of one repository is reported and the others are still asked. A rate limit
   ends the round, leaving later comments for the next, which waits as long as GitHub says,
   or doubles from two minutes up to a quarter hour. Refused credentials, an unknown app ID or a record that cannot be

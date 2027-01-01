@@ -31,6 +31,7 @@ fn the_id_comes_from_the_answer() {
     ] {
         let error = conversation_id(unexpected).unwrap_err();
         assert!(error.contains("may already exist"), "{error}");
+        assert!(error.ends_with(unexpected), "{error}");
     }
 }
 

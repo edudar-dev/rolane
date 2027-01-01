@@ -64,9 +64,11 @@ pub fn conversation_id(printed: &str) -> Result<String, String> {
         .map(|answer| answer.response.new_conversation.conversation_id)
         .filter(|id| !id.is_empty())
         .ok_or_else(|| {
-            "`agentapi` named no conversation, though one may already exist; look in the \
-             Antigravity app before asking again"
-                .to_owned()
+            format!(
+                "`agentapi` named no conversation, though one may already exist; look in the \
+                 Antigravity app before asking again. It printed: {}",
+                printed.trim()
+            )
         })
 }
 

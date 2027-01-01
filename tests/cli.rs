@@ -299,6 +299,80 @@ fn plan_says_when_git_cannot_run() {
     assert_that!(stderr(&output)).contains("cannot run git");
 }
 
+#[cfg(unix)]
+#[test]
+fn plan_and_implement_refuse_claude_when_not_logged_in() {
+    use std::os::unix::fs::PermissionsExt;
+
+    let home = TestHome::new();
+    let clone = home.0.join("widget");
+    std::fs::create_dir_all(&clone).expect("creates clone");
+    for args in [
+        &["init", "--quiet"][..],
+        &[
+            "remote",
+            "add",
+            "origin",
+            "https://github.com/my-org/widget",
+        ],
+    ] {
+        let status = Command::new("git")
+            .args(args)
+            .current_dir(&clone)
+            .env_remove("GIT_COMMON_DIR")
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .status()
+            .expect("runs git");
+        assert!(status.success());
+    }
+
+    let bin = home.0.join("bin");
+    std::fs::create_dir_all(&bin).expect("creates bin");
+    let marker = home.0.join("started");
+    let script = format!(
+        "#!/bin/sh\n\
+         if [ \"$1\" = \"auth\" ] && [ \"$2\" = \"status\" ] && [ \"$3\" = \"--json\" ]; then\n\
+           echo '{{\"loggedIn\": false}}'\n\
+           exit 1\n\
+         fi\n\
+         echo \"$@\" > \"{}\"\n\
+         exit 0\n",
+        marker.display()
+    );
+    let claude = bin.join("claude");
+    std::fs::write(&claude, script).expect("writes fake claude");
+    let mut perms = std::fs::metadata(&claude)
+        .expect("stats claude")
+        .permissions();
+    perms.set_mode(0o755);
+    std::fs::set_permissions(&claude, perms).expect("chmod fake claude");
+
+    let path = std::env::join_paths(std::iter::once(bin.clone()).chain(std::env::split_paths(
+        &std::env::var_os("PATH").unwrap_or_default(),
+    )))
+    .expect("joins PATH");
+
+    for command in ["plan", "implement"] {
+        let output = home
+            .command(&[command, "7", "--with", "claude"])
+            .current_dir(&clone)
+            .env("PATH", &path)
+            .output()
+            .expect("runs rolane");
+        assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+        assert_that!(stderr(&output)).contains("Claude Code is not logged in");
+        assert_that!(stderr(&output)).contains("claude auth login");
+        assert!(!marker.exists(), "{command} started claude anyway");
+    }
+    assert!(
+        !home
+            .0
+            .join(".local/state/rolane/implement/my-org/widget/7.log")
+            .exists()
+    );
+}
+
 #[test]
 fn plan_runs_only_known_harnesses() {
     let output = run(&["plan", "7", "--with", "sh"]);

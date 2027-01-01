@@ -75,7 +75,7 @@ pub trait Forge {
 }
 
 /// The forge for a configured role, with its key from the OS keyring (D6).
-pub fn connect(role_name: &str, role: &Role) -> Result<impl Forge + ReviewThreads + use<>, String> {
+pub fn connect(role_name: &str, role: &Role) -> Result<github::Github<http::UreqHttp>, String> {
     // GitHub is the only provider a `Role` can name (D2).
     let http = http::UreqHttp::new();
     github::Github::new(role_name, role, &KeyringStore, http, SystemTime::now)
@@ -86,10 +86,10 @@ pub fn installed_reviews(
     token: Token,
     resolver: Option<ThreadResolver>,
     repo: Repo,
-    role: &Role,
+    slug: &str,
 ) -> impl PullRequestReviews + use<> {
     let http = http::UreqHttp::new();
-    installed::InstalledReviews::new(http, token, resolver, repo, &role.slug)
+    installed::InstalledReviews::new(http, token, resolver, repo, slug)
 }
 
 /// The caller's own `gh` login as the reviewer, for a repository without the app (D11).

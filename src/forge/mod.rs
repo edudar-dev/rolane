@@ -2,6 +2,7 @@
 
 pub mod answers;
 pub mod app_jwt;
+pub mod comments;
 pub mod gh_reviews;
 pub mod github;
 pub mod http;

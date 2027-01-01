@@ -1,5 +1,6 @@
 mod answers;
 mod app_jwt;
+mod comments;
 mod gh_reviews;
 mod github;
 mod http;

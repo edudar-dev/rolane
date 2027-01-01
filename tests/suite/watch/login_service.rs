@@ -1,7 +1,6 @@
 use std::env::{join_paths, temp_dir};
 use std::path::{Path, PathBuf};
 
-use crate::support::temp_dir::TempDir;
 use rolane::watch::login_service::{LABEL, plist, plist_path, search_path, stable_program};
 
 #[test]
@@ -43,7 +42,7 @@ fn paths_with_markup_characters_stay_text() {
 #[cfg(target_os = "macos")]
 #[test]
 fn macos_reads_the_agent_file() {
-    let folder = TempDir::new();
+    let folder = crate::support::temp_dir::TempDir::new();
     let path = folder.0.join("agent.plist");
     std::fs::write(&path, plist("/a&b/rolane", "/bin", "/home")).unwrap();
     let lint = std::process::Command::new("plutil")

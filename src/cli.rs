@@ -43,6 +43,21 @@ pub enum Command {
     Implement(SessionArgs),
     /// Start sessions from your own comments on issues, until stopped.
     Watch(WatchArgs),
+    /// The Antigravity sidecar, which creates the conversations rolane queues.
+    // Hidden while it has nothing for a person to run.
+    #[command(hide = true, subcommand, disable_help_subcommand = true)]
+    Sidecar(SidecarCommand),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
+pub enum SidecarCommand {
+    /// Take queued jobs, as the Antigravity app runs it.
+    #[command(hide = true)]
+    Run {
+        /// Folders to add to the `PATH`, to find `git` in.
+        #[arg(long)]
+        search_path: String,
+    },
 }
 
 /// The agent program that runs a session.

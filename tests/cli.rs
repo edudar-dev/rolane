@@ -427,3 +427,20 @@ fn a_second_watcher_is_refused() {
     assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
     assert_that!(stderr(&output)).contains("already runs");
 }
+
+#[test]
+fn the_sidecar_runs_only_under_the_app() {
+    let home = TestHome::new();
+    let output = home
+        .command(&["sidecar", "run", "--search-path", "/usr/bin"])
+        .env_remove("ANTIGRAVITY_EXECUTABLE_DATA_DIR")
+        .output()
+        .expect("runs rolane");
+    assert_eq!(output.status.code(), Some(FAILURE));
+    assert!(
+        stderr(&output).contains("Antigravity app"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!home.0.join(".local").exists());
+}

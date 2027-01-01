@@ -5,6 +5,7 @@ pub mod origin;
 use origin::resolve_repo;
 
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -234,6 +235,13 @@ pub fn detect_repo(repo_flag: Option<&str>) -> Result<Repo, String> {
 /// The repository the `origin` of the clone in `folder` points at.
 pub fn origin_of(folder: &Path) -> Result<DetectedRepo, String> {
     resolve_repo(None, || git_origin_url(clone_command("git", folder)))
+}
+
+/// As [`origin_of`], finding `git` on `search_path`.
+pub fn origin_of_searching(folder: &Path, search_path: &OsStr) -> Result<DetectedRepo, String> {
+    let mut git = clone_command("git", folder);
+    git.env("PATH", search_path);
+    resolve_repo(None, || git_origin_url(git))
 }
 
 /// The top folder of the clone or worktree the current directory is in.

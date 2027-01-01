@@ -1,7 +1,10 @@
+use crate::support::temp_dir::TempDir;
 use rolane::config::{Config, Repo, Role};
 use rolane::forge::{Access, Forge, Token};
-use rolane::output::{Check, StatusReport};
-use rolane::status::check_roles;
+use rolane::output::{Check, StatusReport, WatcherStatus};
+use rolane::session_log::claim;
+use rolane::status::{check_roles, check_watcher};
+use rolane::watch::record::{Recorder, lock_path};
 
 const CONFIG: &str = r#"
 [roles.implementer]
@@ -48,6 +51,13 @@ fn widget() -> Repo {
     }
 }
 
+fn stopped() -> WatcherStatus {
+    WatcherStatus {
+        state: Check::ok("not running"),
+        last_error: None,
+    }
+}
+
 fn config(text: &str) -> Config {
     toml::from_str(text).expect("parses")
 }
@@ -67,7 +77,7 @@ fn check(
         };
         scripted.map(FakeForge).map_err(str::to_owned)
     };
-    check_roles(&config(CONFIG), repo, connect).expect("a report")
+    check_roles(&config(CONFIG), repo, stopped(), connect).expect("a report")
 }
 
 #[test]
@@ -142,6 +152,37 @@ fn missing_repository_still_checks_the_keyring() {
 #[test]
 fn no_roles_is_an_error() {
     let connect = |_: &str, _: &Role| Ok(FakeForge(Scripted::Installed));
-    let error = check_roles(&config(""), Ok(&widget()), connect).unwrap_err();
+    let error = check_roles(&config(""), Ok(&widget()), stopped(), connect).unwrap_err();
     assert!(error.contains("no roles"), "{error}");
+}
+
+#[test]
+fn the_watcher_is_running_while_its_lock_is_held() {
+    let folder = TempDir::new();
+    assert_eq!(check_watcher(&folder.0), stopped());
+    let mut recorder = Recorder::starting(&folder.0, std::time::SystemTime::now).unwrap();
+    let held = claim(&lock_path(&folder.0)).unwrap();
+    assert!(held.is_some());
+    let starting = check_watcher(&folder.0).state.to_string();
+    assert!(starting.contains("keyring"), "{starting}");
+    recorder.watching().unwrap();
+    assert_eq!(check_watcher(&folder.0).state, Check::ok("running"));
+}
+
+#[test]
+fn a_stopped_watcher_keeps_its_last_error() {
+    let folder = TempDir::new();
+    let mut recorder = Recorder::starting(&folder.0, std::time::SystemTime::now).unwrap();
+    recorder.failed("refused").unwrap();
+    let status = check_watcher(&folder.0);
+    assert_eq!(status.state, Check::ok("not running"));
+    assert_eq!(status.last_error.unwrap().text, "refused");
+}
+
+#[test]
+fn a_record_that_cannot_be_read_is_an_error_of_the_watcher_only() {
+    let folder = TempDir::new();
+    std::fs::write(folder.0.join("state.json"), "{").unwrap();
+    let state = check_watcher(&folder.0).state.to_string();
+    assert!(state.starts_with("error: invalid"), "{state}");
 }

@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use crate::support::temp_dir::TempDir;
 use rolane::config::Repo;
-use rolane::session_log::{claim, log_path};
+use rolane::session_log::{claim, is_held, log_path};
 
 /// Claims a log whose holder is gone. A process that another test starts at the same time
 /// has a copy of every open file until its program runs, so the release can lag a moment.
@@ -41,6 +41,21 @@ fn a_log_has_one_holder_at_a_time() {
     assert!(claim(&path).expect("checks the log").is_none());
     drop(held);
     drop(claim_released(&path));
+}
+
+#[test]
+fn a_held_log_is_told_apart_from_a_free_or_missing_one() {
+    let folder = TempDir::new();
+    let path = folder.0.join("7.log");
+    assert_eq!(is_held(&path), Ok(false));
+    assert!(!path.exists());
+    let held = claim(&path).expect("opens the log");
+    assert_eq!(is_held(&path), Ok(true));
+    drop(held);
+    // Not the log just released: a process another test starts may hold that a moment.
+    let free = folder.0.join("8.log");
+    std::fs::write(&free, "").expect("writes the log");
+    assert_eq!(is_held(&free), Ok(false));
 }
 
 #[test]

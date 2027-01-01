@@ -384,7 +384,8 @@ fn status(args: &StatusArgs) -> Result<ExitCode, String> {
         return Err(error.clone());
     }
     let repo = detected.as_ref().map_err(String::as_str);
-    let report = status::check_roles(&config, repo, forge::connect)
+    let watcher = status::check_watcher(&record::folder(&config::home()?));
+    let report = status::check_roles(&config, repo, watcher, forge::connect)
         .map_err(|error| format!("{error} in {}", path.display()))?;
     let text = if args.json {
         output::status_json(&report)?

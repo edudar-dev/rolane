@@ -1,6 +1,8 @@
 mod command;
 mod fakes;
 mod inbox;
+mod log;
+mod login_service;
 mod pace;
 mod record;
 mod seen;

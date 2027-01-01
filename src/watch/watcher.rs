@@ -12,7 +12,7 @@ use crate::forge::comments::IssueComment;
 
 const BUSY: &str = "A session already works on this issue, so I started nothing.";
 const NOT_STARTED: &str =
-    "I could not start the session. The terminal that runs `rolane watch` says why.";
+    "I could not start the session. The terminal or the log of `rolane watch` says why.";
 
 /// A line for the person at the computer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

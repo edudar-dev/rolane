@@ -6,6 +6,7 @@ use rolane::diff::{Comment, Side};
 use rolane::forge::{PostedReply, ReviewThread};
 use rolane::output::*;
 use rolane::review::{Plan, Submission};
+use rolane::watch::record::Problem;
 
 fn healthy() -> RoleStatus {
     RoleStatus {
@@ -30,6 +31,10 @@ fn report(roles: Vec<RoleStatus>) -> StatusReport {
     StatusReport {
         repository: Check::ok("my-org/widget"),
         roles,
+        watcher: WatcherStatus {
+            state: Check::ok("running"),
+            last_error: None,
+        },
     }
 }
 
@@ -45,7 +50,9 @@ fn plain_text_has_one_labeled_line_per_fact() {
          \n\
          role: implementer\n  config: ok\n  keyring: key found\n  \
          installation: not installed; gh uses normal authentication\n  \
-         token: skipped: not installed\n"
+         token: skipped: not installed\n\
+         \n\
+         watcher: running\n  last_error: none\n"
     );
 }
 
@@ -86,8 +93,31 @@ fn json_carries_the_same_facts() {
             },
             "token": { "status": "skipped", "detail": "not installed" },
         }],
+        "watcher": {
+            "state": { "status": "ok", "detail": "running" },
+            "last_error": null,
+        },
     });
     assert_eq!(value, expected);
+}
+
+#[test]
+fn the_last_error_of_the_watcher_shows_when_it_happened() {
+    let mut report = report(vec![healthy()]);
+    report.watcher.state = Check::ok("not running");
+    report.watcher.last_error = Some(Problem {
+        at: "2026-01-01T12:00:00Z".into(),
+        text: "`gh` failed:\nno network".into(),
+    });
+    let text = status_text(&report);
+    assert!(
+        text.ends_with(
+            "watcher: not running\n  last_error: 2026-01-01T12:00:00Z `gh` failed:\n  no network\n"
+        ),
+        "{text}"
+    );
+    let value: serde_json::Value = serde_json::from_str(&status_json(&report).unwrap()).unwrap();
+    assert_eq!(value["watcher"]["last_error"]["at"], "2026-01-01T12:00:00Z");
 }
 
 #[test]

@@ -31,6 +31,18 @@ pub fn claim(path: &Path) -> Result<Option<File>, String> {
     open().map_err(|error| format!("cannot open {}: {error}", path.display()))
 }
 
+/// Whether someone holds the file at `path`. A missing file is not held, nor created.
+pub fn is_held(path: &Path) -> Result<bool, String> {
+    let mut options = OpenOptions::new();
+    options.append(true);
+    // A free file is locked only until this returns.
+    match open_unless_held(options, path) {
+        Ok(file) => Ok(file.is_none()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(format!("cannot open {}: {error}", path.display())),
+    }
+}
+
 #[cfg(unix)]
 fn open_unless_held(mut options: OpenOptions, path: &Path) -> io::Result<Option<File>> {
     use std::fs::TryLockError;

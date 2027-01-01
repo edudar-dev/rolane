@@ -9,6 +9,7 @@ use crate::config::Role;
 use crate::diff::{Comment, Side};
 use crate::forge::{PostedReply, ReviewThread};
 use crate::review::{Plan, Submission, event_name};
+use crate::watch::record::Problem;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -77,10 +78,18 @@ impl RoleStatus {
     }
 }
 
+/// What `status` found of `watch` on this computer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct WatcherStatus {
+    pub state: Check,
+    pub last_error: Option<Problem>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct StatusReport {
     pub repository: Check,
     pub roles: Vec<RoleStatus>,
+    pub watcher: WatcherStatus,
 }
 
 impl StatusReport {
@@ -104,7 +113,17 @@ pub fn status_text(report: &StatusReport) -> String {
              installation: {installation}\n  token: {token}\n"
         ));
     }
+    text.push_str(&watcher_text(&report.watcher));
     text
+}
+
+fn watcher_text(watcher: &WatcherStatus) -> String {
+    let WatcherStatus { state, last_error } = watcher;
+    let last_error = match last_error {
+        Some(Problem { at, text }) => format!("{at} {}", indented(text)),
+        None => "none".to_owned(),
+    };
+    format!("\nwatcher: {state}\n  last_error: {last_error}\n")
 }
 
 pub fn status_json(report: &StatusReport) -> Result<String, String> {

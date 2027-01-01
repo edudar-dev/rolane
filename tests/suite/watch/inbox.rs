@@ -163,6 +163,19 @@ fn full_pages_are_followed_until_the_starting_time() {
 }
 
 #[test]
+fn a_failed_later_page_is_asked_for_again_without_the_tag() {
+    let (mut inbox, http) = inbox();
+    http.installed()
+        .answers_with(200, &page(PAGE_SIZE, SINCE), tagged())
+        .answers(500, "")
+        .answers(200, "[]");
+    assert!(inbox.comments(&widget(), Some(SINCE)).is_err());
+    http.sent();
+    count(inbox.comments(&widget(), Some(SINCE)));
+    assert!(!http.sent()[0].contains("unless"));
+}
+
+#[test]
 fn without_a_starting_time_one_page_is_enough() {
     let (mut inbox, http) = inbox();
     http.installed().answers(200, &page(PAGE_SIZE, SINCE));

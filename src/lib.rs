@@ -26,6 +26,7 @@ use std::process::ExitCode;
 use std::time::{Duration, SystemTime};
 
 use antigravity::agentapi::Agentapi;
+use antigravity::app_process::AppProcess;
 use antigravity::install::Launch;
 use antigravity::queue::Queue;
 use antigravity::sidecar::Sidecar;
@@ -74,12 +75,14 @@ const AGENTAPI_LIMIT: Duration = Duration::from_secs(60);
 /// The app sets this for a sidecar's process.
 const SIDECAR_DATA_VAR: &str = "ANTIGRAVITY_EXECUTABLE_DATA_DIR";
 
-/// Creates a conversation for each queued job, until the app stops the sidecar.
+/// Creates a conversation for each queued job, until the app stops the sidecar or ends.
 fn run_sidecar(installed_path: &str) -> Result<ExitCode, String> {
     // Run by hand there is no `agentapi`, and every waiting job would be set aside.
     if std::env::var_os(SIDECAR_DATA_VAR).is_none() {
         return Err("`sidecar run` is started by the Antigravity app, as a sidecar".to_owned());
     }
+    // Noted first, so that an app that ends while this starts is noticed too.
+    let app_process = AppProcess::starter();
     let home = config::home()?;
     let own_path = std::env::var_os("PATH").unwrap_or_default();
     let path = antigravity::search_path(&own_path, installed_path)?;
@@ -90,6 +93,7 @@ fn run_sidecar(installed_path: &str) -> Result<ExitCode, String> {
     queue.prepare()?;
     // One run takes the jobs; another, left from before, waits for it to end.
     let _lock = loop {
+        app_process.still_running()?;
         if let Some(lock) = session_log::claim(&queue.lock_path())? {
             break lock;
         }
@@ -97,9 +101,11 @@ fn run_sidecar(installed_path: &str) -> Result<ExitCode, String> {
     };
     // The app keeps what is printed here as the sidecar's log.
     let mut report = |line: &str| println!("{} {line}", timestamp::utc(SystemTime::now()));
+    report(&format!("taking jobs from {}", queue.folder().display()));
     sidecar.recover(&mut report)?;
     let mut held = None;
     loop {
+        app_process.still_running()?;
         let now = sidecar.look(&mut report).err();
         // Said when it changes, not at every look.
         if now != held {

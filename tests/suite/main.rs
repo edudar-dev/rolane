@@ -1,5 +1,6 @@
 mod support;
 
+mod antigravity;
 mod cli;
 mod clones;
 mod config;

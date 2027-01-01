@@ -285,3 +285,22 @@ fn comments_are_asked_for_since_the_newest_one_dealt_with() {
     let new = comment(2, 1, PLAN).created_at;
     assert_eq!(fixture.fake.0.sinces.take(), [None, Some(old), Some(new)]);
 }
+
+#[test]
+fn a_rate_limited_reaction_or_reply_ends_the_look_after_its_repository() {
+    let folder = TempDir::new();
+    let mut fixture = watching(&folder);
+    let script = &fixture.fake.0;
+    for (id, failures) in [(2, &script.react_failures), (3, &script.reply_failures)] {
+        let found = Polled::Comments(vec![comment(id, id, PLAN)]);
+        script.polls.borrow_mut().push_back(Ok(found));
+        failures.borrow_mut().push_back(Failure::Limited(None));
+        script.sinces.take();
+        let said = &mut fixture.said;
+        let repos = [widget(), gadget()];
+        let mut report = |line: &str| said.push(line.to_owned());
+        let pause = fixture.watcher.look(&repos, &mut report);
+        assert_eq!(pause, Ok(Some(Pause(None))), "comment {id}");
+        assert_eq!(script.sinces.take().len(), 1, "comment {id}");
+    }
+}

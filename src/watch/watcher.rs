@@ -115,13 +115,15 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
             self.save()?;
             return Ok(None);
         }
+        // A pause does not cut this short: what was fetched here is not asked for again.
+        let mut pause = None;
         for comment in self.seen.unhandled(repo, found) {
             // Saved before anything is done, so a restart never does it twice.
             self.seen.record(repo, &comment);
             self.save()?;
-            self.handle(repo, bot, &comment, report)?;
+            pause = self.handle(repo, bot, &comment, report)?.or(pause);
         }
-        Ok(None)
+        Ok(pause)
     }
 
     fn save(&self) -> Result<(), String> {
@@ -137,10 +139,10 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
         bot: &str,
         comment: &IssueComment,
         report: &mut dyn FnMut(&str),
-    ) -> Result<(), String> {
+    ) -> Result<Option<Pause>, String> {
         let maintainer = &self.watching.maintainer;
         if comment.on_pull_request || !comment.author.eq_ignore_ascii_case(maintainer) {
-            return Ok(());
+            return Ok(None);
         }
         let reading = read_comment(&comment.body, bot);
         let issue = format!("{}/{}#{}", repo.owner, repo.name, comment.issue);
@@ -150,14 +152,14 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
                     "{issue}: ignored a comment an app wrote in your name"
                 ));
             }
-            return Ok(());
+            return Ok(None);
         }
         match reading {
-            Reading::NotAddressed => Ok(()),
+            Reading::NotAddressed => Ok(None),
             Reading::Unclear => {
                 if self.watching.mode == Mode::DryRun {
                     report(&format!("{issue}: would reply with the accepted forms"));
-                    return Ok(());
+                    return Ok(None);
                 }
                 report(&format!("{issue}: replying with the accepted forms"));
                 self.reply(repo, comment.issue, &accepted_forms(bot), report)
@@ -166,11 +168,11 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
                 let (verb, doing, harness) = wording(&command);
                 if self.watching.mode == Mode::DryRun {
                     report(&format!("{issue}: would {verb} with {harness}"));
-                    return Ok(());
+                    return Ok(None);
                 }
                 report(&format!("{issue}: {doing} with {harness}"));
                 let reacted = self.inbox.react(repo, comment.id);
-                check(reacted, &issue, report)?;
+                let pause = check(reacted, &issue, report)?.pause();
                 let request = SessionRequest {
                     repo,
                     issue: comment.issue,
@@ -188,7 +190,8 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
                         NOT_STARTED.to_owned()
                     }
                 };
-                self.reply(repo, comment.issue, &answer, report)
+                let replied = self.reply(repo, comment.issue, &answer, report)?;
+                Ok(replied.or(pause))
             }
         }
     }
@@ -199,10 +202,10 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
         issue: u64,
         text: &str,
         report: &mut dyn FnMut(&str),
-    ) -> Result<(), String> {
+    ) -> Result<Option<Pause>, String> {
         let replied = self.inbox.reply(repo, issue, text);
         let context = format!("{}/{}#{issue}: cannot reply", repo.owner, repo.name);
-        check(replied, &context, report).map(drop)
+        Ok(check(replied, &context, report)?.pause())
     }
 }
 
@@ -211,6 +214,15 @@ enum Answer<T> {
     Value(T),
     Failed,
     Limited(Pause),
+}
+
+impl<T> Answer<T> {
+    fn pause(&self) -> Option<Pause> {
+        match self {
+            Self::Limited(pause) => Some(*pause),
+            Self::Value(_) | Self::Failed => None,
+        }
+    }
 }
 
 /// Reports a failure. Refused credentials end the watch.

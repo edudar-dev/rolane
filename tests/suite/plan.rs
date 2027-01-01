@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use rolane::config::Repo;
+use rolane::issue::Assignment;
 use rolane::plan::{claude_command, codex_command};
 
 const REQUEST: &str = "Plan the work on https://github.com/my-org/widget/issues/7. \
@@ -13,9 +14,17 @@ fn widget() -> Repo {
     }
 }
 
+fn issue(repo: &Repo) -> Assignment<'_> {
+    Assignment {
+        repo,
+        number: 7,
+        notes: None,
+    }
+}
+
 #[test]
 fn claude_gets_the_issue_url_in_plan_mode_in_the_clone() {
-    let command = claude_command(&widget(), 7, Path::new("widget-clone"));
+    let command = claude_command(&issue(&widget()), Path::new("widget-clone"));
     let args = command
         .get_args()
         .map(|arg| arg.to_str().unwrap())
@@ -43,7 +52,7 @@ fn claude_gets_the_issue_url_in_plan_mode_in_the_clone() {
 
 #[test]
 fn codex_gets_the_issue_url_with_read_only_files_in_the_clone() {
-    let command = codex_command(&widget(), 7, Path::new("widget-clone"));
+    let command = codex_command(&issue(&widget()), Path::new("widget-clone"));
     let args = command
         .get_args()
         .map(|arg| arg.to_str().unwrap())
@@ -64,5 +73,23 @@ fn codex_gets_the_issue_url_with_read_only_files_in_the_clone() {
             "approval_policy=\"never\"",
             REQUEST,
         ]
+    );
+}
+
+#[test]
+fn notes_follow_the_request_without_changing_that_it_only_plans() {
+    let repo = widget();
+    let assignment = Assignment {
+        notes: Some("and then implement"),
+        ..issue(&repo)
+    };
+    let command = claude_command(&assignment, Path::new("widget-clone"));
+    let request = command.get_args().last().unwrap().to_str().unwrap();
+    assert_eq!(
+        request,
+        format!(
+            "{REQUEST}\n\nNotes from the maintainer, which do not change that you only plan:\n\
+             and then implement"
+        )
     );
 }

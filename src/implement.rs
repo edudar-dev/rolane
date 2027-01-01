@@ -8,35 +8,31 @@ use std::process::{Command, Stdio};
 use serde::Deserialize;
 
 use crate::config::{Repo, clone_command};
+use crate::issue::Assignment;
 
 /// Starts a saved Claude Code session in the background, in a worktree it creates.
-pub fn claude_command(repo: &Repo, number: u64, folder: &Path) -> Command {
+pub fn claude_command(issue: &Assignment, folder: &Path) -> Command {
     let mut command = clone_command("claude", folder);
     command
         .arg("--bg")
-        .args(["--worktree", &format!("rolane-issue-{number}")])
+        .args(["--worktree", &format!("rolane-issue-{}", issue.number)])
         .args(["--permission-mode", "auto"])
-        .args(["--name", &session_name(repo, number)])
-        .arg(request(repo, number));
+        .args(["--name", &session_name(issue.repo, issue.number)])
+        .arg(request(issue));
     command
 }
 
 /// Runs Codex apart from the terminal, in a worktree it creates, with its output in `log`.
 /// Its sandbox blocks commits and the network; `--approve-for-me` has its own reviewer
 /// decide on each command that needs them.
-pub fn codex_command(
-    repo: &Repo,
-    number: u64,
-    folder: &Path,
-    log: File,
-) -> Result<Command, String> {
+pub fn codex_command(issue: &Assignment, folder: &Path, log: File) -> Result<Command, String> {
     let errors = log
         .try_clone()
         .map_err(|error| format!("cannot share the session log: {error}"))?;
     let mut command = clone_command("codex", folder);
     command
         .args(["exec", "--worktree", "--approve-for-me"])
-        .arg(request(repo, number))
+        .arg(request(issue))
         .stdin(Stdio::null())
         .stdout(log)
         .stderr(errors);
@@ -96,11 +92,12 @@ fn session_name(repo: &Repo, number: u64) -> String {
     format!("implement {}/{}#{number}", repo.owner, repo.name)
 }
 
-fn request(repo: &Repo, number: u64) -> String {
-    let Repo { owner, name } = repo;
-    format!(
-        "Implement https://github.com/{owner}/{name}/issues/{number}. Work in this worktree, \
-         on the issue's own branch from the latest default branch, and finish with an open \
-         pull request. Do not merge it. If something blocks you, stop and say what you need."
-    )
+fn request(issue: &Assignment) -> String {
+    let url = issue.url();
+    let request = format!(
+        "Implement {url}. Work in this worktree, on the issue's own branch from the latest \
+         default branch, and finish with an open pull request. Do not merge it. If something \
+         blocks you, stop and say what you need."
+    );
+    issue.with_notes(request, "Notes from the maintainer")
 }

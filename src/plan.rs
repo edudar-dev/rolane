@@ -4,22 +4,23 @@
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use crate::config::{Repo, clone_command};
+use crate::config::clone_command;
+use crate::issue::Assignment;
 
 /// Starts a saved Claude Code session in the background, in plan mode, which cannot edit
 /// before the person approves the plan.
-pub fn claude_command(repo: &Repo, number: u64, folder: &Path) -> Command {
+pub fn claude_command(issue: &Assignment, folder: &Path) -> Command {
     let mut command = clone_command("claude", folder);
     command
         .args(["--bg", "--permission-mode", "plan"])
-        .args(["--name", &format!("{}#{number}", repo.name)])
-        .arg(request(repo, number));
+        .args(["--name", &format!("{}#{}", issue.repo.name, issue.number)])
+        .arg(request(issue));
     command
 }
 
 /// Runs Codex until it has printed its plan. It cannot write files, but keeps the network
 /// so that it can read the issue; Codex's own read-only sandbox has none.
-pub fn codex_command(repo: &Repo, number: u64, folder: &Path) -> Command {
+pub fn codex_command(issue: &Assignment, folder: &Path) -> Command {
     let mut command = clone_command("codex", folder);
     command
         .arg("exec")
@@ -28,16 +29,17 @@ pub fn codex_command(repo: &Repo, number: u64, folder: &Path) -> Command {
         .args(["--config", "permissions.rolane-plan.network.enabled=true"])
         // Otherwise an automatic reviewer could let a command run outside the sandbox.
         .args(["--config", "approval_policy=\"never\""])
-        .arg(request(repo, number))
+        .arg(request(issue))
         // Codex waits for more of the request on an input that is not a terminal.
         .stdin(Stdio::null());
     command
 }
 
-fn request(repo: &Repo, number: u64) -> String {
-    let Repo { owner, name } = repo;
-    format!(
-        "Plan the work on https://github.com/{owner}/{name}/issues/{number}. \
-         Only plan: do not implement anything."
+fn request(issue: &Assignment) -> String {
+    let url = issue.url();
+    let request = format!("Plan the work on {url}. Only plan: do not implement anything.");
+    issue.with_notes(
+        request,
+        "Notes from the maintainer, which do not change that you only plan",
     )
 }

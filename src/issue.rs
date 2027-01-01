@@ -1,6 +1,29 @@
-//! How a person names a GitHub issue.
+//! How a person names a GitHub issue, and how one is handed to a harness.
 
 use crate::config::{Repo, origin::resolve_repo};
+
+/// An issue handed to a harness, with what the person added to the request.
+#[derive(Debug, Clone, Copy)]
+pub struct Assignment<'a> {
+    pub repo: &'a Repo,
+    pub number: u64,
+    pub notes: Option<&'a str>,
+}
+
+impl Assignment<'_> {
+    pub fn url(&self) -> String {
+        let Repo { owner, name } = self.repo;
+        format!("{ISSUE_HOST}{owner}/{name}/issues/{}", self.number)
+    }
+
+    /// `request`, followed by the notes under `heading` when there are any.
+    pub fn with_notes(&self, request: String, heading: &str) -> String {
+        match self.notes {
+            Some(notes) => format!("{request}\n\n{heading}:\n{notes}"),
+            None => request,
+        }
+    }
+}
 
 /// An issue as named on the command line.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -16,6 +16,7 @@ pub mod review;
 pub mod secrets;
 pub mod session_log;
 pub mod status;
+pub mod watch;
 
 use std::ffi::OsString;
 use std::io::ErrorKind;
@@ -28,7 +29,7 @@ use cli::{
 };
 use config::{Config, DetectedRepo, Repo, detect_repo};
 use forge::{Access, Forge, ReviewThreads, Token};
-use issue::IssueReference;
+use issue::{Assignment, IssueReference};
 
 pub fn run(command: &Command) -> Result<ExitCode, String> {
     match command {
@@ -223,15 +224,25 @@ fn locate_issue(issue: &str) -> Result<(Repo, u64, PathBuf), String> {
 /// Hands an issue to a harness to plan, in the clone of its repository (D18).
 fn plan(args: &SessionArgs) -> Result<ExitCode, String> {
     let (repo, number, folder) = locate_issue(&args.issue)?;
+    let issue = Assignment {
+        repo: &repo,
+        number,
+        notes: None,
+    };
     run_harness(match args.with {
-        Harness::Claude => plan::claude_command(&repo, number, &folder),
-        Harness::Codex => plan::codex_command(&repo, number, &folder),
+        Harness::Claude => plan::claude_command(&issue, &folder),
+        Harness::Codex => plan::codex_command(&issue, &folder),
     })
 }
 
 /// Hands an issue to a harness to implement, unless a session already does (D18).
 fn implement(args: &SessionArgs) -> Result<ExitCode, String> {
     let (repo, number, folder) = locate_issue(&args.issue)?;
+    let assignment = Assignment {
+        repo: &repo,
+        number,
+        notes: None,
+    };
     let issue = format!("{}/{}#{number}", repo.owner, repo.name);
     let path = session_log::log_path(&config::home()?, &repo, number);
     // Held until the session is started, so two commands at once cannot both pass.
@@ -248,9 +259,9 @@ fn implement(args: &SessionArgs) -> Result<ExitCode, String> {
         ));
     }
     match args.with {
-        Harness::Claude => run_harness(implement::claude_command(&repo, number, &folder)),
+        Harness::Claude => run_harness(implement::claude_command(&assignment, &folder)),
         Harness::Codex => {
-            let mut command = implement::codex_command(&repo, number, &folder, log)?;
+            let mut command = implement::codex_command(&assignment, &folder, log)?;
             command
                 .spawn()
                 .map_err(|error| start_error(&command, &error))?;

@@ -6,8 +6,8 @@ use std::time::{Duration, SystemTime};
 
 use crate::config::{Repo, Role};
 use crate::forge::comments::{
-    IssueComment, app_name, comment_posted, comments_page, comments_path, new_comment_path,
-    new_comment_request, reaction_added, reaction_path, reaction_request,
+    IssueComment, PAGE_SIZE, app_name, comment_posted, comments_page, comments_path,
+    new_comment_path, new_comment_request, reaction_added, reaction_path, reaction_request,
 };
 use crate::forge::github::Github;
 use crate::forge::http::{Http, Method, Response};
@@ -115,6 +115,30 @@ impl<H: Http> GithubInbox<H> {
         Ok(token)
     }
 
+    /// One request with the repository's token, or `None` without the app. A refused
+    /// token is replaced once, since reinstalling the app revokes the old one.
+    fn send(
+        &mut self,
+        repo: &Repo,
+        method: &Method,
+        path: &str,
+    ) -> Result<Option<Response>, Failure> {
+        let mut replaced = false;
+        loop {
+            let Some(token) = self.token(repo)? else {
+                return Ok(None);
+            };
+            self.noted.set(None);
+            let response = self.github.send(&token, method.clone(), path);
+            let response = response.map_err(|error| self.failure(error))?;
+            if self.noted.get() != Some(Trouble::Unauthorized) || replaced {
+                return Ok(Some(response));
+            }
+            self.tokens.remove(&key(repo));
+            replaced = true;
+        }
+    }
+
     fn post(
         &mut self,
         repo: &Repo,
@@ -122,14 +146,9 @@ impl<H: Http> GithubInbox<H> {
         body: String,
         read: fn(&Response) -> Result<(), String>,
     ) -> Result<(), Failure> {
-        let Some(token) = self.token(repo)? else {
-            return Err(Failure::Other(
-                "the app is no longer installed there".to_owned(),
-            ));
-        };
-        self.noted.set(None);
-        let response = self.github.send(&token, Method::Post(body), path);
-        let response = response.map_err(|error| self.failure(error))?;
+        let response = self.send(repo, &Method::Post(body), path)?;
+        let response = response
+            .ok_or_else(|| Failure::Other("the app is no longer installed there".to_owned()))?;
         read(&response).map_err(|error| self.failure(error))
     }
 }
@@ -156,27 +175,41 @@ impl<H: Http> Inbox for GithubInbox<H> {
     }
 
     fn comments(&mut self, repo: &Repo, since: Option<&str>) -> Result<Polled, Failure> {
-        let Some(token) = self.token(repo)? else {
-            return Ok(Polled::NotInstalled);
-        };
-        let path = comments_path(repo, since, 1);
-        let known = self.tags.get(&key(repo)).filter(|(of, _)| *of == path);
-        let method = match known {
-            Some((_, tag)) => Method::GetIfChanged(tag.clone()),
-            None => Method::Get,
-        };
-        self.noted.set(None);
-        let response = self.github.send(&token, method, &path);
-        let response = response.map_err(|error| self.failure(error))?;
-        if response.status == NOT_MODIFIED {
-            return Ok(Polled::Unchanged);
+        let mut found = Vec::new();
+        let mut tag = None;
+        for page in 1.. {
+            let path = comments_path(repo, since, page);
+            let known = self.tags.get(&key(repo)).filter(|(of, _)| *of == path);
+            let method = match known {
+                Some((_, tag)) => Method::GetIfChanged(tag.clone()),
+                None => Method::Get,
+            };
+            let Some(response) = self.send(repo, &method, &path)? else {
+                return Ok(Polled::NotInstalled);
+            };
+            if response.status == NOT_MODIFIED {
+                return Ok(Polled::Unchanged);
+            }
+            let comments = comments_page(&response).map_err(|error| self.failure(error))?;
+            if page == 1 {
+                tag = response.headers.etag.map(|tag| (path, tag));
+            }
+            let reaches_back = |since: &str| {
+                let oldest = comments.last();
+                oldest.is_some_and(|comment| comment.created_at.as_str() >= since)
+            };
+            let more = comments.len() == PAGE_SIZE && since.is_some_and(reaches_back);
+            found.extend(comments);
+            if !more {
+                break;
+            }
         }
-        let comments = comments_page(&response).map_err(|error| self.failure(error))?;
-        match response.headers.etag {
-            Some(tag) => self.tags.insert(key(repo), (path, tag)),
+        // Kept only now, so a failed later page is asked for again.
+        match tag {
+            Some(tag) => self.tags.insert(key(repo), tag),
             None => self.tags.remove(&key(repo)),
         };
-        Ok(Polled::Comments(comments))
+        Ok(Polled::Comments(found))
     }
 
     fn react(&mut self, repo: &Repo, comment: u64) -> Result<(), Failure> {

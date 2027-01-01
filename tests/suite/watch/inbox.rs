@@ -12,6 +12,7 @@ use rolane::watch::inbox::{Failure, GithubInbox, Inbox, Polled};
 
 const INSTALLATION: &str = r#"{"id": 5, "permissions": {"issues": "write"}}"#;
 const MINTED: &str = r#"{"token": "not-a-real-token"}"#;
+const PAGE_SIZE: usize = 100;
 const SINCE: &str = "2026-01-02T00:00:00Z";
 
 #[derive(Default)]
@@ -152,6 +153,23 @@ fn another_starting_time_is_asked_for_in_full() {
 }
 
 #[test]
+fn full_pages_are_followed_until_the_starting_time() {
+    let (mut inbox, http) = inbox();
+    http.installed()
+        .answers(200, &page(PAGE_SIZE, SINCE))
+        .answers(200, &page(PAGE_SIZE, "2026-01-01T00:00:00Z"));
+    let found = count(inbox.comments(&widget(), Some(SINCE)));
+    assert_eq!(found, 2 * PAGE_SIZE);
+}
+
+#[test]
+fn without_a_starting_time_one_page_is_enough() {
+    let (mut inbox, http) = inbox();
+    http.installed().answers(200, &page(PAGE_SIZE, SINCE));
+    assert_eq!(count(inbox.comments(&widget(), None)), PAGE_SIZE);
+}
+
+#[test]
 fn a_repository_without_the_app_is_not_asked_again_for_a_while() {
     let (mut inbox, http) = inbox();
     http.answers(404, "").answers(200, r#"{"id": 123}"#);
@@ -172,6 +190,22 @@ fn a_token_near_the_end_of_its_hour_is_replaced() {
     http.installed().answers(200, "[]");
     count(inbox.comments(&widget(), None));
     assert_eq!(http.sent().len(), 3);
+}
+
+#[test]
+fn a_refused_token_is_replaced_once_before_giving_up() {
+    let (mut inbox, http) = inbox();
+    http.installed()
+        .answers(401, "")
+        .installed()
+        .answers(200, "[]");
+    assert_eq!(count(inbox.comments(&widget(), None)), 0);
+    http.answers(401, "").installed().answers(401, "");
+    let refused = inbox.comments(&widget(), None);
+    assert!(
+        matches!(refused, Err(Failure::Unauthorized(_))),
+        "{refused:?}"
+    );
 }
 
 #[test]

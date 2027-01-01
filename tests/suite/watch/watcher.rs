@@ -356,7 +356,7 @@ fn only_what_went_wrong_is_reported_as_a_problem() {
 }
 
 #[test]
-fn a_command_that_did_not_start_points_to_status() {
+fn a_command_that_did_not_start_points_to_the_watchers_output() {
     let folder = TempDir::new();
     let mut fixture = watching(&folder);
     let starts = &fixture.fake.0.start_failures;
@@ -365,5 +365,7 @@ fn a_command_that_did_not_start_points_to_status() {
         .push_back(StartError::Failed("no".into()));
     let journal = fixture.sees(&[comment(2, 1, PLAN)]);
     let reply = journal.last().unwrap();
-    assert!(reply.contains("`rolane status`"), "{reply}");
+    assert!(reply.contains("terminal or the log"), "{reply}");
+    // `status` keeps only the latest problem, which may be another by then.
+    assert!(!reply.contains("status"), "{reply}");
 }

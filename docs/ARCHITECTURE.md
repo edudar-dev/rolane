@@ -34,7 +34,6 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `implement` | The harness command that implements an issue, and whether one already runs |
 | `session_log` | The log of a detached session, held while it runs |
 | `timestamp` | Times as the watcher records them |
-| `timestamp` | Times as the watcher records them |
 | `watch` | Reading an issue comment as a command, the comments GitHub has for it, which of them are handled, and what follows |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |
@@ -285,8 +284,8 @@ conditional requests. The bot's name is read from GitHub, since an app can be re
 - A command gets the eyes reaction, a session (D18) and a reply. Unlike at the terminal, a
   Codex plan is detached and writes to
   `~/.local/state/rolane/plan/<owner>/<name>/<number>-<comment>.log`.
-- Replies name no path, log or local reason; the terminal and `rolane status` do. A failed
-  reply is not repeated.
+- Replies name no path, log or local reason; the terminal, or the log of a watcher run as
+  a service, does. A failed reply is not repeated.
 - A failure of one repository is reported and the others are still asked. A rate limit
   ends the round, leaving later comments for the next, which waits as long as GitHub says,
   or doubles from two minutes up to a quarter hour. Refused credentials, an unknown app ID or a record that cannot be

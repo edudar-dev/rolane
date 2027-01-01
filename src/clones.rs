@@ -53,6 +53,35 @@ pub fn find_clone(
     }
 }
 
+/// The GitHub repositories with a clone in the roots, and why any root could not be read.
+pub fn repositories(
+    roots: &[PathBuf],
+    origin_of: impl Fn(&Path) -> Result<DetectedRepo, String>,
+) -> (Vec<Repo>, Vec<String>) {
+    let mut repositories = BTreeMap::new();
+    let mut unreadable = Vec::new();
+    // Root by root, so that one that cannot be read does not hide the others.
+    for root in roots {
+        let clones = match clones_in(std::slice::from_ref(root)) {
+            Ok(clones) => clones,
+            Err(error) => {
+                unreadable.push(error);
+                continue;
+            }
+        };
+        // A clone without a usable origin on GitHub is not one to watch.
+        let on_github = |folder: PathBuf| origin_of(&folder).and_then(DetectedRepo::for_github);
+        for repo in clones
+            .into_iter()
+            .filter_map(|folder| on_github(folder).ok())
+        {
+            let key = format!("{}/{}", repo.owner, repo.name).to_ascii_lowercase();
+            repositories.entry(key).or_insert(repo);
+        }
+    }
+    (repositories.into_values().collect(), unreadable)
+}
+
 /// Every clone in the roots, once each even when roots repeat or link to each other. A
 /// linked worktree has a `.git` file instead of a folder and belongs to its clone. Resolved
 /// paths only tell clones apart: on Windows they have a form many programs do not take.

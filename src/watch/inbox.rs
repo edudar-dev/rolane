@@ -6,8 +6,8 @@ use std::time::{Duration, SystemTime};
 
 use crate::config::{Repo, Role};
 use crate::forge::comments::{
-    IssueComment, PAGE_SIZE, app_name, comment_posted, comments_page, comments_path,
-    new_comment_path, new_comment_request, reaction_added, reaction_path, reaction_request,
+    IssueComment, PAGE_SIZE, comment_posted, comments_page, comments_path, new_comment_path,
+    new_comment_request, reaction_added, reaction_path, reaction_request,
 };
 use crate::forge::github::Github;
 use crate::forge::http::{Http, Method, Response};
@@ -173,10 +173,10 @@ impl<H: Http> Inbox for GithubInbox<H> {
             return Ok(name.clone());
         }
         self.noted.set(None);
-        let name = self.github.describe_app();
-        let name = name
-            .and_then(|response| app_name(&response))
-            .map_err(|error| self.failure(format!("cannot read the app's name: {error}")))?;
+        let name = self
+            .github
+            .app_slug()
+            .map_err(|error| self.failure(error))?;
         self.name = Some(((self.now)(), name.clone()));
         Ok(name)
     }

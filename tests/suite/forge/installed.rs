@@ -2,15 +2,25 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::ops::Deref;
 use std::rc::Rc;
+use std::time::{Duration, SystemTime};
 
+use crate::support::memory_store::MemoryStore;
+use crate::support::test_key;
 use rolane::cli::ReviewEvent;
-use rolane::config::Repo;
+use rolane::config::{Provider, Repo, Role};
 use rolane::forge::ThreadResolver;
 use rolane::forge::Token;
 use rolane::forge::answers::{ContentsGrant, Installation};
+use rolane::forge::github::Github;
 use rolane::forge::http::{Http, Method, Request, Response};
 use rolane::forge::installed::InstalledReviews;
-use rolane::review::{PostError, PullRequestReviews, ReviewPost, ThreadResolution};
+use rolane::review::input::ReviewInput;
+use rolane::review::submit::prepare_plan;
+use rolane::review::{
+    PostError, PullRequestReviews, Request as ReviewRequest, ReviewPost, ThreadResolution,
+    UnresolvedPolicy,
+};
+use rolane::secrets::SecretStore;
 
 const FAKE_TOKEN: &str = "not-a-real-token";
 type Reply = Result<(u16, &'static str), &'static str>;
@@ -76,6 +86,113 @@ fn sent(reviews: &Fixture) -> Vec<String> {
 #[test]
 fn acts_as_the_apps_bot() {
     assert_eq!(reviews(&[]).acting_login(), "myname-reviewer[bot]");
+}
+
+#[test]
+fn renamed_app_guardrails_recognise_its_threads_and_pull_requests() {
+    let keys = MemoryStore::default();
+    keys.set("reviewer", &test_key::generate().pem).unwrap();
+    let role = Role {
+        provider: Provider::Github,
+        app_id: 123456,
+        slug: "myname-reviewer".into(),
+        bot_user_id: 123456789,
+    };
+    let app_http = FakeHttp::default();
+    app_http
+        .replies
+        .borrow_mut()
+        .push_back(Ok((200, r#"{"id": 123456, "slug": "renamed-reviewer"}"#)));
+    let now = || SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+    let github = Github::new("reviewer", &role, &keys, app_http, now).unwrap();
+    let slug = github.app_slug().unwrap();
+    assert_eq!(slug, "renamed-reviewer");
+
+    let repo = Repo {
+        owner: "my-org".into(),
+        name: "widget".into(),
+    };
+    let make_request = |event| ReviewRequest {
+        pr: 7,
+        head: "0123456789abcdef0123456789abcdef01234567".into(),
+        event,
+        unresolved: UnresolvedPolicy::Block,
+        mode: rolane::review::Mode::DryRun,
+        input: ReviewInput {
+            body: "Looks good.".into(),
+            comments: Vec::new(),
+            resolve_thread_ids: Vec::new(),
+        },
+    };
+    let pr_json = r#"{"head": {"sha": "0123456789abcdef0123456789abcdef01234567"}, "user": {"login": "renamed-reviewer[bot]"}}"#;
+    let renamed_thread = r#"{"data": {"repository": {"pullRequest": {"reviewThreads": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{
+            "id": "PRRT_renamed",
+            "isResolved": false,
+            "isOutdated": false,
+            "path": "src/lib.rs",
+            "line": 3,
+            "originalLine": 3,
+            "comments": {"nodes": [{"url": "https://example.test/c", "body": "fix", "author": {"login": "renamed-reviewer"}}]},
+            "opening": {"nodes": [{"author": {"login": "renamed-reviewer"}}]}
+        }]
+    }}}}}"#;
+    let old_name_thread = r#"{"data": {"repository": {"pullRequest": {"reviewThreads": {
+        "pageInfo": {"hasNextPage": false, "endCursor": null},
+        "nodes": [{
+            "id": "PRRT_old",
+            "isResolved": false,
+            "isOutdated": false,
+            "path": "src/lib.rs",
+            "line": 3,
+            "originalLine": 3,
+            "comments": {"nodes": [{"url": "https://example.test/c", "body": "fix", "author": {"login": "myname-reviewer"}}]},
+            "opening": {"nodes": [{"author": {"login": "myname-reviewer"}}]}
+        }]
+    }}}}}"#;
+
+    let blocked_http = FakeHttp::default();
+    blocked_http
+        .replies
+        .borrow_mut()
+        .extend([Ok((200, pr_json)), Ok((200, renamed_thread))]);
+    let blocked = InstalledReviews::new(
+        blocked_http,
+        Token::new(FAKE_TOKEN.into()),
+        None,
+        repo.clone(),
+        &slug,
+    );
+    let error = prepare_plan(&blocked, &make_request(ReviewEvent::Approve)).unwrap_err();
+    assert!(
+        error.contains("PRRT_renamed") && error.contains("renamed-reviewer[bot]"),
+        "{error}"
+    );
+
+    let own_pr_http = FakeHttp::default();
+    own_pr_http.replies.borrow_mut().extend([
+        Ok((200, pr_json)),
+        Ok((200, old_name_thread)),
+        Ok((200, "diff --git a/f b/f\n")),
+    ]);
+    let own_pr = InstalledReviews::new(
+        own_pr_http,
+        Token::new(FAKE_TOKEN.into()),
+        None,
+        repo,
+        &slug,
+    );
+    let plan = prepare_plan(&own_pr, &make_request(ReviewEvent::Approve)).unwrap();
+    assert_eq!(plan.event, ReviewEvent::Comment);
+    assert!(
+        plan.notices
+            .iter()
+            .any(|notice| notice.contains("renamed-reviewer[bot]")
+                && notice.contains("own pull request")),
+        "{:?}",
+        plan.notices
+    );
 }
 
 #[test]

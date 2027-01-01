@@ -21,6 +21,8 @@ pub trait Programs {
     fn spawn(&mut self, command: Command) -> Result<(), String>;
     /// What `claude agents --json` prints, or `None` without Claude Code.
     fn claude_agents(&mut self) -> Result<Option<String>, String>;
+    /// Checks that Claude Code is logged in before starting a session.
+    fn check_claude_login(&mut self) -> Result<(), String>;
 }
 
 pub struct LocalSessions<P> {
@@ -81,7 +83,12 @@ impl<P: Programs> Sessions for LocalSessions<P> {
             clones::find_clone(request.repo, &self.roots, origin_of).map_err(StartError::Failed)?;
         let issue = assignment(request);
         match (request.command.task, request.command.harness) {
-            (Task::Plan, Harness::Claude) => self.run(plan::claude_command(&issue, &folder)),
+            (Task::Plan, Harness::Claude) => {
+                self.programs
+                    .check_claude_login()
+                    .map_err(StartError::Failed)?;
+                self.run(plan::claude_command(&issue, &folder))
+            }
             (Task::Plan, Harness::Codex) => {
                 let command = self.codex_plan(request, &folder)?;
                 self.spawn(command)
@@ -94,6 +101,11 @@ impl<P: Programs> Sessions for LocalSessions<P> {
             (Task::Implement, harness) => {
                 let implementer = Implementer::try_from(harness)
                     .map_err(|why| StartError::Failed(why.to_owned()))?;
+                if matches!(implementer, Implementer::Claude) {
+                    self.programs
+                        .check_claude_login()
+                        .map_err(StartError::Failed)?;
+                }
                 let programs = &mut self.programs;
                 // Held until the session is started.
                 let log = implement::claim_issue(&self.home, request.repo, request.issue, || {
@@ -184,5 +196,9 @@ impl Programs for SystemPrograms {
 
     fn claude_agents(&mut self) -> Result<Option<String>, String> {
         implement::claude_agents()
+    }
+
+    fn check_claude_login(&mut self) -> Result<(), String> {
+        crate::claude::check_login()
     }
 }

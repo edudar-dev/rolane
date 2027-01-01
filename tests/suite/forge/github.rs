@@ -297,6 +297,36 @@ fn failed_minting_is_an_error_even_on_404() {
 }
 
 #[test]
+fn app_slug_reads_the_current_name_not_the_configured_one() {
+    let pem = test_key::generate().pem;
+    let github = github(
+        &pem,
+        &[Ok((200, r#"{"id": 123456, "slug": "renamed-reviewer"}"#))],
+    );
+    let jwt = AppKey::new(APP_ID, &pem).unwrap().sign(now()).unwrap();
+    assert_eq!(github.app_slug(), Ok("renamed-reviewer".to_owned()));
+    let sent = github.sent.borrow();
+    assert_eq!(sent.len(), 1);
+    assert_eq!(
+        (sent[0].0.as_str(), sent[0].1.as_str()),
+        ("GET app", jwt.expose())
+    );
+}
+
+#[test]
+fn app_slug_fails_loudly_on_error_or_empty_slug() {
+    for reply in [
+        Ok((401, r#"{"message": "Bad credentials"}"#)),
+        Ok((200, r#"{"id": 123456, "slug": ""}"#)),
+        Err("connection reset"),
+    ] {
+        let github = github_with(&[reply]);
+        let error = github.app_slug().unwrap_err();
+        assert!(error.contains("app's name"), "{reply:?}: {error}");
+    }
+}
+
+#[test]
 fn missing_or_invalid_key_is_an_error_naming_the_role() {
     let keys = MemoryStore::default();
     let new = |keys: &MemoryStore| {

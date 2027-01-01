@@ -18,6 +18,7 @@ struct Started {
     commands: RefCell<Vec<Command>>,
     agents: RefCell<String>,
     broken: RefCell<bool>,
+    login_error: RefCell<Option<String>>,
 }
 
 #[derive(Clone, Default)]
@@ -38,6 +39,13 @@ impl Programs for FakePrograms {
 
     fn claude_agents(&mut self) -> Result<Option<String>, String> {
         Ok(Some(self.0.agents.borrow().clone()).filter(|list| !list.is_empty()))
+    }
+
+    fn check_claude_login(&mut self) -> Result<(), String> {
+        match self.0.login_error.borrow().as_ref() {
+            Some(error) => Err(error.clone()),
+            None => Ok(()),
+        }
     }
 }
 
@@ -156,6 +164,34 @@ fn an_unfinished_claude_session_keeps_the_issue() {
     let refused = fixture.start(Task::Implement, Harness::Claude, 11);
     assert!(matches!(refused, Err(StartError::Busy(_))), "{refused:?}");
     assert!(fixture.started().is_empty());
+}
+
+#[test]
+fn claude_does_not_start_when_not_logged_in() {
+    for task in [Task::Plan, Task::Implement] {
+        let mut fixture = fixture();
+        *fixture.programs.0.login_error.borrow_mut() = Some("not logged in".into());
+        let refused = fixture.start(task, Harness::Claude, 11);
+        assert!(
+            matches!(&refused, Err(StartError::Failed(why)) if why.contains("not logged in")),
+            "{task:?}: {refused:?}"
+        );
+        assert!(fixture.started().is_empty(), "{task:?}");
+        assert!(
+            !fixture.log("implement/my-org/widget/7.log").exists(),
+            "{task:?}"
+        );
+    }
+}
+
+#[test]
+fn codex_starts_even_when_claude_is_not_logged_in() {
+    for task in [Task::Plan, Task::Implement] {
+        let mut fixture = fixture();
+        *fixture.programs.0.login_error.borrow_mut() = Some("not logged in".into());
+        fixture.start(task, Harness::Codex, 11).unwrap();
+        assert_eq!(fixture.started().len(), 1, "{task:?}");
+    }
 }
 
 #[test]

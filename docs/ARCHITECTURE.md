@@ -34,7 +34,6 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `implement` | The harness command that implements an issue, and whether one already runs |
 | `session_log` | The log of a detached session, held while it runs |
 | `timestamp` | Times as the watcher records them |
-| `timestamp` | Times as the watcher records them |
 | `watch` | Reading an issue comment as a command, the comments GitHub has for it, which of them are handled, and what follows |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |

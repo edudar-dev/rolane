@@ -55,5 +55,5 @@ fn waits_for(home: &Path, setup: &Setup, running: bool) -> Option<String> {
         ),
         Setup::Project(_) => String::new(),
     };
-    Some(format!("it waits: {reason}{rules}"))
+    Some(format!("It waits: {reason}{rules}"))
 }

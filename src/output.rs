@@ -173,10 +173,10 @@ pub fn queued_text(issue: &Assignment, waits: Option<&str>) -> String {
     let Repo { owner, name } = issue.repo;
     let next = match waits {
         Some(why) => why.to_owned(),
-        None => format!("the conversation appears in the app under the `{SIDECAR_ID}` project"),
+        None => format!("The conversation appears in the app under the `{SIDECAR_ID}` project"),
     };
     format!(
-        "Queued a plan of {owner}/{name}#{} for Antigravity: {next}.\n",
+        "Queued a plan of {owner}/{name}#{} for Antigravity.\n{next}.\n",
         issue.number
     )
 }

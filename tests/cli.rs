@@ -318,3 +318,29 @@ fn implement_and_fix_take_the_same_arguments() {
         assert_that!(stderr(&output)).contains("pass the issue URL");
     }
 }
+
+const IMPLEMENTER_CONFIG: &str = "[roles.implementer]\nprovider = \"github\"\napp_id = 1\n\
+                                  slug = \"myname-implementer\"\nbot_user_id = 2\n";
+
+#[test]
+fn watch_refuses_to_start_without_what_it_needs() {
+    let roots = "code_roots = [\"~/code\"]\n";
+    let maintainer = "maintainer = \"octocat\"\n";
+    let cases = [
+        (format!("{roots}{IMPLEMENTER_CONFIG}"), "maintainer"),
+        (
+            format!("{roots}{maintainer}{REVIEWER_CONFIG}"),
+            "implementer",
+        ),
+        (format!("{maintainer}{IMPLEMENTER_CONFIG}"), "code_roots"),
+    ];
+    for (config, missing) in cases {
+        let home = TestHome::with_config(&config);
+        for args in [&["watch"][..], &["watch", "--dry-run"]] {
+            let output = home.run(args);
+            assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+            assert_that!(stderr(&output)).contains(missing);
+            assert_that!(stderr(&output)).contains(home.config_path());
+        }
+    }
+}

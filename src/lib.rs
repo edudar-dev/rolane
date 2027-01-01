@@ -21,14 +21,19 @@ pub mod watch;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::process::ExitCode;
+use std::time::SystemTime;
 
 use cli::{
     Command, Harness, InitArgs, ReplyArgs, RoleCommand, SessionArgs, StatusArgs, SubmitReviewArgs,
-    ThreadsArgs,
+    ThreadsArgs, WatchArgs,
 };
 use config::{Config, DetectedRepo, Repo, detect_repo, start_error};
 use forge::{Access, Forge, ReviewThreads, Token};
 use issue::{Assignment, IssueReference};
+use watch::inbox::GithubInbox;
+use watch::pace::Pace;
+use watch::sessions::{LocalSessions, SystemPrograms};
+use watch::watcher::{Mode, Watcher, Watching};
 
 pub fn run(command: &Command) -> Result<ExitCode, String> {
     match command {
@@ -36,6 +41,7 @@ pub fn run(command: &Command) -> Result<ExitCode, String> {
         Command::Status(args) => status(args),
         Command::Plan(args) => plan(args),
         Command::Implement(args) => implement(args),
+        Command::Watch(args) => watch(args),
         Command::As(args) => match &args.command {
             RoleCommand::SubmitReview(submit_args) => submit_review(&args.role, submit_args),
             RoleCommand::Threads(threads_args) => threads(&args.role, threads_args),
@@ -43,6 +49,63 @@ pub fn run(command: &Command) -> Result<ExitCode, String> {
             RoleCommand::CoAuthor => co_author(&args.role).map(|()| ExitCode::SUCCESS),
             RoleCommand::Gh(gh_args) => gh(&args.role, &gh_args.args),
         },
+    }
+}
+
+/// The role `watch` reads and answers comments as.
+const WATCH_ROLE: &str = "implementer";
+
+/// Starts the sessions the maintainer's issue comments ask for, until stopped or until
+/// an error that waiting cannot mend (D19).
+fn watch(args: &WatchArgs) -> Result<ExitCode, String> {
+    let path = config::default_path()?;
+    let config = Config::load(&path)?;
+    let in_config = |error| format!("{error} in {}", path.display());
+    let maintainer = config.maintainer().map_err(in_config)?.to_owned();
+    let role = config.role(WATCH_ROLE).map_err(in_config)?;
+    let home = config::home()?;
+    let roots = config.code_roots(&home)?;
+    if roots.is_empty() {
+        return Err(in_config(
+            "no `code_roots` are configured, and watch looks at the clones in them".to_owned(),
+        ));
+    }
+    let state = home.join(".local/state/rolane/watch");
+    let mode = if args.dry_run {
+        Mode::DryRun
+    } else {
+        Mode::Act
+    };
+    // Held while watching: two watchers would both start the same session.
+    let _lock = match mode {
+        Mode::DryRun => None,
+        Mode::Act => Some(
+            session_log::claim(&state.join("watch.lock"))?
+                .ok_or("`rolane watch` already runs on this computer")?,
+        ),
+    };
+    let http = forge::http::UreqHttp::new();
+    let keys = &secrets::KeyringStore;
+    let inbox = GithubInbox::new(WATCH_ROLE, &role, keys, http, SystemTime::now)?;
+    let sessions = LocalSessions::new(home, roots.clone(), SystemPrograms::default());
+    let watching = Watching {
+        maintainer: maintainer.clone(),
+        record: state.join("seen.json"),
+        mode,
+    };
+    let mut watcher = Watcher::new(inbox, sessions, watching)?;
+    println!("watching for comments by {maintainer}; stop with Ctrl-C");
+    let mut pace = Pace::default();
+    let mut unreadable = Vec::new();
+    loop {
+        let (repos, errors) = clones::repositories(&roots, config::origin_of);
+        // Said when it changes, not at every look.
+        if errors != unreadable {
+            errors.iter().for_each(|error| eprintln!("rolane: {error}"));
+            unreadable = errors;
+        }
+        let pause = watcher.look(&repos, &mut |line| println!("{line}"))?;
+        std::thread::sleep(pace.wait_after(pause));
     }
 }
 

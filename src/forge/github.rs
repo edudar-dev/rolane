@@ -40,6 +40,15 @@ impl<H: Http> Github<H> {
         })
     }
 
+    /// One request with an installation token; the caller reads the answer.
+    pub fn send(&self, token: &Token, method: Method, path: &str) -> Result<Response, String> {
+        self.http.send(&Request {
+            method,
+            path,
+            bearer: Some(token),
+        })
+    }
+
     fn graphql(&self, body: String, bearer: &Token) -> Result<Response, String> {
         let method = Method::Post(body);
         self.http.send(&Request {

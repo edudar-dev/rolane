@@ -1,0 +1,137 @@
+//! The watcher's view of GitHub: new comments in a repository, and answering them.
+
+use std::collections::BTreeMap;
+use std::rc::Rc;
+use std::time::{Duration, SystemTime};
+
+use crate::config::{Repo, Role};
+use crate::forge::comments::{IssueComment, comments_page, comments_path};
+use crate::forge::github::Github;
+use crate::forge::http::{Http, Method};
+use crate::forge::limits::{Meter, Noted, Trouble};
+use crate::forge::{Access, Forge, Token};
+use crate::secrets::SecretStore;
+
+/// How long an installation token, or the lack of an installation, is kept. GitHub's tokens last an hour.
+const KEPT: Duration = Duration::from_secs(50 * 60);
+const NOT_MODIFIED: u16 = 304;
+
+/// What one look at a repository found.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Polled {
+    NotInstalled,
+    /// Nothing new since the last look.
+    Unchanged,
+    /// Newest first.
+    Comments(Vec<IssueComment>),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Failure {
+    /// The app's credentials are refused, so watching cannot go on.
+    Unauthorized(String),
+    /// GitHub asks for a pause, of this long when it says.
+    Limited(Option<Duration>),
+    /// Anything else: this repository, this time.
+    Other(String),
+}
+
+pub trait Inbox {
+    /// The comments updated since `since`, or just the newest ones without it.
+    fn comments(&mut self, repo: &Repo, since: Option<&str>) -> Result<Polled, Failure>;
+}
+
+pub struct GithubInbox<H> {
+    github: Github<Meter<H>>,
+    noted: Noted,
+    now: fn() -> SystemTime,
+    /// By repository: its token, or `None` without the app.
+    tokens: BTreeMap<String, (SystemTime, Option<Rc<Token>>)>,
+    /// By repository: the last listing asked for and its entity tag.
+    tags: BTreeMap<String, (String, String)>,
+}
+
+impl<H: Http> GithubInbox<H> {
+    pub fn new(
+        role_name: &str,
+        role: &Role,
+        keys: &impl SecretStore,
+        http: H,
+        now: fn() -> SystemTime,
+    ) -> Result<Self, String> {
+        let meter = Meter::new(http, now);
+        let noted = meter.noted();
+        let github = Github::new(role_name, role, keys, meter, now)?;
+        Ok(Self {
+            github,
+            noted,
+            now,
+            tokens: BTreeMap::new(),
+            tags: BTreeMap::new(),
+        })
+    }
+
+    /// A clock that went back also counts as old.
+    fn is_old(&self, made: SystemTime) -> bool {
+        (self.now)()
+            .duration_since(made)
+            .map_or(true, |age| age >= KEPT)
+    }
+
+    /// What went wrong, told apart by what GitHub's answers showed.
+    fn failure(&self, error: String) -> Failure {
+        match self.noted.take() {
+            Some(Trouble::Unauthorized) => Failure::Unauthorized(error),
+            Some(Trouble::Limited(wait)) => Failure::Limited(wait),
+            None => Failure::Other(error),
+        }
+    }
+
+    fn token(&mut self, repo: &Repo) -> Result<Option<Rc<Token>>, Failure> {
+        let key = key(repo);
+        if let Some((made, token)) = self.tokens.get(&key)
+            && !self.is_old(*made)
+        {
+            return Ok(token.clone());
+        }
+        self.noted.set(None);
+        let access = self.github.access(repo);
+        let token = match access.map_err(|error| self.failure(error))? {
+            Access::Installed(token, _) => Some(Rc::new(token)),
+            Access::NotInstalled => None,
+        };
+        self.tokens.insert(key, ((self.now)(), token.clone()));
+        Ok(token)
+    }
+}
+
+/// GitHub ignores case in names.
+fn key(repo: &Repo) -> String {
+    format!("{}/{}", repo.owner, repo.name).to_ascii_lowercase()
+}
+
+impl<H: Http> Inbox for GithubInbox<H> {
+    fn comments(&mut self, repo: &Repo, since: Option<&str>) -> Result<Polled, Failure> {
+        let Some(token) = self.token(repo)? else {
+            return Ok(Polled::NotInstalled);
+        };
+        let path = comments_path(repo, since, 1);
+        let known = self.tags.get(&key(repo)).filter(|(of, _)| *of == path);
+        let method = match known {
+            Some((_, tag)) => Method::GetIfChanged(tag.clone()),
+            None => Method::Get,
+        };
+        self.noted.set(None);
+        let response = self.github.send(&token, method, &path);
+        let response = response.map_err(|error| self.failure(error))?;
+        if response.status == NOT_MODIFIED {
+            return Ok(Polled::Unchanged);
+        }
+        let comments = comments_page(&response).map_err(|error| self.failure(error))?;
+        match response.headers.etag {
+            Some(tag) => self.tags.insert(key(repo), (path, tag)),
+            None => self.tags.remove(&key(repo)),
+        };
+        Ok(Polled::Comments(comments))
+    }
+}

@@ -299,6 +299,10 @@ conditional requests. The bot's name is read from GitHub, since an app can be re
   as running while its lock is held. A watcher that waits for the keyring, as macOS makes a
   new binary do (D6), shows as starting. The watcher does not change the exit status of
   `status`.
+- `rolane watch --as-service`, which the login service runs, writes what it would print,
+  each line with its time, to `~/Library/Logs/rolane/watch.log`, and gives that file to
+  the harness programs to print to. Past 1 MiB the log is copied to `watch.log.old`, which
+  replaces the one before, and emptied.
 
 ## Code scanning (D16)
 

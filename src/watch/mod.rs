@@ -2,6 +2,7 @@
 
 pub mod command;
 pub mod inbox;
+pub mod journal;
 pub mod log;
 pub mod pace;
 pub mod record;

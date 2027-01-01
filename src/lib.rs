@@ -32,6 +32,8 @@ use config::{Config, DetectedRepo, Repo, detect_repo, start_error};
 use forge::{Access, Forge, ReviewThreads, Token};
 use issue::{Assignment, IssueReference};
 use watch::inbox::GithubInbox;
+use watch::journal::Journal;
+use watch::log::{self, BoundedLog};
 use watch::pace::Pace;
 use watch::record::{self, Recorder};
 use watch::sessions::{LocalSessions, SystemPrograms};
@@ -61,31 +63,32 @@ const WATCH_ROLE: &str = "implementer";
 /// an error that waiting cannot mend (D19).
 fn watch(args: &WatchArgs) -> Result<ExitCode, String> {
     let home = config::home()?;
+    let mut journal = if args.as_service {
+        let path = log::path(&home);
+        Journal::logging(BoundedLog::open(&path, log::SIZE_LIMIT, SystemTime::now)?)
+    } else {
+        Journal::terminal()
+    };
+    let watched = if args.dry_run {
+        watch_comments(home, Mode::DryRun, &mut journal)
+    } else {
+        watch_alone(home, &mut journal)
+    };
+    watched.inspect_err(|error| journal.ended(error))
+}
+
+/// Watches as the only watcher on this computer, recording what `status` shows.
+fn watch_alone(home: PathBuf, journal: &mut Journal) -> Result<ExitCode, String> {
     let folder = record::folder(&home);
-    if args.dry_run {
-        return watch_comments(home, Mode::DryRun, None);
-    }
     // Held while watching: two watchers would both start the same session.
     let _lock = session_log::claim(&record::lock_path(&folder))?
         .ok_or("`rolane watch` already runs on this computer")?;
-    let mut recorder = Recorder::starting(&folder, SystemTime::now)?;
-    watch_comments(home, Mode::Act, Some(&mut recorder))
-        .inspect_err(|error| keep_problem(&mut recorder, error))
+    journal.keep_in(Recorder::starting(&folder, SystemTime::now)?);
+    watch_comments(home, Mode::Act, journal)
 }
 
-/// Keeps what went wrong for `status`. That it could not be kept is said, not fatal.
-fn keep_problem(recorder: &mut Recorder, text: &str) {
-    if let Err(error) = recorder.failed(text) {
-        eprintln!("rolane: {error}");
-    }
-}
-
-/// The watch itself, which ends only with an error. A dry run has nothing to record.
-fn watch_comments(
-    home: PathBuf,
-    mode: Mode,
-    mut recorder: Option<&mut Recorder>,
-) -> Result<ExitCode, String> {
+/// The watch itself, which ends only with an error.
+fn watch_comments(home: PathBuf, mode: Mode, journal: &mut Journal) -> Result<ExitCode, String> {
     let path = config::default_path()?;
     let config = Config::load(&path)?;
     let in_config = |error| format!("{error} in {}", path.display());
@@ -101,39 +104,32 @@ fn watch_comments(
     let http = forge::http::UreqHttp::new();
     let keys = &secrets::KeyringStore;
     let inbox = GithubInbox::new(WATCH_ROLE, &role, keys, http, SystemTime::now)?;
-    let sessions = LocalSessions::new(home, roots.clone(), SystemPrograms::default());
+    let programs = match journal.program_output()? {
+        Some(output) => SystemPrograms::writing_to(output),
+        None => SystemPrograms::default(),
+    };
+    let sessions = LocalSessions::new(home, roots.clone(), programs);
     let watching = Watching {
         maintainer: maintainer.clone(),
         record: folder.join("seen.json"),
         mode,
     };
     let mut watcher = Watcher::new(inbox, sessions, watching)?;
-    if let Some(recorder) = recorder.as_mut() {
-        recorder.watching()?;
-    }
-    println!("watching for comments by {maintainer}; stop with Ctrl-C");
+    journal.watching()?;
+    journal.report(Report::Progress(&format!(
+        "watching for comments by {maintainer}; stop with Ctrl-C"
+    )));
     let mut pace = Pace::default();
     let mut troubles = Vec::new();
     loop {
+        journal.trim();
         let (repos, found) = clones::repositories(&roots, config::origin_of);
         // Said when it changes, not at every look.
         if found != troubles {
-            for trouble in &found {
-                eprintln!("rolane: {trouble}");
-                if let Some(recorder) = recorder.as_mut() {
-                    keep_problem(recorder, trouble);
-                }
-            }
+            found.iter().for_each(|trouble| journal.trouble(trouble));
             troubles = found;
         }
-        let pause = watcher.look(&repos, &mut |report| {
-            println!("{}", report.text());
-            if let Report::Problem(text) = report
-                && let Some(recorder) = recorder.as_mut()
-            {
-                keep_problem(recorder, text);
-            }
-        })?;
+        let pause = watcher.look(&repos, &mut |report| journal.report(report))?;
         std::thread::sleep(pace.wait_after(pause));
     }
 }

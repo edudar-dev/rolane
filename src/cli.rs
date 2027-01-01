@@ -66,6 +66,9 @@ pub struct WatchArgs {
     /// Report what would start, and change nothing on GitHub.
     #[arg(long)]
     pub dry_run: bool,
+    /// Run as the login service does: write to its log file, not the terminal.
+    #[arg(long, hide = true, conflicts_with = "dry_run")]
+    pub as_service: bool,
 }
 
 #[derive(Debug, Args)]

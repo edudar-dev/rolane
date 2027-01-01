@@ -32,20 +32,11 @@ pub fn find_clone(
     let Repo { owner, name } = repo;
     match found.as_slice() {
         [clone] => Ok(clone.clone()),
-        [] => {
-            let skipped = if unread.is_empty() {
-                String::new()
-            } else {
-                format!(
-                    " (no usable origin in: {}; run `git remote get-url origin` there to see why)",
-                    listed(&unread)
-                )
-            };
-            Err(format!(
-                "no clone of {owner}/{name} in {}{skipped}",
-                listed(roots)
-            ))
-        }
+        [] => Err(format!(
+            "no clone of {owner}/{name} in {}{}",
+            listed(roots),
+            skipped(&unread)
+        )),
         _ => Err(format!(
             "several clones of {owner}/{name}: {}; keep one of them in `code_roots`",
             listed(&found)
@@ -53,33 +44,57 @@ pub fn find_clone(
     }
 }
 
-/// The GitHub repositories with a clone in the roots, and why any root could not be read.
+/// The GitHub repositories with a clone in the roots, and what stands in the way: roots
+/// that cannot be read and, when nothing is found, why that may be.
 pub fn repositories(
     roots: &[PathBuf],
     origin_of: impl Fn(&Path) -> Result<DetectedRepo, String>,
 ) -> (Vec<Repo>, Vec<String>) {
     let mut repositories = BTreeMap::new();
-    let mut unreadable = Vec::new();
+    let mut troubles = Vec::new();
+    let mut unread = Vec::new();
     // Root by root, so that one that cannot be read does not hide the others.
     for root in roots {
         let clones = match clones_in(std::slice::from_ref(root)) {
             Ok(clones) => clones,
             Err(error) => {
-                unreadable.push(error);
+                troubles.push(error);
                 continue;
             }
         };
-        // A clone without a usable origin on GitHub is not one to watch.
-        let on_github = |folder: PathBuf| origin_of(&folder).and_then(DetectedRepo::for_github);
-        for repo in clones
-            .into_iter()
-            .filter_map(|folder| on_github(folder).ok())
-        {
-            let key = format!("{}/{}", repo.owner, repo.name).to_ascii_lowercase();
-            repositories.entry(key).or_insert(repo);
+        for folder in clones {
+            match origin_of(&folder) {
+                Ok(origin) => {
+                    // A clone from another forge is not one to watch.
+                    if let Ok(repo) = origin.for_github() {
+                        let key = format!("{}/{}", repo.owner, repo.name).to_ascii_lowercase();
+                        repositories.entry(key).or_insert(repo);
+                    }
+                }
+                Err(_) => unread.push(folder),
+            }
         }
     }
-    (repositories.into_values().collect(), unreadable)
+    // As for `find_clone`, unread clones matter only when nothing else is there.
+    if repositories.is_empty() {
+        troubles.push(format!(
+            "nothing to watch: no clone of a GitHub repository in {}{}",
+            listed(roots),
+            skipped(&unread)
+        ));
+    }
+    (repositories.into_values().collect(), troubles)
+}
+
+/// A note naming the clones whose `origin` could not be read, if there are any.
+fn skipped(unread: &[PathBuf]) -> String {
+    if unread.is_empty() {
+        return String::new();
+    }
+    format!(
+        " (no usable origin in: {}; run `git remote get-url origin` there to see why)",
+        listed(unread)
+    )
 }
 
 /// Every clone in the roots, once each even when roots repeat or link to each other. A

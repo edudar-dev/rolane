@@ -96,13 +96,15 @@ fn watch(args: &WatchArgs) -> Result<ExitCode, String> {
     let mut watcher = Watcher::new(inbox, sessions, watching)?;
     println!("watching for comments by {maintainer}; stop with Ctrl-C");
     let mut pace = Pace::default();
-    let mut unreadable = Vec::new();
+    let mut troubles = Vec::new();
     loop {
-        let (repos, errors) = clones::repositories(&roots, config::origin_of);
+        let (repos, found) = clones::repositories(&roots, config::origin_of);
         // Said when it changes, not at every look.
-        if errors != unreadable {
-            errors.iter().for_each(|error| eprintln!("rolane: {error}"));
-            unreadable = errors;
+        if found != troubles {
+            found
+                .iter()
+                .for_each(|trouble| eprintln!("rolane: {trouble}"));
+            troubles = found;
         }
         let pause = watcher.look(&repos, &mut |line| println!("{line}"))?;
         std::thread::sleep(pace.wait_after(pause));

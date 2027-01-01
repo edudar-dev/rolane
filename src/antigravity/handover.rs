@@ -22,6 +22,8 @@ pub fn queue_plan(home: &Path, issue: &Assignment, clone: &Path) -> Result<Optio
         }
     }
     let queue = Queue::new(home);
+    // Looked at before queuing: a failure after it would invite a second request.
+    let running = session_log::is_held(&queue.lock_path())?;
     let job = Job {
         command: JobCommand::Plan,
         repo: format!("{}/{}", issue.repo.owner, issue.repo.name),
@@ -30,7 +32,6 @@ pub fn queue_plan(home: &Path, issue: &Assignment, clone: &Path) -> Result<Optio
         notes: issue.notes.map(str::to_owned),
     };
     queue.add(&job, SystemTime::now())?;
-    let running = session_log::is_held(&queue.lock_path())?;
     Ok(waits_for(home, &setup, running))
 }
 

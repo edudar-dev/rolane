@@ -80,3 +80,13 @@ fn nothing_is_queued_while_the_project_is_not_as_it_must_be() {
     assert!(queue(&home).is_err());
     assert_eq!(waiting(&home), 0);
 }
+
+#[test]
+fn nothing_is_queued_when_the_sidecars_lock_cannot_be_looked_at() {
+    let home = TempDir::new();
+    // A folder where the lock is cannot be opened as a file.
+    std::fs::create_dir_all(Queue::new(&home.0).lock_path()).unwrap();
+    assert!(queue(&home).is_err());
+    // A queued job would become a second conversation when asked again.
+    assert_eq!(waiting(&home), 0);
+}

@@ -16,6 +16,7 @@ pub mod review;
 pub mod secrets;
 pub mod session_log;
 pub mod status;
+pub mod timestamp;
 pub mod watch;
 
 use std::ffi::OsString;
@@ -32,8 +33,9 @@ use forge::{Access, Forge, ReviewThreads, Token};
 use issue::{Assignment, IssueReference};
 use watch::inbox::GithubInbox;
 use watch::pace::Pace;
+use watch::record::{self, Recorder};
 use watch::sessions::{LocalSessions, SystemPrograms};
-use watch::watcher::{Mode, Watcher, Watching};
+use watch::watcher::{Mode, Report, Watcher, Watching};
 
 pub fn run(command: &Command) -> Result<ExitCode, String> {
     match command {
@@ -58,42 +60,57 @@ const WATCH_ROLE: &str = "implementer";
 /// Starts the sessions the maintainer's issue comments ask for, until stopped or until
 /// an error that waiting cannot mend (D19).
 fn watch(args: &WatchArgs) -> Result<ExitCode, String> {
+    let home = config::home()?;
+    let folder = record::folder(&home);
+    if args.dry_run {
+        return watch_comments(home, Mode::DryRun, None);
+    }
+    // Held while watching: two watchers would both start the same session.
+    let _lock = session_log::claim(&record::lock_path(&folder))?
+        .ok_or("`rolane watch` already runs on this computer")?;
+    let mut recorder = Recorder::starting(&folder, SystemTime::now)?;
+    watch_comments(home, Mode::Act, Some(&mut recorder))
+        .inspect_err(|error| keep_problem(&mut recorder, error))
+}
+
+/// Keeps what went wrong for `status`. That it could not be kept is said, not fatal.
+fn keep_problem(recorder: &mut Recorder, text: &str) {
+    if let Err(error) = recorder.failed(text) {
+        eprintln!("rolane: {error}");
+    }
+}
+
+/// The watch itself, which ends only with an error. A dry run has nothing to record.
+fn watch_comments(
+    home: PathBuf,
+    mode: Mode,
+    mut recorder: Option<&mut Recorder>,
+) -> Result<ExitCode, String> {
     let path = config::default_path()?;
     let config = Config::load(&path)?;
     let in_config = |error| format!("{error} in {}", path.display());
     let maintainer = config.maintainer().map_err(in_config)?.to_owned();
     let role = config.role(WATCH_ROLE).map_err(in_config)?;
-    let home = config::home()?;
     let roots = config.code_roots(&home)?;
     if roots.is_empty() {
         return Err(in_config(
             "no `code_roots` are configured, and watch looks at the clones in them".to_owned(),
         ));
     }
-    let state = home.join(".local/state/rolane/watch");
-    let mode = if args.dry_run {
-        Mode::DryRun
-    } else {
-        Mode::Act
-    };
-    // Held while watching: two watchers would both start the same session.
-    let _lock = match mode {
-        Mode::DryRun => None,
-        Mode::Act => Some(
-            session_log::claim(&state.join("watch.lock"))?
-                .ok_or("`rolane watch` already runs on this computer")?,
-        ),
-    };
+    let folder = record::folder(&home);
     let http = forge::http::UreqHttp::new();
     let keys = &secrets::KeyringStore;
     let inbox = GithubInbox::new(WATCH_ROLE, &role, keys, http, SystemTime::now)?;
     let sessions = LocalSessions::new(home, roots.clone(), SystemPrograms::default());
     let watching = Watching {
         maintainer: maintainer.clone(),
-        record: state.join("seen.json"),
+        record: folder.join("seen.json"),
         mode,
     };
     let mut watcher = Watcher::new(inbox, sessions, watching)?;
+    if let Some(recorder) = recorder.as_mut() {
+        recorder.watching()?;
+    }
     println!("watching for comments by {maintainer}; stop with Ctrl-C");
     let mut pace = Pace::default();
     let mut troubles = Vec::new();
@@ -101,12 +118,22 @@ fn watch(args: &WatchArgs) -> Result<ExitCode, String> {
         let (repos, found) = clones::repositories(&roots, config::origin_of);
         // Said when it changes, not at every look.
         if found != troubles {
-            found
-                .iter()
-                .for_each(|trouble| eprintln!("rolane: {trouble}"));
+            for trouble in &found {
+                eprintln!("rolane: {trouble}");
+                if let Some(recorder) = recorder.as_mut() {
+                    keep_problem(recorder, trouble);
+                }
+            }
             troubles = found;
         }
-        let pause = watcher.look(&repos, &mut |line| println!("{line}"))?;
+        let pause = watcher.look(&repos, &mut |report| {
+            println!("{}", report.text());
+            if let Report::Problem(text) = report
+                && let Some(recorder) = recorder.as_mut()
+            {
+                keep_problem(recorder, text);
+            }
+        })?;
         std::thread::sleep(pace.wait_after(pause));
     }
 }

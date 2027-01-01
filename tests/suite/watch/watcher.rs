@@ -6,7 +6,7 @@ use crate::watch::fakes::{Fake, comment};
 use rolane::config::Repo;
 use rolane::forge::comments::IssueComment;
 use rolane::watch::inbox::{Failure, Polled};
-use rolane::watch::watcher::{Mode, Pause, StartError, Watcher, Watching};
+use rolane::watch::watcher::{Mode, Pause, Report, StartError, Watcher, Watching};
 
 const PLAN: &str = "rolane plan it with codex";
 
@@ -47,7 +47,7 @@ impl Fixture {
     fn look_at(&mut self, repos: &[Repo]) -> Result<Option<Pause>, String> {
         let said = &mut self.said;
         self.watcher
-            .look(repos, &mut |line| said.push(line.to_owned()))
+            .look(repos, &mut |report| said.push(report.text().to_owned()))
     }
 
     /// One look that finds `comments`, and what it did.
@@ -298,7 +298,7 @@ fn a_rate_limited_reaction_or_reply_ends_the_look_after_its_repository() {
         script.sinces.take();
         let said = &mut fixture.said;
         let repos = [widget(), gadget()];
-        let mut report = |line: &str| said.push(line.to_owned());
+        let mut report = |report: Report| said.push(report.text().to_owned());
         let pause = fixture.watcher.look(&repos, &mut report);
         assert_eq!(pause, Ok(Some(Pause(None))), "comment {id}");
         assert_eq!(script.sinces.take().len(), 1, "comment {id}");
@@ -322,4 +322,35 @@ fn comments_after_a_pause_are_left_for_the_next_look() {
     let second = fixture.sees(&waiting);
     assert!(second.contains(&"react 3".to_owned()), "{second:?}");
     assert!(!second.contains(&"react 2".to_owned()), "{second:?}");
+}
+
+#[test]
+fn only_what_went_wrong_is_reported_as_a_problem() {
+    let folder = TempDir::new();
+    let mut fixture = watching(&folder);
+    let script = &fixture.fake.0;
+    let missing = StartError::Failed("no clone".into());
+    script.start_failures.borrow_mut().push_back(missing);
+    let refused = Failure::Other("refused".into());
+    script.reply_failures.borrow_mut().push_back(refused);
+    let found = Polled::Comments(vec![comment(2, 1, PLAN)]);
+    let limited = Err(Failure::Limited(None));
+    script.polls.borrow_mut().extend([Ok(found), limited]);
+    let mut problems = Vec::new();
+    for _ in 0..2 {
+        let mut keep = |report: Report| {
+            if let Report::Problem(text) = report {
+                problems.push(text.to_owned());
+            }
+        };
+        fixture.watcher.look(&[widget()], &mut keep).unwrap();
+    }
+    assert_eq!(
+        problems,
+        [
+            "my-org/widget#7: cannot start: no clone",
+            "my-org/widget#7: cannot reply: refused",
+            "my-org/widget: GitHub asks for a pause",
+        ]
+    );
 }

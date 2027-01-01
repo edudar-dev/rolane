@@ -33,6 +33,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `plan` | The harness command that plans an issue |
 | `implement` | The harness command that implements an issue, and whether one already runs |
 | `session_log` | The log of a detached session, held while it runs |
+| `timestamp` | Times as the watcher records them |
 | `watch` | Reading an issue comment as a command, the comments GitHub has for it, which of them are handled, and what follows |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |
@@ -291,6 +292,10 @@ conditional requests. The bot's name is read from GitHub, since an app can be re
   read or saved stop the watch, as does a keyring error at the start (D11).
 - A lock file keeps a second watcher from starting. A dry run takes no lock, writes no
   file and changes nothing on GitHub.
+- `state.json` next to `seen.json` records whether the watcher has read its key yet, and
+  its last error with the time: a failed request or start, a rate limit, a clone that
+  cannot be read, or what ended the watch. macOS makes a new binary wait for the person
+  before it reads the key (D6), which leaves the record at starting.
 
 ## Code scanning (D16)
 

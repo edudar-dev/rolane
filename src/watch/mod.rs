@@ -3,6 +3,7 @@
 pub mod command;
 pub mod inbox;
 pub mod log;
+pub mod login_service;
 pub mod pace;
 pub mod record;
 pub mod seen;

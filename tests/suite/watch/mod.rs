@@ -2,6 +2,7 @@ mod command;
 mod fakes;
 mod inbox;
 mod journal;
+mod launchctl;
 mod log;
 mod login_service;
 mod pace;

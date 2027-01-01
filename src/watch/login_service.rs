@@ -10,6 +10,17 @@ pub const LABEL: &str = "dev.edudar.rolane.watch";
 /// keyring was refused, is started again only after this long.
 const SECONDS_BETWEEN_STARTS: u32 = 300;
 
+/// launchd, as far as the login service is concerned.
+pub trait Launchd {
+    fn is_loaded(&mut self) -> Result<bool, String>;
+    /// Loads the agent, which starts the watcher.
+    fn load(&mut self, plist: &Path) -> Result<(), String>;
+    /// Asks for the agent to be unloaded, which stops the watcher.
+    fn unload(&mut self) -> Result<(), String>;
+    /// Gives launchd, or a watcher that is ending, a moment.
+    fn pause(&mut self);
+}
+
 pub fn plist_path(home: &Path) -> PathBuf {
     home.join("Library/LaunchAgents")
         .join(format!("{LABEL}.plist"))

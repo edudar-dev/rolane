@@ -115,15 +115,17 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
             self.save()?;
             return Ok(None);
         }
-        // A pause does not cut this short: what was fetched here is not asked for again.
-        let mut pause = None;
         for comment in self.seen.unhandled(repo, found) {
             // Saved before anything is done, so a restart never does it twice.
             self.seen.record(repo, &comment);
             self.save()?;
-            pause = self.handle(repo, bot, &comment, report)?.or(pause);
+            let pause = self.handle(repo, bot, &comment, report)?;
+            // The comments after this one are listed again at the next look.
+            if pause.is_some() {
+                return Ok(pause);
+            }
         }
-        Ok(pause)
+        Ok(None)
     }
 
     fn save(&self) -> Result<(), String> {

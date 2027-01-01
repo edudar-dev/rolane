@@ -41,6 +41,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `review` | Review input, guardrails, submission and thread handover |
 | `gh` | The pinned `gh` pass-through |
 | `status` | What each role can do on a repository, and whether the watcher runs |
+| `antigravity` | The job queue, the sidecar that empties it, its installation and what the app records about it |
 | `diff` | Which diff lines accept inline comments |
 
 ## Command line (D1)
@@ -48,7 +49,8 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 - The tool is `rolane`, a standalone Rust binary installed as `rolane` on `PATH`.
 - One binary with role-scoped subcommands: `rolane as <role> <cmd>` and
   `rolane init <role>`, plus `rolane status`, `rolane plan <issue>`,
-  `rolane implement <issue>`, `rolane watch` and `rolane watch install|uninstall`.
+  `rolane implement <issue>`, `rolane watch`, `rolane watch install|uninstall` and
+  `rolane sidecar install|uninstall`.
 - Optional `argv[0]` symlinks: `rolane-<role> <cmd>` is `rolane as <role> <cmd>`, and
   `gh-<role> <args...>` is `rolane as <role> gh <args...>`. Directories and a Windows
   `.exe` suffix are ignored; plain `rolane` has no role.
@@ -325,6 +327,36 @@ On macOS a per-user LaunchAgent, `dev.edudar.rolane.watch`, runs `rolane watch
 - The key is read at each start, so a new binary waits for the person to allow it (D6),
   which `rolane status` shows as starting. Nothing restarts the watcher after an upgrade;
   the next login or `install` does.
+
+## Antigravity sidecar (D21)
+
+The Antigravity desktop app lets only its
+[sidecars](https://antigravity.google/docs/sidecars) create conversations, with
+`agentapi new-conversation`. rolane queues a job, and a sidecar that runs rolane itself
+creates the conversation, so the job format has one owner.
+
+- The queue is in `~/.local/state/rolane/antigravity`, readable by the user alone. A job
+  holds the command (`plan`), the repository, the issue, the clone and the notes. It
+  appears only once written, and is taken out before anything is done for it.
+- `rolane sidecar install` writes `~/.gemini/config/sidecars/rolane-plan/sidecar.json`,
+  with `read_file(<clone>)` for each GitHub clone in `code_roots`,
+  `read_url(github.com)` for the issue, and no workspace folder, where the app allows
+  writes. It passes on the shell's `PATH` to find `git` with. The maintainer turns it on
+  in the app, which shows the permissions; rolane never edits the app's config or
+  projects. `sidecar uninstall` removes the file and keeps the queue.
+- A conversation gets the permissions of the sidecar's own project, on top of the app's
+  global preset and allow rules. A sidecar cannot declare deny rules, so the maintainer
+  adds `command(*)`, `write_file(*)` and `mcp(*)` to that project. Nothing is created
+  while one is missing. rolane reads them from the app's `config.json` and project file,
+  whose layout is not documented: anything unexpected counts as unreadable.
+- `rolane sidecar run` is what the app starts, and refuses to run elsewhere. One run at a
+  time looks at the queue every two seconds. It checks a job's repository, clone, read
+  grant and deny rules again, and creates a conversation titled with the issue.
+- While a rule is missing or unreadable, jobs wait. A job that fails its checks or its
+  creation is moved to `failed/` with the reason and is not tried again. `agentapi` is
+  stopped after a minute. A job left taken by a stopped run is set aside, since its
+  conversation may exist: a job creates at most one.
+- What the sidecar prints is its log in the app.
 
 ## Code scanning (D16)
 

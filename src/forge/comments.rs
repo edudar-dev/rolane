@@ -60,15 +60,17 @@ pub fn comments_page(response: &Response) -> Result<Vec<IssueComment>, String> {
     let comments: Vec<Comment> = body(response)?;
     let read = |comment: Comment| {
         let issue = comment.issue_url.rsplit('/').next();
-        let issue = issue.and_then(|number| number.parse().ok());
+        let issue: Option<u64> = issue.and_then(|number| number.parse().ok());
+        let issue = issue.ok_or("GitHub returned a comment without its issue number")?;
         let is_person = comment
             .user
             .as_ref()
             .is_some_and(|user| user.kind == "User");
         Ok(IssueComment {
             id: comment.id,
-            issue: issue.ok_or("GitHub returned a comment without its issue number")?,
-            on_pull_request: comment.html_url.contains("/pull/"),
+            issue,
+            // With its number, since a repository can itself be named `pull`.
+            on_pull_request: comment.html_url.contains(&format!("/pull/{issue}#")),
             by_person: is_person && comment.performed_via_github_app.is_none(),
             author: comment.user.map(|user| user.login).unwrap_or_default(),
             body: comment.body.unwrap_or_default(),

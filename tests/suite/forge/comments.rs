@@ -72,6 +72,13 @@ fn a_comment_on_a_pull_request_is_marked() {
 }
 
 #[test]
+fn an_issue_in_a_repository_named_pull_is_not_a_pull_request() {
+    let mut listed = comment("issues", person(), Value::Null);
+    listed["html_url"] = "https://github.com/my-org/pull/issues/7#issuecomment-11".into();
+    assert!(!parsed(listed).on_pull_request);
+}
+
+#[test]
 fn bots_apps_acting_for_people_and_lost_accounts_are_not_persons() {
     let bot = json!({"login": "myname-implementer[bot]", "type": "Bot"});
     let app = json!({"slug": "some-app"});

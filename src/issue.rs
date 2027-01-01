@@ -1,4 +1,4 @@
-//! How a person names a GitHub issue.
+//! How a person names a GitHub issue, and how one is handed to a harness.
 
 use crate::config::{Repo, origin::resolve_repo};
 

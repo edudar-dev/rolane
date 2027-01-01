@@ -30,6 +30,15 @@ fn a_401_means_the_credentials_are_refused() {
 }
 
 #[test]
+fn a_404_for_an_unknown_app_means_the_credentials_are_refused() {
+    let unknown = r#"{"message": "Integration not found"}"#;
+    assert_eq!(
+        judged(404, unknown, Headers::default()),
+        Some(Trouble::Unauthorized)
+    );
+}
+
+#[test]
 fn retry_after_says_how_long_to_wait() {
     let headers = Headers {
         retry_after: Some(90),

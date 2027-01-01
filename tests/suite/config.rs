@@ -309,6 +309,12 @@ fn the_maintainer_is_a_login_at_the_top_of_the_file_and_survives_a_save() {
 }
 
 #[test]
+fn a_managed_users_login_with_an_underscore_is_a_maintainer() {
+    let config = config("maintainer = \"octocat_corp\"");
+    assert_eq!(config.maintainer(), Ok("octocat_corp"));
+}
+
+#[test]
 fn a_missing_or_unusable_maintainer_says_what_to_add() {
     for text in [
         "",

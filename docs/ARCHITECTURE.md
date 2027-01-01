@@ -30,6 +30,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `config` | Role configuration, `code_roots` and repository detection |
 | `clones` | Which local folder is the clone of a repository, and which repositories have one |
 | `issue` | How an issue is named, and what is handed to a harness |
+| `claude` | Checks that Claude Code is logged in before starting a session |
 | `plan` | The harness command that plans an issue |
 | `implement` | The harness command that implements an issue, and whether one already runs |
 | `session_log` | The log of a detached session, held while it runs |
@@ -82,7 +83,8 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 
 - `implementer` owns PRs, comments and thread replies through `rolane`.
 - Commits stay human-authored with a `Co-authored-by: <implementer-bot>` trailer
-  (printed by `co-author`). `git push` keeps using the existing SSH key.
+  (printed by `co-author` from the configured `slug` and `bot_user_id`, without
+  contacting GitHub). `git push` keeps using the existing SSH key.
 
 ## App permissions and tokens (D5)
 
@@ -229,7 +231,8 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
   the notice and runs through the caller's own `gh` login (REST and GraphQL via
   `gh api` with endpoints rolane builds, `GH_HOST` pinned, no role token), as that
   login. It uses the same checks as the installed path. The acting identity is
-  `<slug>[bot]` there and `gh api user` here.
+  `<slug>[bot]` read from `GET /app` there (so a renamed app is recognised without
+  editing the config) and `gh api user` here.
 
 ## Harness sessions (D18)
 
@@ -241,6 +244,9 @@ and permissions.
 - A number means the clone or worktree of the current directory. A URL means the clone in
   `code_roots` whose `origin` is that repository; only folders directly inside a root are
   looked at. None or several is an error.
+- Before starting a Claude Code session to plan or implement (from the terminal or
+  `watch`), rolane runs `claude auth status --json` and refuses when it is not logged in
+  or expired, claiming and starting nothing. Raw stdout is never echoed.
 - To plan, Claude Code runs as a background session (`claude --bg`) in plan mode, so it asks
   before it edits.
 - To plan from the terminal, Codex runs in the foreground (`codex exec`) with a permission profile that extends

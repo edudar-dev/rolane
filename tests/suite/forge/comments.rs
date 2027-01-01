@@ -124,4 +124,8 @@ fn the_app_name_is_its_slug() {
     );
     assert_eq!(app_name(&app), Ok("myname-implementer".to_owned()));
     assert!(app_name(&response(401, "{}")).is_err());
+    for blank in [r#"{"slug": ""}"#, r#"{"slug": "   "}"#] {
+        let error = app_name(&response(200, blank)).unwrap_err();
+        assert!(error.contains("empty"), "{blank}: {error}");
+    }
 }

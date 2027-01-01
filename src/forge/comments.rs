@@ -123,5 +123,9 @@ pub fn app_name(response: &Response) -> Result<String, String> {
         slug: String,
     }
     expect(response, &[200])?;
-    body(response).map(|App { slug }| slug)
+    let App { slug } = body(response)?;
+    if slug.trim().is_empty() {
+        return Err("GitHub returned an empty app slug".to_owned());
+    }
+    Ok(slug)
 }

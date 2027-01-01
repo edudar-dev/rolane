@@ -82,7 +82,8 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 
 - `implementer` owns PRs, comments and thread replies through `rolane`.
 - Commits stay human-authored with a `Co-authored-by: <implementer-bot>` trailer
-  (printed by `co-author`). `git push` keeps using the existing SSH key.
+  (printed by `co-author` from the configured `slug` and `bot_user_id`, without
+  contacting GitHub). `git push` keeps using the existing SSH key.
 
 ## App permissions and tokens (D5)
 
@@ -229,7 +230,8 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
   the notice and runs through the caller's own `gh` login (REST and GraphQL via
   `gh api` with endpoints rolane builds, `GH_HOST` pinned, no role token), as that
   login. It uses the same checks as the installed path. The acting identity is
-  `<slug>[bot]` there and `gh api user` here.
+  `<slug>[bot]` read from `GET /app` there (so a renamed app is recognised without
+  editing the config) and `gh api user` here.
 
 ## Harness sessions (D18)
 

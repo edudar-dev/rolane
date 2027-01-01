@@ -242,7 +242,7 @@ and permissions.
   looked at. None or several is an error.
 - To plan, Claude Code runs as a background session (`claude --bg`) in plan mode, so it asks
   before it edits.
-- To plan, Codex runs in the foreground (`codex exec`) with a permission profile that extends
+- To plan from the terminal, Codex runs in the foreground (`codex exec`) with a permission profile that extends
   `:read-only` with network access, which it needs to read the issue. The approval policy
   is `never`, so that no command is approved to run outside the sandbox. The profile exists
   only for that run, so resuming the session needs an explicit `--sandbox`.
@@ -280,11 +280,14 @@ conditional requests. The bot's name is read from GitHub, since an app can be re
   have been dealt with. A comment is recorded before anything is done with it, so a
   command is started at most once; one lost to a crash in between has to be asked again.
   A repository seen for the first time has its comments taken as history.
-- A command gets the eyes reaction, a session (D18) and a reply. Replies name no path,
-  log or local reason; the terminal does. A failed reply is not repeated.
+- A command gets the eyes reaction, a session (D18) and a reply. Unlike at the terminal, a
+  Codex plan is detached and writes to
+  `~/.local/state/rolane/plan/<owner>/<name>/<number>-<comment>.log`.
+- Replies name no path, log or local reason; the terminal does. A failed reply is not
+  repeated.
 - A failure of one repository is reported and the others are still asked. A rate limit
-  ends the round and the next waits as long as GitHub says, or doubles from two minutes up
-  to a quarter hour. Refused credentials, an unknown app ID or a record that cannot be
+  ends the round, leaving later comments for the next, which waits as long as GitHub says,
+  or doubles from two minutes up to a quarter hour. Refused credentials, an unknown app ID or a record that cannot be
   read or saved stop the watch, as does a keyring error at the start (D11).
 - A lock file keeps a second watcher from starting. A dry run takes no lock, writes no
   file and changes nothing on GitHub.

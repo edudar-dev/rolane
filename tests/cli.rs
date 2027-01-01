@@ -344,3 +344,15 @@ fn watch_refuses_to_start_without_what_it_needs() {
         }
     }
 }
+
+#[test]
+fn a_second_watcher_is_refused() {
+    let config =
+        format!("code_roots = [\"~/code\"]\nmaintainer = \"octocat\"\n{IMPLEMENTER_CONFIG}");
+    let home = TestHome::with_config(&config);
+    let lock = home.0.join(".local/state/rolane/watch/watch.lock");
+    let _held = rolane::session_log::claim(&lock).expect("can lock");
+    let output = home.run(&["watch"]);
+    assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+    assert_that!(stderr(&output)).contains("already runs");
+}

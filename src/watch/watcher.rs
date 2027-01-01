@@ -1,6 +1,6 @@
-//! One look at the repositories: which new comments are commands.
+//! One look at the repositories: which new comments are commands, and what follows.
 
-use std::path::Path;
+use std::path::PathBuf;
 use std::time::Duration;
 
 use super::command::{CommentCommand, Reading, Task, read_comment};
@@ -10,29 +10,71 @@ use crate::cli::Harness;
 use crate::config::Repo;
 use crate::forge::comments::IssueComment;
 
+const BUSY: &str = "A session already works on this issue, so I started nothing.";
+const NOT_STARTED: &str =
+    "I could not start the session. The terminal that runs `rolane watch` says why.";
+
+/// Starts harness sessions: the watcher's other edge besides the inbox.
+pub trait Sessions {
+    fn start(&mut self, request: &SessionRequest) -> Result<(), StartError>;
+}
+
+/// A command to start, as read from one comment.
+#[derive(Debug)]
+pub struct SessionRequest<'a> {
+    pub repo: &'a Repo,
+    pub issue: u64,
+    pub comment: u64,
+    pub command: &'a CommentCommand,
+}
+
+/// Why no session started. The text is for the person at the computer, not for GitHub.
+#[derive(Debug)]
+pub enum StartError {
+    /// A session already works on the issue.
+    Busy(String),
+    Failed(String),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    Act,
+    /// Reports what it would do, and changes nothing on GitHub or on disk.
+    DryRun,
+}
+
+/// Whose commands count, and where the record of handled comments is.
+#[derive(Debug)]
+pub struct Watching {
+    pub maintainer: String,
+    pub record: PathBuf,
+    pub mode: Mode,
+}
+
 /// GitHub asked for a pause, of this long when it says. Nothing more is asked of it until
 /// then, since asking on can lengthen the limit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Pause(pub Option<Duration>);
 
-pub struct Watcher<I> {
+pub struct Watcher<I, S> {
     inbox: I,
-    /// Only this login's comments count.
-    maintainer: String,
+    sessions: S,
+    watching: Watching,
     seen: Seen,
 }
 
-impl<I: Inbox> Watcher<I> {
-    /// Carries on from the record of handled comments in `record`.
-    pub fn new(inbox: I, maintainer: &str, record: &Path) -> Result<Self, String> {
+impl<I: Inbox, S: Sessions> Watcher<I, S> {
+    pub fn new(inbox: I, sessions: S, watching: Watching) -> Result<Self, String> {
+        let seen = Seen::load(&watching.record)?;
         Ok(Self {
             inbox,
-            maintainer: maintainer.to_owned(),
-            seen: Seen::load(record)?,
+            sessions,
+            watching,
+            seen,
         })
     }
 
-    /// One look at the repositories, reporting what it would start. It stops as soon as
+    /// One look at the repositories, and what follows. It stops as soon as
     /// GitHub asks for a pause, and returns that. An error ends the watch.
     pub fn look(
         &mut self,
@@ -70,25 +112,102 @@ impl<I: Inbox> Watcher<I> {
         if since.is_none() {
             self.seen.begin(repo, &found);
             report(&format!("{name}: watching for new comments"));
+            self.save()?;
             return Ok(None);
         }
         for comment in self.seen.unhandled(repo, found) {
+            // Saved before anything is done, so a restart never does it twice.
             self.seen.record(repo, &comment);
-            self.handle(repo, bot, &comment, report);
+            self.save()?;
+            let pause = self.handle(repo, bot, &comment, report)?;
+            // The comments after this one are listed again at the next look.
+            if pause.is_some() {
+                return Ok(pause);
+            }
         }
         Ok(None)
     }
 
-    fn handle(&self, repo: &Repo, bot: &str, comment: &IssueComment, report: &mut dyn FnMut(&str)) {
-        let theirs = comment.by_person && comment.author.eq_ignore_ascii_case(&self.maintainer);
-        if comment.on_pull_request || !theirs {
-            return;
+    fn save(&self) -> Result<(), String> {
+        match self.watching.mode {
+            Mode::Act => self.seen.save(&self.watching.record),
+            Mode::DryRun => Ok(()),
         }
-        if let Reading::Command(command) = read_comment(&comment.body, bot) {
-            let issue = format!("{}/{}#{}", repo.owner, repo.name, comment.issue);
-            let (verb, harness) = wording(&command);
-            report(&format!("{issue}: would {verb} with {harness}"));
+    }
+
+    fn handle(
+        &mut self,
+        repo: &Repo,
+        bot: &str,
+        comment: &IssueComment,
+        report: &mut dyn FnMut(&str),
+    ) -> Result<Option<Pause>, String> {
+        let maintainer = &self.watching.maintainer;
+        if comment.on_pull_request || !comment.author.eq_ignore_ascii_case(maintainer) {
+            return Ok(None);
         }
+        let reading = read_comment(&comment.body, bot);
+        let issue = format!("{}/{}#{}", repo.owner, repo.name, comment.issue);
+        if !comment.by_person {
+            if reading != Reading::NotAddressed {
+                report(&format!(
+                    "{issue}: ignored a comment an app wrote in your name"
+                ));
+            }
+            return Ok(None);
+        }
+        match reading {
+            Reading::NotAddressed => Ok(None),
+            Reading::Unclear => {
+                if self.watching.mode == Mode::DryRun {
+                    report(&format!("{issue}: would reply with the accepted forms"));
+                    return Ok(None);
+                }
+                report(&format!("{issue}: replying with the accepted forms"));
+                self.reply(repo, comment.issue, &accepted_forms(bot), report)
+            }
+            Reading::Command(command) => {
+                let (verb, doing, harness) = wording(&command);
+                if self.watching.mode == Mode::DryRun {
+                    report(&format!("{issue}: would {verb} with {harness}"));
+                    return Ok(None);
+                }
+                report(&format!("{issue}: {doing} with {harness}"));
+                let reacted = self.inbox.react(repo, comment.id);
+                let pause = check(reacted, &issue, report)?.pause();
+                let request = SessionRequest {
+                    repo,
+                    issue: comment.issue,
+                    comment: comment.id,
+                    command: &command,
+                };
+                let answer = match self.sessions.start(&request) {
+                    Ok(()) => started(&command),
+                    Err(StartError::Busy(why)) => {
+                        report(&format!("{issue}: {why}"));
+                        BUSY.to_owned()
+                    }
+                    Err(StartError::Failed(why)) => {
+                        report(&format!("{issue}: cannot start: {why}"));
+                        NOT_STARTED.to_owned()
+                    }
+                };
+                let replied = self.reply(repo, comment.issue, &answer, report)?;
+                Ok(replied.or(pause))
+            }
+        }
+    }
+
+    fn reply(
+        &mut self,
+        repo: &Repo,
+        issue: u64,
+        text: &str,
+        report: &mut dyn FnMut(&str),
+    ) -> Result<Option<Pause>, String> {
+        let replied = self.inbox.reply(repo, issue, text);
+        let context = format!("{}/{}#{issue}: cannot reply", repo.owner, repo.name);
+        Ok(check(replied, &context, report)?.pause())
     }
 }
 
@@ -97,6 +216,15 @@ enum Answer<T> {
     Value(T),
     Failed,
     Limited(Pause),
+}
+
+impl<T> Answer<T> {
+    fn pause(&self) -> Option<Pause> {
+        match self {
+            Self::Limited(pause) => Some(*pause),
+            Self::Value(_) | Self::Failed => None,
+        }
+    }
 }
 
 /// Reports a failure. Refused credentials end the watch.
@@ -121,15 +249,35 @@ fn check<T>(
     }
 }
 
-/// What the session does and the harness' name.
-fn wording(command: &CommentCommand) -> (&'static str, &'static str) {
-    let verb = match command.task {
-        Task::Plan => "plan",
-        Task::Implement => "implement",
+/// What the session does, as a verb and as its `-ing` form, and the harness' name.
+fn wording(command: &CommentCommand) -> (&'static str, &'static str, &'static str) {
+    let (verb, doing) = match command.task {
+        Task::Plan => ("plan", "Planning"),
+        Task::Implement => ("implement", "Implementing"),
     };
     let harness = match command.harness {
         Harness::Claude => "Claude Code",
         Harness::Codex => "Codex",
     };
-    (verb, harness)
+    (verb, doing, harness)
+}
+
+/// The reply once a session has started: what was understood, without the notes' text.
+fn started(command: &CommentCommand) -> String {
+    let (_, doing, harness) = wording(command);
+    let notes = match command.notes {
+        Some(_) => " Your notes go with the request.",
+        None => "",
+    };
+    format!("{doing} with {harness}.{notes}")
+}
+
+/// The reply to a comment that addresses the bot but is not one command. The mention is
+/// in a code block, so it notifies no one.
+fn accepted_forms(bot: &str) -> String {
+    format!(
+        "I started nothing. A comment holds one command, at its start:\n\n\
+         ```\n@{bot} <plan|implement|fix> [it] with <claude|codex> [notes]\n```\n\n\
+         `rolane` works in place of `@{bot}`."
+    )
 }

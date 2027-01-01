@@ -1,4 +1,5 @@
-//! An in-memory inbox for the watcher, with scripted comments.
+//! In-memory edges for the watcher: an inbox with scripted comments, and sessions that
+//! are only noted. Both write what they are asked to one shared journal.
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -7,14 +8,31 @@ use std::rc::Rc;
 use rolane::config::Repo;
 use rolane::forge::comments::IssueComment;
 use rolane::watch::inbox::{Failure, Inbox, Polled};
+use rolane::watch::watcher::{SessionRequest, Sessions, StartError};
 
 #[derive(Default)]
 pub(crate) struct Script {
     pub(crate) polls: RefCell<VecDeque<Result<Polled, Failure>>>,
+    /// What the next reactions, replies and starts fail with.
+    pub(crate) react_failures: RefCell<VecDeque<Failure>>,
+    pub(crate) reply_failures: RefCell<VecDeque<Failure>>,
+    pub(crate) start_failures: RefCell<VecDeque<StartError>>,
     /// What the next requests for the bot's name fail with.
     pub(crate) name_failures: RefCell<VecDeque<Failure>>,
     /// The starting time of each request for comments.
     pub(crate) sinces: RefCell<Vec<Option<String>>>,
+    journal: RefCell<Vec<String>>,
+}
+
+impl Script {
+    pub(crate) fn note(&self, line: String) {
+        self.journal.borrow_mut().push(line);
+    }
+
+    /// What was asked of GitHub and the harnesses, which is then forgotten.
+    pub(crate) fn journal(&self) -> Vec<String> {
+        self.journal.take()
+    }
 }
 
 #[derive(Clone, Default)]
@@ -32,12 +50,33 @@ impl Inbox for Fake {
         next.unwrap_or(Ok(Polled::Unchanged))
     }
 
-    fn react(&mut self, _repo: &Repo, _comment: u64) -> Result<(), Failure> {
-        Ok(())
+    fn react(&mut self, _repo: &Repo, comment: u64) -> Result<(), Failure> {
+        self.0.note(format!("react {comment}"));
+        let failure = self.0.react_failures.borrow_mut().pop_front();
+        failure.map_or(Ok(()), Err)
     }
 
-    fn reply(&mut self, _repo: &Repo, _issue: u64, _body: &str) -> Result<(), Failure> {
-        Ok(())
+    fn reply(&mut self, _repo: &Repo, issue: u64, body: &str) -> Result<(), Failure> {
+        self.0.note(format!("reply #{issue}: {body}"));
+        let failure = self.0.reply_failures.borrow_mut().pop_front();
+        failure.map_or(Ok(()), Err)
+    }
+}
+
+impl Sessions for Fake {
+    fn start(&mut self, request: &SessionRequest) -> Result<(), StartError> {
+        let SessionRequest {
+            issue,
+            comment,
+            command,
+            ..
+        } = request;
+        let (task, harness) = (command.task, command.harness);
+        self.0.note(format!(
+            "start #{issue} {task:?} {harness:?} from {comment}"
+        ));
+        let failure = self.0.start_failures.borrow_mut().pop_front();
+        failure.map_or(Ok(()), Err)
     }
 }
 

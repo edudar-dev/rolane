@@ -33,7 +33,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `plan` | The harness command that plans an issue |
 | `implement` | The harness command that implements an issue, and whether one already runs |
 | `session_log` | The log of a detached session, held while it runs |
-| `watch` | Reading an issue comment as a command, and the comments GitHub has for it |
+| `watch` | Reading an issue comment as a command, the comments GitHub has for it, which of them are handled, and what follows |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |
 | `forge` | GitHub authentication, token minting, HTTPS and rate limits, reviews, threads and issue comments |

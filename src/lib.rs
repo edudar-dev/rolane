@@ -1,5 +1,6 @@
 //! `rolane` library: scoped SDLC role identities (GitHub Apps) for coding agents.
 
+pub mod claude;
 pub mod cli;
 pub mod clones;
 pub mod config;
@@ -388,10 +389,14 @@ fn plan(args: &SessionArgs) -> Result<ExitCode, String> {
         number,
         notes: None,
     };
-    run_harness(match args.with {
-        Harness::Claude => plan::claude_command(&issue, &folder),
+    let command = match args.with {
+        Harness::Claude => {
+            claude::check_login()?;
+            plan::claude_command(&issue, &folder)
+        }
         Harness::Codex => plan::codex_command(&issue, &folder),
-    })
+    };
+    run_harness(command)
 }
 
 /// Hands an issue to a harness to implement, unless a session already does (D18).
@@ -402,6 +407,9 @@ fn implement(args: &SessionArgs) -> Result<ExitCode, String> {
         number,
         notes: None,
     };
+    if matches!(args.with, Harness::Claude) {
+        claude::check_login()?;
+    }
     let issue = format!("{}/{}#{number}", repo.owner, repo.name);
     let home = config::home()?;
     let path = session_log::log_path(&home, &repo, number);

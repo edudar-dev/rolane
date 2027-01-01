@@ -1,9 +1,11 @@
+use std::path::Path;
+
 use crate::support::temp_dir::TempDir;
 use crate::watch::fakes::{Fake, comment};
 use rolane::config::Repo;
 use rolane::forge::comments::IssueComment;
 use rolane::watch::inbox::{Failure, Polled};
-use rolane::watch::watcher::Watcher;
+use rolane::watch::watcher::{Mode, Watcher, Watching};
 
 const PLAN: &str = "rolane plan it with codex";
 
@@ -16,52 +18,99 @@ fn widget() -> Repo {
 
 /// A watcher of `octocat`'s comments, and what it said.
 struct Fixture {
-    watcher: Watcher<Fake>,
+    watcher: Watcher<Fake, Fake>,
     fake: Fake,
     said: Vec<String>,
 }
 
 impl Fixture {
+    fn new(record: &Path, mode: Mode) -> Self {
+        let fake = Fake::default();
+        let watching = Watching {
+            maintainer: "OctoCat".into(),
+            record: record.to_owned(),
+            mode,
+        };
+        let watcher = Watcher::new(fake.clone(), fake.clone(), watching).unwrap();
+        Self {
+            watcher,
+            fake,
+            said: Vec::new(),
+        }
+    }
+
     fn look(&mut self) -> Result<(), String> {
         let said = &mut self.said;
         self.watcher
             .look(&[widget()], &mut |line| said.push(line.to_owned()))
     }
 
-    /// One look that finds `comments`, and what it said about it.
+    /// One look that finds `comments`, and what it did.
     fn sees(&mut self, comments: &[IssueComment]) -> Vec<String> {
         let found = Polled::Comments(comments.to_vec());
         self.fake.0.polls.borrow_mut().push_back(Ok(found));
         self.look().unwrap();
-        std::mem::take(&mut self.said)
+        self.fake.0.journal()
     }
 }
 
 /// A watcher that has taken the repository in, with one old comment in it.
 fn watching(folder: &TempDir) -> Fixture {
-    let fake = Fake::default();
-    let record = folder.0.join("seen.json");
-    let watcher = Watcher::new(fake.clone(), "OctoCat", &record).unwrap();
-    let mut fixture = Fixture {
-        watcher,
-        fake,
-        said: Vec::new(),
-    };
-    let said = fixture.sees(&[comment(1, 0, PLAN)]);
-    assert_eq!(said, ["my-org/widget: watching for new comments"]);
+    let mut fixture = Fixture::new(&folder.0.join("seen.json"), Mode::Act);
+    fixture.sees(&[comment(1, 0, PLAN)]);
     fixture
 }
 
 #[test]
-fn a_new_command_is_reported_once() {
+fn comments_that_were_there_already_start_nothing() {
+    let folder = TempDir::new();
+    let mut fixture = Fixture::new(&folder.0.join("seen.json"), Mode::Act);
+    assert!(fixture.sees(&[comment(1, 0, PLAN)]).is_empty());
+    assert!(fixture.sees(&[comment(1, 0, PLAN)]).is_empty());
+}
+
+#[test]
+fn a_command_gets_eyes_a_session_and_a_reply_once() {
     let folder = TempDir::new();
     let mut fixture = watching(&folder);
     let command = comment(2, 1, PLAN);
     assert_eq!(
         fixture.sees(std::slice::from_ref(&command)),
-        ["my-org/widget#7: would plan with Codex"]
+        [
+            "react 2",
+            "start #7 Plan Codex from 2",
+            "reply #7: Planning with Codex.",
+        ]
     );
     assert!(fixture.sees(&[command]).is_empty());
+}
+
+#[test]
+fn a_restart_does_not_start_a_handled_command_again() {
+    let folder = TempDir::new();
+    let command = comment(2, 1, PLAN);
+    watching(&folder).sees(std::slice::from_ref(&command));
+    let mut restarted = Fixture::new(&folder.0.join("seen.json"), Mode::Act);
+    assert!(restarted.sees(&[command]).is_empty());
+    let waiting = comment(3, 2, PLAN);
+    assert_eq!(restarted.sees(&[waiting]).len(), 3);
+}
+
+#[test]
+fn a_failed_reaction_still_starts_the_session_only_once() {
+    let folder = TempDir::new();
+    let mut fixture = watching(&folder);
+    let failure = Failure::Other("refused".into());
+    fixture
+        .fake
+        .0
+        .react_failures
+        .borrow_mut()
+        .push_back(failure);
+    let command = comment(2, 1, PLAN);
+    assert_eq!(fixture.sees(std::slice::from_ref(&command)).len(), 3);
+    assert!(fixture.sees(&[command]).is_empty());
+    assert!(fixture.said.iter().any(|line| line.contains("refused")));
 }
 
 #[test]
@@ -91,6 +140,21 @@ fn other_people_bots_apps_and_pull_requests_are_ignored() {
 }
 
 #[test]
+fn a_dry_run_reports_a_command_and_changes_nothing() {
+    let folder = TempDir::new();
+    let record = folder.0.join("seen.json");
+    watching(&folder).sees(&[]);
+    let saved = std::fs::read_to_string(&record).unwrap();
+    let mut dry = Fixture::new(&record, Mode::DryRun);
+    let comments = [comment(2, 1, PLAN)];
+    assert!(dry.sees(&comments).is_empty());
+    assert!(dry.sees(&comments).is_empty());
+    let said = dry.said.join("\n");
+    assert_eq!(said.matches("would plan with Codex").count(), 1, "{said}");
+    assert_eq!(std::fs::read_to_string(&record).unwrap(), saved);
+}
+
+#[test]
 fn refused_credentials_end_the_watch() {
     let folder = TempDir::new();
     let mut fixture = watching(&folder);
@@ -101,11 +165,13 @@ fn refused_credentials_end_the_watch() {
 }
 
 #[test]
-fn a_failing_repository_is_only_reported() {
+fn a_record_that_cannot_be_saved_ends_the_watch_before_anything_starts() {
     let folder = TempDir::new();
     let mut fixture = watching(&folder);
-    let failed = Failure::Other("GitHub answered 500".into());
-    fixture.fake.0.polls.borrow_mut().push_back(Err(failed));
-    fixture.look().unwrap();
-    assert_eq!(fixture.said, ["my-org/widget: GitHub answered 500"]);
+    // A folder where the new record is written makes the write fail.
+    std::fs::create_dir(folder.0.join("seen.new")).unwrap();
+    let found = Polled::Comments(vec![comment(2, 1, PLAN)]);
+    fixture.fake.0.polls.borrow_mut().push_back(Ok(found));
+    assert!(fixture.look().is_err());
+    assert!(fixture.fake.0.journal().is_empty());
 }

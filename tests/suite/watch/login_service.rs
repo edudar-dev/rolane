@@ -1,7 +1,57 @@
 use std::env::{join_paths, temp_dir};
 use std::path::{Path, PathBuf};
 
-use rolane::watch::login_service::{search_path, stable_program};
+use rolane::watch::login_service::{LABEL, plist, plist_path, search_path, stable_program};
+
+#[test]
+fn the_agent_file_is_named_after_its_label_among_the_users_agents() {
+    assert_eq!(LABEL, "dev.edudar.rolane.watch");
+    let expected = Path::new("home/Library/LaunchAgents/dev.edudar.rolane.watch.plist");
+    assert_eq!(plist_path(Path::new("home")), expected);
+}
+
+#[test]
+fn the_agent_runs_the_service_at_login_and_leaves_sessions_running() {
+    let text = plist("/bin/rolane", "/usr/bin:/bin", "/Users/octocat");
+    for part in [
+        "<key>Label</key>\n\t<string>dev.edudar.rolane.watch</string>",
+        "<string>/bin/rolane</string>\n\t\t<string>watch</string>\n\t\t<string>--as-service</string>",
+        "<key>PATH</key>\n\t\t<string>/usr/bin:/bin</string>",
+        "<key>WorkingDirectory</key>\n\t<string>/Users/octocat</string>",
+        "<key>RunAtLoad</key>\n\t<true/>",
+        "<key>KeepAlive</key>\n\t<true/>",
+        "<key>ThrottleInterval</key>\n\t<integer>300</integer>",
+        "<key>AbandonProcessGroup</key>\n\t<true/>",
+    ] {
+        assert!(text.contains(part), "missing {part} in\n{text}");
+    }
+    // Output goes to the watcher's own log, which has a bounded size.
+    assert!(!text.contains("StandardOutPath"), "{text}");
+}
+
+#[test]
+fn paths_with_markup_characters_stay_text() {
+    let text = plist("/a&b/<rolane>", "/bin", "/home");
+    assert!(
+        text.contains("<string>/a&amp;b/&lt;rolane&gt;</string>"),
+        "{text}"
+    );
+}
+
+/// macOS checks the file with its own reader, as launchd would.
+#[cfg(target_os = "macos")]
+#[test]
+fn macos_reads_the_agent_file() {
+    let folder = crate::support::temp_dir::TempDir::new();
+    let path = folder.0.join("agent.plist");
+    std::fs::write(&path, plist("/a&b/rolane", "/bin", "/home")).unwrap();
+    let lint = std::process::Command::new("plutil")
+        .arg("-lint")
+        .arg(&path)
+        .output()
+        .unwrap();
+    assert!(lint.status.success(), "{lint:?}");
+}
 
 #[test]
 fn a_homebrew_cellar_path_becomes_the_link_an_upgrade_keeps() {

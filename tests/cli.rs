@@ -369,6 +369,36 @@ fn a_watcher_that_cannot_start_says_why_in_status() {
 }
 
 #[test]
+fn a_watcher_run_as_a_service_writes_to_its_log() {
+    let home = TestHome::with_config(OTHER_PROVIDER_CONFIG);
+    let output = home.run(&["watch", "--as-service"]);
+    assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+    let path = home.0.join("Library/Logs/rolane/watch.log");
+    let log = std::fs::read_to_string(path).expect("reads the log");
+    assert_that!(log.as_str()).contains("maintainer");
+    assert_that!(stdout(&home.run(&["status"]))).contains("maintainer");
+}
+
+#[test]
+fn a_service_that_finds_a_watcher_running_logs_it_and_records_nothing() {
+    let home = TestHome::with_config(OTHER_PROVIDER_CONFIG);
+    let lock = home.0.join(".local/state/rolane/watch/watch.lock");
+    let _held = rolane::session_log::claim(&lock).expect("can lock");
+    home.run(&["watch", "--as-service"]);
+    let path = home.0.join("Library/Logs/rolane/watch.log");
+    let log = std::fs::read_to_string(path).expect("reads the log");
+    assert_that!(log.as_str()).contains("already runs");
+    assert!(!lock.with_file_name("state.json").exists());
+}
+
+#[test]
+fn watch_help_leaves_the_service_flag_out() {
+    let help = stdout(&run(&["watch", "--help"]));
+    assert!(help.contains("--dry-run"), "{help}");
+    assert!(!help.contains("--as-service"), "{help}");
+}
+
+#[test]
 fn a_dry_run_of_the_watcher_records_nothing() {
     let home = TestHome::with_config(REVIEWER_CONFIG);
     home.run(&["watch", "--dry-run"]);

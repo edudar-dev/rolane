@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::SystemTime;
 
-use crate::support::antigravity::{turned_on, write};
+use crate::support::antigravity::{PROJECT, turned_on, write};
 use crate::support::temp_dir::TempDir;
 use rolane::antigravity::queue::{Job, JobCommand, Queue};
 use rolane::antigravity::setup::{DENY_RULES, read_grant};
@@ -132,14 +132,15 @@ fn two_jobs_give_two_conversations_and_none_is_done_twice() {
 #[test]
 fn jobs_wait_while_the_rules_are_missing_or_cannot_be_read() {
     let mut fixture = fixture();
-    fixture.rules(&["command(*)", "mcp(*)"]);
     fixture.add(&fixture.job(7));
-    let held = fixture.look().unwrap_err();
-    assert!(held.contains("write_file(*)"), "{held}");
-    for config in ["{}", "not JSON"] {
+    let off = format!(r#"{{"sidecars": {{"rolane-plan": {{"projectId": "{PROJECT}"}}}}}}"#);
+    for config in ["{}", "not JSON", &off] {
         write(&fixture.home.0, "config.json", config);
         assert!(fixture.look().is_err(), "{config}");
     }
+    fixture.rules(&["command(*)", "mcp(*)"]);
+    let held = fixture.look().unwrap_err();
+    assert!(held.contains("write_file(*)"), "{held}");
     assert!(fixture.titles().is_empty());
     assert_eq!(fixture.queue().waiting().unwrap().len(), 1);
     fixture.rules(&DENY_RULES);

@@ -16,6 +16,7 @@ pub mod review;
 pub mod secrets;
 pub mod session_log;
 pub mod status;
+pub mod timestamp;
 pub mod watch;
 
 use std::ffi::OsString;

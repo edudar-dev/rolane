@@ -220,6 +220,21 @@ fn refused_app_credentials_are_reported_as_such() {
 }
 
 #[test]
+fn an_app_id_github_does_not_know_counts_as_refused_credentials() {
+    let unknown = r#"{"message": "Integration not found"}"#;
+    let (mut inbox, http) = inbox();
+    http.answers(404, unknown);
+    let name = inbox.bot_name();
+    assert!(matches!(name, Err(Failure::Unauthorized(_))), "{name:?}");
+    http.answers(404, unknown).answers(404, unknown);
+    let listed = inbox.comments(&widget(), None);
+    assert!(
+        matches!(listed, Err(Failure::Unauthorized(_))),
+        "{listed:?}"
+    );
+}
+
+#[test]
 fn a_rate_limit_asks_for_a_pause() {
     let (mut inbox, http) = inbox();
     let headers = Headers {

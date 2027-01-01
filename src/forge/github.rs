@@ -4,6 +4,7 @@ use std::time::SystemTime;
 
 use super::answers::{confirm_app, installation};
 use super::app_jwt::AppKey;
+use super::comments::app_name;
 use super::http::{Http, Method, Request, Response};
 use super::mint::{ThreadResolver, repository_token};
 use super::threads::{all_unresolved_threads, posted_reply, reply_request};
@@ -53,6 +54,13 @@ impl<H: Http> Github<H> {
     pub fn describe_app(&self) -> Result<Response, String> {
         let jwt = self.app_key.sign((self.now)())?;
         self.get("app", &jwt)
+    }
+
+    /// The name the app goes by now, from `GET /app`.
+    pub fn app_slug(&self) -> Result<String, String> {
+        self.describe_app()
+            .and_then(|response| app_name(&response))
+            .map_err(|error| format!("cannot read the app's name: {error}"))
     }
 
     fn graphql(&self, body: String, bearer: &Token) -> Result<Response, String> {

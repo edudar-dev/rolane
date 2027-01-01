@@ -2,6 +2,7 @@
 //! so rolane queues a job and its own sidecar takes it from there.
 
 pub mod agentapi;
+pub mod handover;
 pub mod install;
 pub mod queue;
 pub mod setup;

@@ -1,4 +1,5 @@
 mod agentapi;
+mod handover;
 mod install;
 mod queue;
 mod setup;

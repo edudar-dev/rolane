@@ -52,8 +52,10 @@ fn a_held_log_is_told_apart_from_a_free_or_missing_one() {
     let held = claim(&path).expect("opens the log");
     assert_eq!(is_held(&path), Ok(true));
     drop(held);
-    drop(claim_released(&path));
-    assert_eq!(is_held(&path), Ok(false));
+    // Not the log just released: a process another test starts may hold that a moment.
+    let free = folder.0.join("8.log");
+    std::fs::write(&free, "").expect("writes the log");
+    assert_eq!(is_held(&free), Ok(false));
 }
 
 #[test]

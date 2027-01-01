@@ -124,11 +124,13 @@ human-authored and carry a `Co-authored-by` trailer for the implementer bot. See
 
 ```text
 rolane init <role> [--org LOGIN] [--name NAME]  create and install the role's GitHub App
-rolane plan <issue> --with claude|codex  start a session that plans an issue
+rolane plan <issue> --with claude|codex|agy
+                                         start a session that plans an issue
 rolane implement <issue> --with claude|codex
                                          start a session that implements an issue (or: fix)
 rolane watch [--dry-run]                 start sessions from your comments on issues
 rolane watch install|uninstall           run watch at login, or stop doing so (macOS)
+rolane sidecar install|uninstall         add or remove the Antigravity sidecar
 rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
 rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
         [--repo o/r] [--dry-run] [--allow-unresolved] [--json]
@@ -231,7 +233,7 @@ changes the exit status of `status`.
 
 ## Planning an issue
 
-`rolane plan <issue> --with claude|codex` starts an agent session in your clone of the
+`rolane plan <issue> --with claude|codex|agy` starts an agent session for your clone of the
 issue's repository and asks it to plan the work. The agent reads the issue itself.
 
 - **Claude Code** runs in the background, and the command returns at once. It is in plan
@@ -240,6 +242,8 @@ issue's repository and asks it to plan the work. The agent reads the issue itsel
 - **Codex** runs in the terminal until it prints the plan, in a read-only sandbox. It prints
   a session id. `codex resume <id> --sandbox workspace-write` continues from there and lets
   Codex edit; without `--sandbox`, Codex cannot reopen the session.
+- **Antigravity** (`agy`) creates a conversation in the desktop app, through a
+  [sidecar you set up once](#antigravity).
 
 ```sh
 rolane plan https://github.com/my-org/widget/issues/7 --with claude   # from anywhere
@@ -253,6 +257,32 @@ the roles:
 ```toml
 code_roots = ["~/code"]
 ```
+
+### Antigravity
+
+Only a sidecar of the Antigravity app can create conversations in it, so `plan --with agy`
+queues a job and a sidecar that runs rolane takes it. It needs `code_roots` (above).
+
+1. Run `rolane sidecar install`. It prints what the sidecar's conversations may do: read
+   each clone in `code_roots`, and read `github.com`.
+2. In the app, turn on `rolane plan` on the Automations page, after reviewing those
+   permissions. The app makes a project named `rolane-plan` for it.
+3. In that project's settings, add three deny rules: `command(*)`, `write_file(*)` and
+   `mcp(*)`. Without them the app's global settings let an agent change files, and rolane
+   starts nothing.
+
+- The conversations appear under the `rolane-plan` project in the app's sidebar, not under
+  your clone's project.
+- A job queued while the app is closed, or before the sidecar is on, starts later;
+  `plan` says what it waits for.
+- The agent reads the issue from `github.com` without signing in, so it cannot read a
+  private repository's issue.
+- After adding a clone, run `rolane sidecar install` again, then turn the sidecar off and
+  on. Run it again too if the `PATH` that holds `git` changes.
+- A job that fails is kept with its reason in `~/.local/state/rolane/antigravity/failed`,
+  and is not tried again. The sidecar's log in the app says what it did.
+- `rolane sidecar uninstall` removes the sidecar. The app keeps its project and rules.
+- `implement --with agy` is not supported yet.
 
 ## Implementing an issue
 
@@ -281,9 +311,9 @@ rolane plan it with codex
 ```
 
 A command stands at the start of the comment: the implementer bot's `@` name or plain
-`rolane`, then `plan`, `implement` or `fix`, optionally `it`, then `with claude` or
-`with codex`. The rest goes to the agent as your notes, and cannot turn planning into
-editing. The bot reacts with eyes and replies with what it understood. A comment that
+`rolane`, then `plan`, `implement` or `fix`, optionally `it`, then `with claude`,
+`with codex` or `with agy`, which only plans. The rest goes to the agent as your notes, and
+cannot turn planning into editing. The bot reacts with eyes and replies with what it understood. A comment that
 addresses it in any other way starts nothing and is answered with the accepted forms.
 
 It needs the `implementer` role and, next to `code_roots` above the roles, your GitHub

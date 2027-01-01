@@ -265,6 +265,8 @@ and permissions.
   apply.
 - No role token is minted or passed on. Harnesses are a fixed list; there is no setting for
   another command (D7).
+- `--with agy` only plans, through the [Antigravity sidecar](#antigravity-sidecar-d21);
+  `implement` refuses it, at the terminal and in comments, before anything is looked up.
 
 ## Watching comments (D19)
 
@@ -274,7 +276,7 @@ skips those without an installation. The app has no webhook (D5), so rolane poll
 conditional requests. The bot's name is read from GitHub, since an app can be renamed.
 
 - A command is read only from the start of a comment: `@<bot>` or `rolane`, then
-  `plan|implement|fix [it] with claude|codex [notes]`. A comment that addresses the bot
+  `plan|implement|fix [it] with claude|codex|agy [notes]`. A comment that addresses the bot
   otherwise, or holds two commands, gets one reply with the accepted forms. Quotes, code
   and later mentions do not count.
 - A comment counts only if a person wrote it, on an issue, without an app in between, and
@@ -286,6 +288,8 @@ conditional requests. The bot's name is read from GitHub, since an app can be re
 - A command gets the eyes reaction, a session (D18) and a reply. Unlike at the terminal, a
   Codex plan is detached and writes to
   `~/.local/state/rolane/plan/<owner>/<name>/<number>-<comment>.log`.
+- A plan with `agy` is queued, and the reply says so; `implement` with `agy` gets a reply
+  that it is refused, and no reaction.
 - Replies name no path, log or local reason; the terminal, or the log of a watcher run as
   a service, does. A failed reply is not repeated.
 - A failure of one repository is reported and the others are still asked. A rate limit
@@ -356,6 +360,12 @@ creates the conversation, so the job format has one owner.
   creation is moved to `failed/` with the reason and is not tried again. `agentapi` is
   stopped after a minute. A job left taken by a stopped run is set aside, since its
   conversation may exist: a job creates at most one.
+- `plan --with agy` takes the clone from `code_roots`, not a worktree it is run in, and
+  refuses while the sidecar's project lacks a deny rule or the clone's read grant. Before
+  the sidecar is first turned on there is no project to check: the job is queued, and
+  nothing is created until the rules are there. It says when a job waits because the
+  sidecar is not installed or off, or the app is closed, which it tells from the lock the
+  running sidecar holds.
 - What the sidecar prints is its log in the app.
 
 ## Code scanning (D16)

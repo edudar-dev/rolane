@@ -133,3 +133,12 @@ fn the_clones_to_read_are_those_on_github() {
     assert_eq!(github_folders(&roots, origin_file), Ok(vec![clone]));
     assert!(github_folders(&[root.0.join("missing")], origin_file).is_err());
 }
+
+#[test]
+fn clones_that_cannot_be_read_are_named_when_there_is_none_to_read() {
+    let root = TempDir::new();
+    std::fs::create_dir_all(root.0.join("local-only/.git")).unwrap();
+    let roots = [root.0.clone()];
+    let error = github_folders(&roots, origin_file).unwrap_err();
+    assert!(error.contains("local-only"), "{error}");
+}

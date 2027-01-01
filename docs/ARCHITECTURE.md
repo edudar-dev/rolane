@@ -360,6 +360,8 @@ creates the conversation, so the job format has one owner.
   creation is moved to `failed/` with the reason and is not tried again. `agentapi` is
   stopped after a minute. A job left taken by a stopped run is set aside, since its
   conversation may exist: a job creates at most one.
+- On macOS and Linux the run ends once the process that started it has ended, so that one
+  left behind by a crashed app takes no job. Windows does not tell it.
 - `plan --with agy` takes the clone from `code_roots`, not a worktree it is run in, and
   refuses while the sidecar's project lacks a deny rule or the clone's read grant. Before
   the sidecar is first turned on there is no project to check: the job is queued, and

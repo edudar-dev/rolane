@@ -502,3 +502,54 @@ fn the_sidecar_is_installed_with_a_grant_for_each_clone_and_removed() {
     assert_eq!(stdout(&removed).lines().next(), Some("sidecar: removed"));
     assert!(!file.exists());
 }
+
+/// A shell stands in for the app: it starts the sidecar and ends when its input does.
+#[cfg(unix)]
+#[test]
+fn a_sidecar_that_outlives_the_app_ends_instead_of_taking_jobs() {
+    use std::io::{BufRead, BufReader};
+    use std::sync::mpsc::{self, RecvTimeoutError};
+
+    const LIMIT: std::time::Duration = std::time::Duration::from_secs(30);
+    let home = TestHome::new();
+    let script = "\"$0\" sidecar run --search-path=/usr/bin 2>&1 & echo $!; read line";
+    let mut app = Command::new("sh")
+        .args(["-c", script, env!("CARGO_BIN_EXE_rolane")])
+        .env("HOME", &home.0)
+        .env("ANTIGRAVITY_EXECUTABLE_DATA_DIR", &home.0)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("starts the shell");
+    let output = BufReader::new(app.stdout.take().expect("has output"));
+    // The channel closes when the shell and the sidecar have both ended.
+    let (say, heard) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in output.lines().map_while(Result::ok) {
+            if say.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let (mut sidecar, mut started) = (None, false);
+    while sidecar.is_none() || !started {
+        let line = heard.recv_timeout(LIMIT).expect("the sidecar starts");
+        started |= line.contains("taking jobs");
+        sidecar = sidecar.or(line.parse::<u32>().ok());
+    }
+    drop(app.stdin.take());
+    app.wait().expect("the shell ends");
+    let mut last = String::new();
+    loop {
+        match heard.recv_timeout(LIMIT) {
+            Ok(line) => last.push_str(&line),
+            Err(RecvTimeoutError::Disconnected) => break,
+            Err(RecvTimeoutError::Timeout) => {
+                let pid = sidecar.expect("known").to_string();
+                let killed = Command::new("kill").arg(&pid).status();
+                panic!("the sidecar is still running; killed it: {killed:?}");
+            }
+        }
+    }
+    assert!(last.contains("has ended"), "{last}");
+}

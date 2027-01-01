@@ -25,3 +25,4 @@ behaviour is described in [ARCHITECTURE.md](ARCHITECTURE.md), releases and the w
 | D16 | CodeQL runs on `main` only, daily and when it has changed, in place of default setup | Active | Default setup also ran on every pull request ([code scanning](ARCHITECTURE.md#code-scanning-d16)) |
 | D17 | Coverage is measured on Linux x64 only, reported with Covane and published from `main` | Active | One platform avoids running the suite twice ([coverage](ARCHITECTURE.md#coverage-d17)) |
 | D18 | rolane hands an issue to a harness and leaves the work to it | Active | Harnesses already read issues and have skills for the work ([sessions](ARCHITECTURE.md#harness-sessions-d18)) |
+| D19 | `rolane watch` polls for the maintainer's issue comments; a strict command at the start of one starts a session | Active | No server to run, and only one person can start work ([watching](ARCHITECTURE.md#watching-comments-d19)) |

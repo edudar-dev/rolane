@@ -127,6 +127,7 @@ rolane init <role> [--org LOGIN] [--name NAME]  create and install the role's Gi
 rolane plan <issue> --with claude|codex  start a session that plans an issue
 rolane implement <issue> --with claude|codex
                                          start a session that implements an issue (or: fix)
+rolane watch [--dry-run]                 start sessions from your comments on issues
 rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
 rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
         [--repo o/r] [--dry-run] [--allow-unresolved] [--json]
@@ -259,6 +260,43 @@ the same issue is refused while the first still works.
   its output goes. Each session's output starts with its id and follows that of earlier
   sessions for the issue. Once it has finished, open the session in the Codex app or with
   `codex resume <id>`.
+
+## Watching issue comments
+
+`rolane watch` stays in the terminal and starts a session when you ask for one in a comment
+on an issue, so you can ask from your phone:
+
+```text
+rolane plan it with codex
+@myname-implementer fix with claude Keep the change small.
+```
+
+A command stands at the start of the comment: the implementer bot's `@` name or plain
+`rolane`, then `plan`, `implement` or `fix`, optionally `it`, then `with claude` or
+`with codex`. The rest goes to the agent as your notes, and cannot turn planning into
+editing. The bot reacts with eyes and replies with what it understood. A comment that
+addresses it in any other way starts nothing and is answered with the accepted forms.
+
+It needs the `implementer` role and, next to `code_roots` above the roles, your GitHub
+login:
+
+```toml
+code_roots = ["~/code"]
+maintainer = "octocat"
+```
+
+- Only your comments on issues count, not those of other people, bots or apps acting for
+  you, nor comments on pull requests.
+- It watches the GitHub repositories with a clone in `code_roots` where the implementer
+  app is installed, about once a minute. Comments made while it was not running are
+  handled when it starts again, except those already there when it first sees a
+  repository. Editing a comment does nothing.
+- `rolane watch --dry-run` says what it would start and changes nothing.
+- Sessions start as with `rolane plan` and `rolane implement`, except that a Codex plan
+  runs apart from the terminal, into
+  `~/.local/state/rolane/plan/<owner>/<name>/<number>-<comment>.log`.
+- Replies never say anything about your computer. Why a session did not start is printed
+  in the terminal.
 
 ## Threads and replies
 

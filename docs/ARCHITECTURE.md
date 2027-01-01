@@ -28,7 +28,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 |---|---|
 | `cli`, `input`, `output` | Argument shapes and `argv[0]` shim, body sources, text and JSON |
 | `config` | Role configuration, `code_roots` and repository detection |
-| `clones` | Which local folder is the clone of a repository |
+| `clones` | Which local folder is the clone of a repository, and which repositories have one |
 | `issue` | How an issue is named, and what is handed to a harness |
 | `plan` | The harness command that plans an issue |
 | `implement` | The harness command that implements an issue, and whether one already runs |
@@ -46,7 +46,8 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 
 - The tool is `rolane`, a standalone Rust binary installed as `rolane` on `PATH`.
 - One binary with role-scoped subcommands: `rolane as <role> <cmd>` and
-  `rolane init <role>`, plus `rolane status` and `rolane plan <issue>`.
+  `rolane init <role>`, plus `rolane status`, `rolane plan <issue>`,
+  `rolane implement <issue>` and `rolane watch`.
 - Optional `argv[0]` symlinks: `rolane-<role> <cmd>` is `rolane as <role> <cmd>`, and
   `gh-<role> <args...>` is `rolane as <role> gh <args...>`. Directories and a Windows
   `.exe` suffix are ignored; plain `rolane` has no role.
@@ -261,6 +262,32 @@ and permissions.
   apply.
 - No role token is minted or passed on. Harnesses are a fixed list; there is no setting for
   another command (D7).
+
+## Watching comments (D19)
+
+`rolane watch` runs in the foreground. About once a minute it lists the new issue comments
+of each GitHub repository with a clone in `code_roots`, as the `implementer` app, and
+skips those without an installation. The app has no webhook (D5), so rolane polls, with
+conditional requests. The bot's name is read from GitHub, since an app can be renamed.
+
+- A command is read only from the start of a comment: `@<bot>` or `rolane`, then
+  `plan|implement|fix [it] with claude|codex [notes]`. A comment that addresses the bot
+  otherwise, or holds two commands, gets one reply with the accepted forms. Quotes, code
+  and later mentions do not count.
+- A comment counts only if a person wrote it, on an issue, without an app in between, and
+  that person is `maintainer` from the config file.
+- `seen.json` in `~/.local/state/rolane/watch` records, per repository, how far comments
+  have been dealt with. A comment is recorded before anything is done with it, so a
+  command is started at most once; one lost to a crash in between has to be asked again.
+  A repository seen for the first time has its comments taken as history.
+- A command gets the eyes reaction, a session (D18) and a reply. Replies name no path,
+  log or local reason; the terminal does. A failed reply is not repeated.
+- A failure of one repository is reported and the others are still asked. A rate limit
+  ends the round and the next waits as long as GitHub says, or doubles from two minutes up
+  to a quarter hour. Refused credentials, an unknown app ID or a record that cannot be
+  read or saved stop the watch, as does a keyring error at the start (D11).
+- A lock file keeps a second watcher from starting. A dry run takes no lock, writes no
+  file and changes nothing on GitHub.
 
 ## Code scanning (D16)
 

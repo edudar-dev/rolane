@@ -346,6 +346,24 @@ fn watch_refuses_to_start_without_what_it_needs() {
 }
 
 #[test]
+fn a_watcher_that_cannot_start_records_why() {
+    let home = TestHome::with_config(REVIEWER_CONFIG);
+    let output = home.run(&["watch"]);
+    assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+    let folder = home.0.join(".local/state/rolane/watch");
+    let record = rolane::watch::record::Record::load(&folder).expect("reads the record");
+    let last_error = record.last_error.expect("has an error");
+    assert_that!(last_error.text).contains("maintainer");
+}
+
+#[test]
+fn a_dry_run_of_the_watcher_records_nothing() {
+    let home = TestHome::with_config(REVIEWER_CONFIG);
+    home.run(&["watch", "--dry-run"]);
+    assert!(!home.0.join(".local").exists());
+}
+
+#[test]
 fn a_second_watcher_is_refused() {
     let config =
         format!("code_roots = [\"~/code\"]\nmaintainer = \"octocat\"\n{IMPLEMENTER_CONFIG}");

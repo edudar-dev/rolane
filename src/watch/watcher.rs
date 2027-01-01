@@ -14,6 +14,22 @@ const BUSY: &str = "A session already works on this issue, so I started nothing.
 const NOT_STARTED: &str =
     "I could not start the session. The terminal that runs `rolane watch` says why.";
 
+/// A line for the person at the computer.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Report<'a> {
+    Progress(&'a str),
+    /// Something went wrong, which `rolane status` keeps showing.
+    Problem(&'a str),
+}
+
+impl<'a> Report<'a> {
+    pub fn text(self) -> &'a str {
+        match self {
+            Self::Progress(text) | Self::Problem(text) => text,
+        }
+    }
+}
+
 /// Starts harness sessions: the watcher's other edge besides the inbox.
 pub trait Sessions {
     fn start(&mut self, request: &SessionRequest) -> Result<(), StartError>;
@@ -79,7 +95,7 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
     pub fn look(
         &mut self,
         repos: &[Repo],
-        report: &mut dyn FnMut(&str),
+        report: &mut dyn FnMut(Report),
     ) -> Result<Option<Pause>, String> {
         let name = self.inbox.bot_name();
         let bot = match check(name, "cannot watch", report)? {
@@ -99,7 +115,7 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
         &mut self,
         repo: &Repo,
         bot: &str,
-        report: &mut dyn FnMut(&str),
+        report: &mut dyn FnMut(Report),
     ) -> Result<Option<Pause>, String> {
         let since = self.seen.since(repo).map(str::to_owned);
         let polled = self.inbox.comments(repo, since.as_deref());
@@ -111,7 +127,9 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
         };
         if since.is_none() {
             self.seen.begin(repo, &found);
-            report(&format!("{name}: watching for new comments"));
+            report(Report::Progress(&format!(
+                "{name}: watching for new comments"
+            )));
             self.save()?;
             return Ok(None);
         }
@@ -140,7 +158,7 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
         repo: &Repo,
         bot: &str,
         comment: &IssueComment,
-        report: &mut dyn FnMut(&str),
+        report: &mut dyn FnMut(Report),
     ) -> Result<Option<Pause>, String> {
         let maintainer = &self.watching.maintainer;
         if comment.on_pull_request || !comment.author.eq_ignore_ascii_case(maintainer) {
@@ -150,9 +168,9 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
         let issue = format!("{}/{}#{}", repo.owner, repo.name, comment.issue);
         if !comment.by_person {
             if reading != Reading::NotAddressed {
-                report(&format!(
+                report(Report::Progress(&format!(
                     "{issue}: ignored a comment an app wrote in your name"
-                ));
+                )));
             }
             return Ok(None);
         }
@@ -160,19 +178,27 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
             Reading::NotAddressed => Ok(None),
             Reading::Unclear => {
                 if self.watching.mode == Mode::DryRun {
-                    report(&format!("{issue}: would reply with the accepted forms"));
+                    report(Report::Progress(&format!(
+                        "{issue}: would reply with the accepted forms"
+                    )));
                     return Ok(None);
                 }
-                report(&format!("{issue}: replying with the accepted forms"));
+                report(Report::Progress(&format!(
+                    "{issue}: replying with the accepted forms"
+                )));
                 self.reply(repo, comment.issue, &accepted_forms(bot), report)
             }
             Reading::Command(command) => {
                 let (verb, doing, harness) = wording(&command);
                 if self.watching.mode == Mode::DryRun {
-                    report(&format!("{issue}: would {verb} with {harness}"));
+                    report(Report::Progress(&format!(
+                        "{issue}: would {verb} with {harness}"
+                    )));
                     return Ok(None);
                 }
-                report(&format!("{issue}: {doing} with {harness}"));
+                report(Report::Progress(&format!(
+                    "{issue}: {doing} with {harness}"
+                )));
                 let reacted = self.inbox.react(repo, comment.id);
                 let pause = check(reacted, &issue, report)?.pause();
                 let request = SessionRequest {
@@ -184,11 +210,11 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
                 let answer = match self.sessions.start(&request) {
                     Ok(()) => started(&command),
                     Err(StartError::Busy(why)) => {
-                        report(&format!("{issue}: {why}"));
+                        report(Report::Progress(&format!("{issue}: {why}")));
                         BUSY.to_owned()
                     }
                     Err(StartError::Failed(why)) => {
-                        report(&format!("{issue}: cannot start: {why}"));
+                        report(Report::Problem(&format!("{issue}: cannot start: {why}")));
                         NOT_STARTED.to_owned()
                     }
                 };
@@ -203,7 +229,7 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
         repo: &Repo,
         issue: u64,
         text: &str,
-        report: &mut dyn FnMut(&str),
+        report: &mut dyn FnMut(Report),
     ) -> Result<Option<Pause>, String> {
         let replied = self.inbox.reply(repo, issue, text);
         let context = format!("{}/{}#{issue}: cannot reply", repo.owner, repo.name);
@@ -231,7 +257,7 @@ impl<T> Answer<T> {
 fn check<T>(
     result: Result<T, Failure>,
     context: &str,
-    report: &mut dyn FnMut(&str),
+    report: &mut dyn FnMut(Report),
 ) -> Result<Answer<T>, String> {
     match result {
         Ok(value) => Ok(Answer::Value(value)),
@@ -239,11 +265,13 @@ fn check<T>(
             "GitHub refuses the implementer app's credentials: {why}"
         )),
         Err(Failure::Limited(wait)) => {
-            report(&format!("{context}: GitHub asks for a pause"));
+            report(Report::Problem(&format!(
+                "{context}: GitHub asks for a pause"
+            )));
             Ok(Answer::Limited(Pause(wait)))
         }
         Err(Failure::Other(why)) => {
-            report(&format!("{context}: {why}"));
+            report(Report::Problem(&format!("{context}: {why}")));
             Ok(Answer::Failed)
         }
     }

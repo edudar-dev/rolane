@@ -11,6 +11,8 @@ use super::login_service::{LABEL, Launchd};
 const NOT_LOADED: i32 = 113;
 /// `launchctl bootout` ends with this while the service is still stopping.
 const STILL_STOPPING: i32 = 36;
+/// `launchctl bootout` ends with this, not with [`NOT_LOADED`], for a service already gone.
+const ALREADY_GONE: i32 = 3;
 const PAUSE: Duration = Duration::from_millis(100);
 
 /// How `launchctl` ended, and what it said about a failure.
@@ -72,7 +74,7 @@ impl<R: FnMut(&[&OsStr]) -> Result<Answer, String>> Launchd for Launchctl<R> {
         let service = self.service();
         let answer = (self.run)(&["bootout".as_ref(), service.as_ref()])?;
         match answer.code {
-            Some(0 | STILL_STOPPING | NOT_LOADED) => Ok(()),
+            Some(0 | STILL_STOPPING | ALREADY_GONE) => Ok(()),
             _ => Err(failed("bootout", &answer)),
         }
     }

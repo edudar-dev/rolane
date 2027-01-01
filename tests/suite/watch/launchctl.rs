@@ -51,7 +51,7 @@ fn unloading_boots_the_service_out_even_if_it_takes_a_while() {
     agents.unload().unwrap();
     assert_eq!(*asked.borrow(), [format!("bootout {SERVICE}")]);
     // Still stopping, and already gone: the caller looks again either way.
-    for code in [36, 113] {
+    for code in [36, 3] {
         assert_eq!(launchctl(code).0.unload(), Ok(()), "{code}");
     }
     assert!(launchctl(1).0.unload().is_err());

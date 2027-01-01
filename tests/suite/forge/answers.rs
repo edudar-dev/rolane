@@ -9,6 +9,7 @@ fn response(status: u16, body: &str) -> Response {
     Response {
         status,
         body: body.to_owned(),
+        headers: Default::default(),
     }
 }
 

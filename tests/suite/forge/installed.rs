@@ -24,7 +24,7 @@ struct FakeHttp {
 impl Http for FakeHttp {
     fn send(&self, request: &Request) -> Result<Response, String> {
         let line = match &request.method {
-            Method::Get => format!("GET {}", request.path),
+            Method::Get | Method::GetIfChanged(_) => format!("GET {}", request.path),
             Method::GetDiff => format!("GET-DIFF {}", request.path),
             Method::Post(body) => format!("POST {} {body}", request.path),
         };
@@ -34,6 +34,7 @@ impl Http for FakeHttp {
         Ok(Response {
             status,
             body: body.to_owned(),
+            headers: Default::default(),
         })
     }
 }

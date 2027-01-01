@@ -32,6 +32,7 @@ impl Http for FakeHttp {
             .map(|(status, body)| Response {
                 status,
                 body: body.to_owned(),
+                headers: Default::default(),
             })
             .map_err(str::to_owned)
     }

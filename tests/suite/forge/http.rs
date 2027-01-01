@@ -79,3 +79,13 @@ fn client_follows_no_redirect_and_leaves_statuses_to_the_caller() {
     assert!(config.https_only());
     assert_eq!(config.timeouts().global, Some(EXCHANGE_TIMEOUT));
 }
+
+#[test]
+fn a_conditional_get_carries_the_entity_tag() {
+    let request = wire(
+        Method::GetIfChanged("\"abc\"".into()),
+        "repos/my-org/widget",
+    );
+    assert_eq!(request.method(), http::Method::GET);
+    assert_eq!(request.headers()["if-none-match"], "\"abc\"");
+}

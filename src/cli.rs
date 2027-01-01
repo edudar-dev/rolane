@@ -44,13 +44,16 @@ pub enum Command {
     /// Start sessions from your own comments on issues, until stopped.
     Watch(WatchArgs),
     /// The Antigravity sidecar, which creates the conversations rolane queues.
-    // Hidden while it has nothing for a person to run.
-    #[command(hide = true, subcommand, disable_help_subcommand = true)]
+    #[command(subcommand, disable_help_subcommand = true)]
     Sidecar(SidecarCommand),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Subcommand)]
 pub enum SidecarCommand {
+    /// Declare the sidecar to the app, to be turned on there.
+    Install,
+    /// Remove the sidecar from the app.
+    Uninstall,
     /// Take queued jobs, as the Antigravity app runs it.
     #[command(hide = true)]
     Run {

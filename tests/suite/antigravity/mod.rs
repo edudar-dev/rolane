@@ -1,4 +1,5 @@
 mod agentapi;
+mod install;
 mod queue;
 mod setup;
 mod sidecar;

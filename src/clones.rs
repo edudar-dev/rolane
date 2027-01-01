@@ -44,6 +44,16 @@ pub fn find_clone(
     }
 }
 
+/// The folders of the clones in the roots whose `origin` is on GitHub.
+pub fn github_folders(
+    roots: &[PathBuf],
+    origin_of: impl Fn(&Path) -> Result<DetectedRepo, String>,
+) -> Result<Vec<PathBuf>, String> {
+    let mut folders = clones_in(roots)?;
+    folders.retain(|folder| origin_of(folder).and_then(DetectedRepo::for_github).is_ok());
+    Ok(folders)
+}
+
 /// The GitHub repositories with a clone in the roots, and what stands in the way: roots
 /// that cannot be read and, when nothing is found, why that may be.
 pub fn repositories(

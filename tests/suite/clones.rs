@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::support::temp_dir::TempDir;
-use rolane::clones::{find_clone, repositories};
+use rolane::clones::{find_clone, github_folders, repositories};
 use rolane::config::{DetectedRepo, Repo, origin::resolve_repo};
 
 fn widget() -> Repo {
@@ -121,4 +121,15 @@ fn finding_nothing_to_watch_says_which_folders_could_not_be_read() {
         troubles[0].contains(&clone.display().to_string()),
         "{troubles:?}"
     );
+}
+
+#[test]
+fn the_clones_to_read_are_those_on_github() {
+    let root = TempDir::new();
+    let clone = add_clone(&root, "widget", "https://github.com/my-org/widget");
+    add_clone(&root, "elsewhere", "https://gitlab.com/my-org/widget");
+    std::fs::create_dir_all(root.0.join("local-only/.git")).unwrap();
+    let roots = [root.0.clone()];
+    assert_eq!(github_folders(&roots, origin_file), Ok(vec![clone]));
+    assert!(github_folders(&[root.0.join("missing")], origin_file).is_err());
 }

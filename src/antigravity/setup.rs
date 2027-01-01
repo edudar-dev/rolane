@@ -20,6 +20,14 @@ pub fn config_folder(home: &Path) -> PathBuf {
     home.join(".gemini/config")
 }
 
+/// What declares the sidecar to the app.
+pub fn sidecar_file(home: &Path) -> PathBuf {
+    config_folder(home)
+        .join("sidecars")
+        .join(SIDECAR_ID)
+        .join("sidecar.json")
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Setup {
     /// The app has given the sidecar no project, as before it is first turned on.

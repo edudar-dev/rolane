@@ -5,6 +5,7 @@ use std::path::Path;
 
 use serde::Serialize;
 
+use crate::antigravity::setup::{DENY_RULES, SIDECAR_ID};
 use crate::config::Role;
 use crate::diff::{Comment, Side};
 use crate::forge::{PostedReply, ReviewThread};
@@ -150,6 +151,35 @@ pub fn removal_text(removal: &Removal) -> String {
         }
     }
     .to_owned()
+}
+
+/// What `sidecar install` wrote, what it asks for, and what the maintainer does next.
+pub fn sidecar_install_text(file: &Path, grants: &[String]) -> String {
+    let grants = grants.iter().map(|grant| format!("  {grant}\n"));
+    format!(
+        "sidecar: installed\nfile: {}\npermissions of its conversations:\n{}next:\n  1. Turn on \
+         `rolane plan` on the Automations page of the Antigravity app.\n  2. In the settings of \
+         the `{SIDECAR_ID}` project there, add the deny rules {}.\nnotice: after adding a \
+         clone, install again, then turn the sidecar off and on.\n",
+        file.display(),
+        grants.collect::<String>(),
+        DENY_RULES.join(", ")
+    )
+}
+
+/// What `sidecar uninstall` did.
+pub fn sidecar_removal_text(removed: bool, waiting: usize, queue: &Path) -> String {
+    let mut text = match removed {
+        true => format!("sidecar: removed\nnotice: the app keeps the `{SIDECAR_ID}` project\n"),
+        false => "sidecar: not installed\n".to_owned(),
+    };
+    if waiting > 0 {
+        text.push_str(&format!(
+            "notice: jobs still waiting in {}: {waiting}\n",
+            queue.display()
+        ));
+    }
+    text
 }
 
 pub fn status_json(report: &StatusReport) -> Result<String, String> {

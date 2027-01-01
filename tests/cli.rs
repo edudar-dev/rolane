@@ -444,3 +444,28 @@ fn the_sidecar_runs_only_under_the_app() {
     );
     assert!(!home.0.join(".local").exists());
 }
+
+#[test]
+fn the_sidecar_is_installed_with_a_grant_for_each_clone_and_removed() {
+    let home = TestHome::with_config("code_roots = [\"~/code\"]\n");
+    let clone = home.0.join("code").join("widget");
+    std::fs::create_dir_all(&clone).expect("creates the clone");
+    let url = "https://github.com/my-org/widget";
+    for args in [&["init", "--quiet"][..], &["remote", "add", "origin", url]] {
+        let git = Command::new("git").args(args).current_dir(&clone).status();
+        assert!(git.expect("runs git").success());
+    }
+    let installed = home.run(&["sidecar", "install"]);
+    assert_eq!(installed.status.code(), Some(0), "{}", stderr(&installed));
+    let said = stdout(&installed);
+    for expected in ["read_file(", "widget", "read_url(github.com)", "command(*)"] {
+        assert!(said.contains(expected), "{said}");
+    }
+    let file = home
+        .0
+        .join(".gemini/config/sidecars/rolane-plan/sidecar.json");
+    assert!(file.is_file());
+    let removed = home.run(&["sidecar", "uninstall"]);
+    assert_eq!(stdout(&removed).lines().next(), Some("sidecar: removed"));
+    assert!(!file.exists());
+}

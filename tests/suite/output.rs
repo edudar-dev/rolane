@@ -6,6 +6,7 @@ use rolane::diff::{Comment, Side};
 use rolane::forge::{PostedReply, ReviewThread};
 use rolane::output::*;
 use rolane::review::{Plan, Submission};
+use rolane::watch::install::Removal;
 use rolane::watch::record::Problem;
 
 fn healthy() -> RoleStatus {
@@ -412,4 +413,30 @@ fn dry_run_json_carries_the_review_content() {
     );
     assert_eq!(value["comments"][0]["start_line"], serde_json::Value::Null);
     assert!(value.get("review_url").is_none());
+}
+
+#[test]
+fn installing_the_service_says_where_things_are_and_what_macos_may_ask() {
+    let paths = ["agent.plist", "bin/rolane", "watch.log"].map(Path::new);
+    let text = install_text(paths[0], paths[1], paths[2]);
+    assert!(
+        text.starts_with(
+            "service: installed\nagent: agent.plist\nprogram: bin/rolane\nlog: watch.log\n"
+        ),
+        "{text}"
+    );
+    assert!(text.contains("Always Allow"), "{text}");
+    assert!(text.contains("`rolane status`"), "{text}");
+}
+
+#[test]
+fn removing_the_service_says_what_happened() {
+    assert_eq!(removal_text(&Removal::Removed), "service: removed\n");
+    assert_eq!(
+        removal_text(&Removal::NotInstalled),
+        "service: not installed\n"
+    );
+    let text = removal_text(&Removal::RemovedWhileWatching);
+    assert!(text.starts_with("service: removed\nnotice: "), "{text}");
+    assert!(text.contains("its record is kept"), "{text}");
 }

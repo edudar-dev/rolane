@@ -128,6 +128,7 @@ rolane plan <issue> --with claude|codex  start a session that plans an issue
 rolane implement <issue> --with claude|codex
                                          start a session that implements an issue (or: fix)
 rolane watch [--dry-run]                 start sessions from your comments on issues
+rolane watch install|uninstall           run watch at login, or stop doing so (macOS)
 rolane status [--repo o/r] [--json]      show roles and check repo-scoped token minting
 rolane as <role> submit-review <PR> --head <SHA> --event <APPROVE|REQUEST_CHANGES|COMMENT>
         [--repo o/r] [--dry-run] [--allow-unresolved] [--json]
@@ -304,7 +305,53 @@ maintainer = "octocat"
   runs apart from the terminal, into
   `~/.local/state/rolane/plan/<owner>/<name>/<number>-<comment>.log`.
 - Replies never say anything about your computer. Why a session did not start is printed
-  in the terminal.
+  in the terminal, or in the log of a watcher run at login.
+
+### Running the watcher at login
+
+On macOS, `rolane watch install` starts the watcher now and at every login, without a
+terminal. It needs the same settings as `rolane watch`, and refuses while one runs in a
+terminal. `rolane status` says whether it runs and what last went wrong.
+
+- The service gets the `PATH` of the shell you install it from, to find `git` and the
+  harnesses, and no other variable of that shell. Install again after that changes.
+- What the watcher would print, and what the harnesses print to it, is in
+  `~/Library/Logs/rolane/watch.log`. The log starts anew past 1 MiB and one earlier file is
+  kept. rolane writes no key or token there.
+- macOS lets each rolane binary use your key separately (D6). When it asks, choose
+  `Always Allow`. Until then the watcher waits, and `rolane status` shows
+  `watcher: starting`.
+- After an upgrade the running watcher goes on as the old version until you log in again.
+  `rolane watch install` starts the new one at once.
+- A watcher that stops with an error is started again, at most once in five minutes.
+
+`rolane watch uninstall` stops the service and removes it, its log and the watcher's
+records in `~/.local/state/rolane/watch`. Sessions already started go on, and their logs
+stay. A later watcher takes the comments it then finds as history.
+
+On Linux and Windows, run `rolane watch` under the system's own service manager. With
+systemd, save this as `~/.config/systemd/user/rolane-watch.service`, with the path that
+`command -v rolane` prints and a `PATH` that holds `git` and your harnesses, then run
+`systemctl --user enable --now rolane-watch`. `KillMode=process` leaves the sessions it
+started running when it stops.
+
+```ini
+[Unit]
+Description=rolane watch
+
+[Service]
+ExecStart=%h/.local/bin/rolane watch
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=on-failure
+RestartSec=300
+KillMode=process
+
+[Install]
+WantedBy=default.target
+```
+
+On Windows, create a task in Task Scheduler that runs `rolane watch` when you log on, and
+turn off the setting that stops a task after some days.
 
 ## Threads and replies
 

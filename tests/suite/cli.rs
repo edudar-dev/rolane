@@ -2,7 +2,8 @@ use std::ffi::OsString;
 
 use clap::{CommandFactory, Parser, error::ErrorKind};
 use rolane::cli::{
-    Cli, Command, ReviewEvent, RoleCommand, Shim, rewrite_shim_args, shim_from_argv0,
+    Cli, Command, ReviewEvent, RoleCommand, ServiceCommand, Shim, rewrite_shim_args,
+    shim_from_argv0,
 };
 
 fn os(args: &[&str]) -> Vec<OsString> {
@@ -115,6 +116,25 @@ fn gh_shim_sends_arguments_to_gh_passthrough() {
 fn plain_invocation_is_not_rewritten() {
     let args = os(&["rolane", "status"]);
     assert_eq!(rewrite_shim_args(args.clone()), args);
+}
+
+#[test]
+fn watch_installs_and_uninstalls_its_login_service() {
+    let service = |args: &[&str]| match parse(args).expect("parses").command {
+        Command::Watch(watch) => watch.service,
+        other => panic!("expected `watch`, got {other:?}"),
+    };
+    assert_eq!(service(&["rolane", "watch"]), None);
+    let install = service(&["rolane", "watch", "install"]);
+    assert_eq!(install, Some(ServiceCommand::Install));
+    let uninstall = service(&["rolane", "watch", "uninstall"]);
+    assert_eq!(uninstall, Some(ServiceCommand::Uninstall));
+    for mixed in [
+        &["rolane", "watch", "--dry-run", "install"][..],
+        &["rolane", "watch", "install", "--dry-run"],
+    ] {
+        assert!(parse(mixed).is_err(), "{mixed:?}");
+    }
 }
 
 #[test]

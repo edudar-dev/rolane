@@ -61,8 +61,20 @@ pub struct SessionArgs {
     pub with: Harness,
 }
 
+/// The login service that runs `watch` on macOS.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Subcommand)]
+pub enum ServiceCommand {
+    /// Run watch at login from now on, starting now (macOS).
+    Install,
+    /// Stop the login service and remove it, with its logs and records (macOS).
+    Uninstall,
+}
+
 #[derive(Debug, Args)]
+#[command(args_conflicts_with_subcommands = true, disable_help_subcommand = true)]
 pub struct WatchArgs {
+    #[command(subcommand)]
+    pub service: Option<ServiceCommand>,
     /// Report what would start, and change nothing on GitHub.
     #[arg(long)]
     pub dry_run: bool,

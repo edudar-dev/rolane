@@ -20,20 +20,23 @@ pub mod timestamp;
 pub mod watch;
 
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::time::SystemTime;
 
 use cli::{
-    Command, Harness, InitArgs, ReplyArgs, RoleCommand, SessionArgs, StatusArgs, SubmitReviewArgs,
-    ThreadsArgs, WatchArgs,
+    Command, Harness, InitArgs, ReplyArgs, RoleCommand, ServiceCommand, SessionArgs, StatusArgs,
+    SubmitReviewArgs, ThreadsArgs, WatchArgs,
 };
-use config::{Config, DetectedRepo, Repo, detect_repo, start_error};
+use config::{Config, DetectedRepo, Repo, Role, detect_repo, start_error};
 use forge::{Access, Forge, ReviewThreads, Token};
 use issue::{Assignment, IssueReference};
 use watch::inbox::GithubInbox;
+use watch::install;
 use watch::journal::Journal;
+use watch::launchctl::{self, Launchctl};
 use watch::log::{self, BoundedLog};
+use watch::login_service::{self, Launchd};
 use watch::pace::Pace;
 use watch::record::{self, Recorder};
 use watch::sessions::{LocalSessions, SystemPrograms};
@@ -62,6 +65,11 @@ const WATCH_ROLE: &str = "implementer";
 /// Starts the sessions the maintainer's issue comments ask for, until stopped or until
 /// an error that waiting cannot mend (D19).
 fn watch(args: &WatchArgs) -> Result<ExitCode, String> {
+    match args.service {
+        Some(ServiceCommand::Install) => return install_service(),
+        Some(ServiceCommand::Uninstall) => return uninstall_service(),
+        None => {}
+    }
     let home = config::home()?;
     let mut journal = if args.as_service {
         let path = log::path(&home);
@@ -87,19 +95,39 @@ fn watch_alone(home: PathBuf, journal: &mut Journal) -> Result<ExitCode, String>
     watch_comments(home, Mode::Act, journal)
 }
 
-/// The watch itself, which ends only with an error.
-fn watch_comments(home: PathBuf, mode: Mode, journal: &mut Journal) -> Result<ExitCode, String> {
+/// What the config must name before anything can be watched.
+struct WatchSetup {
+    maintainer: String,
+    role: Role,
+    roots: Vec<PathBuf>,
+}
+
+fn watch_setup(home: &Path) -> Result<WatchSetup, String> {
     let path = config::default_path()?;
     let config = Config::load(&path)?;
     let in_config = |error| format!("{error} in {}", path.display());
     let maintainer = config.maintainer().map_err(in_config)?.to_owned();
     let role = config.role(WATCH_ROLE).map_err(in_config)?;
-    let roots = config.code_roots(&home)?;
+    let roots = config.code_roots(home)?;
     if roots.is_empty() {
         return Err(in_config(
             "no `code_roots` are configured, and watch looks at the clones in them".to_owned(),
         ));
     }
+    Ok(WatchSetup {
+        maintainer,
+        role,
+        roots,
+    })
+}
+
+/// The watch itself, which ends only with an error.
+fn watch_comments(home: PathBuf, mode: Mode, journal: &mut Journal) -> Result<ExitCode, String> {
+    let WatchSetup {
+        maintainer,
+        role,
+        roots,
+    } = watch_setup(&home)?;
     let folder = record::folder(&home);
     let http = forge::http::UreqHttp::new();
     let keys = &secrets::KeyringStore;
@@ -132,6 +160,48 @@ fn watch_comments(home: PathBuf, mode: Mode, journal: &mut Journal) -> Result<Ex
         let pause = watcher.look(&repos, &mut |report| journal.report(report))?;
         std::thread::sleep(pace.wait_after(pause));
     }
+}
+
+/// launchd for the person running rolane, which only macOS has.
+fn user_launchd() -> Result<impl Launchd + use<>, String> {
+    if !cfg!(target_os = "macos") {
+        return Err(
+            "the login service is for macOS; elsewhere run `rolane watch` under the system's \
+             service manager"
+                .to_owned(),
+        );
+    }
+    Ok(Launchctl::new(launchctl::user_id()?, launchctl::run))
+}
+
+/// Has macOS run `watch` at login from now on, starting now (D20).
+fn install_service() -> Result<ExitCode, String> {
+    let mut launchd = user_launchd()?;
+    let home = config::home()?;
+    // A service that could not start is not installed.
+    watch_setup(&home)?;
+    let program = std::env::current_exe()
+        .and_then(std::path::absolute)
+        .map_err(|error| format!("cannot tell where rolane is: {error}"))?;
+    let program = login_service::stable_program(&program);
+    if !program.is_file() {
+        return Err(format!("there is no program at {}", program.display()));
+    }
+    // An unset `PATH` holds no folder, which is refused.
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let search_path = login_service::search_path(&path)?;
+    install::install(&home, &program, &search_path, &mut launchd)?;
+    let agent = login_service::plist_path(&home);
+    let text = output::install_text(&agent, &program, &log::path(&home));
+    println!("{}", text.trim_end());
+    Ok(ExitCode::SUCCESS)
+}
+
+fn uninstall_service() -> Result<ExitCode, String> {
+    let mut launchd = user_launchd()?;
+    let removal = install::uninstall(&config::home()?, &mut launchd)?;
+    println!("{}", output::removal_text(&removal).trim_end());
+    Ok(ExitCode::SUCCESS)
 }
 
 /// Creates the role's GitHub App in the browser and records the role (D2, D5, D6).

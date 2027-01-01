@@ -391,6 +391,17 @@ fn a_service_that_finds_a_watcher_running_logs_it_and_records_nothing() {
     assert!(!lock.with_file_name("state.json").exists());
 }
 
+/// Never run on macOS, where it would reach the real launchd of whoever runs the tests.
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn the_login_service_is_refused_where_there_is_no_launchd() {
+    for command in ["install", "uninstall"] {
+        let output = TestHome::new().run(&["watch", command]);
+        assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
+        assert_that!(stderr(&output)).contains("macOS");
+    }
+}
+
 #[test]
 fn watch_help_leaves_the_service_flag_out() {
     let help = stdout(&run(&["watch", "--help"]));

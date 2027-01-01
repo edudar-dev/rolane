@@ -9,6 +9,7 @@ use crate::config::Role;
 use crate::diff::{Comment, Side};
 use crate::forge::{PostedReply, ReviewThread};
 use crate::review::{Plan, Submission, event_name};
+use crate::watch::install::Removal;
 use crate::watch::record::Problem;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -124,6 +125,31 @@ fn watcher_text(watcher: &WatcherStatus) -> String {
         None => "none".to_owned(),
     };
     format!("\nwatcher: {state}\n  last_error: {last_error}\n")
+}
+
+/// What `watch install` did.
+pub fn install_text(agent: &Path, program: &Path, log: &Path) -> String {
+    format!(
+        "service: installed\nagent: {}\nprogram: {}\nlog: {}\nnotice: if macOS asks whether \
+         rolane may use its key, choose Always Allow. `rolane status` says whether the watcher \
+         runs.\n",
+        agent.display(),
+        program.display(),
+        log.display()
+    )
+}
+
+/// What `watch uninstall` did.
+pub fn removal_text(removal: &Removal) -> String {
+    match removal {
+        Removal::NotInstalled => "service: not installed\n",
+        Removal::Removed => "service: removed\n",
+        Removal::RemovedWhileWatching => {
+            "service: removed\nnotice: a `rolane watch` started by hand still runs, so its \
+             record is kept\n"
+        }
+    }
+    .to_owned()
 }
 
 pub fn status_json(report: &StatusReport) -> Result<String, String> {

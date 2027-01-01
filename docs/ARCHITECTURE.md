@@ -34,7 +34,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `implement` | The harness command that implements an issue, and whether one already runs |
 | `session_log` | The log of a detached session, held while it runs |
 | `timestamp` | Times as the watcher records them |
-| `watch` | Reading an issue comment as a command, the comments GitHub has for it, which of them are handled, and what follows |
+| `watch` | Reading an issue comment as a command, the comments GitHub has for it, which of them are handled, what follows, and the login service |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |
 | `forge` | GitHub authentication, token minting, HTTPS and rate limits, reviews, threads and issue comments |
@@ -48,7 +48,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 - The tool is `rolane`, a standalone Rust binary installed as `rolane` on `PATH`.
 - One binary with role-scoped subcommands: `rolane as <role> <cmd>` and
   `rolane init <role>`, plus `rolane status`, `rolane plan <issue>`,
-  `rolane implement <issue>` and `rolane watch`.
+  `rolane implement <issue>`, `rolane watch` and `rolane watch install|uninstall`.
 - Optional `argv[0]` symlinks: `rolane-<role> <cmd>` is `rolane as <role> <cmd>`, and
   `gh-<role> <args...>` is `rolane as <role> gh <args...>`. Directories and a Windows
   `.exe` suffix are ignored; plain `rolane` has no role.
@@ -316,6 +316,15 @@ On macOS a per-user LaunchAgent, `dev.edudar.rolane.watch`, runs `rolane watch
 - launchd starts the watcher again when it ends, at most every five minutes, and leaves
   the sessions it started running.
 - launchd is given no output file, since it never trims one.
+- `rolane watch install` writes and loads the agent, replacing an installed one. It
+  installs nothing when the config cannot start a watcher or one started by hand runs (an
+  installed agent then stays loaded), and leaves no agent that `launchctl` refused.
+- `rolane watch uninstall` unloads the agent and deletes it, its log files and
+  `~/.local/state/rolane/watch`. Session logs of plans and implementations stay. While a
+  watcher started by hand runs, its records stay too.
+- The key is read at each start, so a new binary waits for the person to allow it (D6),
+  which `rolane status` shows as starting. Nothing restarts the watcher after an upgrade;
+  the next login or `install` does.
 
 ## Code scanning (D16)
 

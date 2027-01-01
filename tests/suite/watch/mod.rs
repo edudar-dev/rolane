@@ -1,6 +1,7 @@
 mod command;
 mod fakes;
 mod inbox;
+mod install;
 mod journal;
 mod launchctl;
 mod log;

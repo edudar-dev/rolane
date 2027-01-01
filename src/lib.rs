@@ -288,9 +288,11 @@ fn submit_review(role_name: &str, args: &SubmitReviewArgs) -> Result<ExitCode, S
         input,
     };
     // Only a confirmed missing installation falls back; every error stops here (D11).
-    let submission = match forge::connect(role_name, &role)?.access(&repo)? {
+    let forge = forge::connect(role_name, &role)?;
+    let submission = match forge.access(&repo)? {
         Access::Installed(token, resolver) => {
-            let api = forge::installed_reviews(token, resolver, repo, &role);
+            let slug = forge.app_slug()?;
+            let api = forge::installed_reviews(token, resolver, repo, &slug);
             review::submit_review(&api, request)?
         }
         Access::NotInstalled => {

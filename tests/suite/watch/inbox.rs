@@ -116,6 +116,15 @@ fn tagged() -> Headers {
 }
 
 #[test]
+fn the_name_comes_from_github_and_not_from_the_config() {
+    let (mut inbox, http) = inbox();
+    http.answers(200, r#"{"slug": "new-name"}"#);
+    assert_eq!(inbox.bot_name(), Ok("new-name".to_owned()));
+    assert_eq!(inbox.bot_name(), Ok("new-name".to_owned()));
+    assert_eq!(http.sent(), ["GET app"]);
+}
+
+#[test]
 fn a_second_look_reuses_the_token_and_asks_only_for_changes() {
     let (mut inbox, http) = inbox();
     http.installed()
@@ -196,4 +205,20 @@ fn a_failure_of_one_repository_is_only_that() {
     http.installed().answers(500, "");
     let failed = inbox.comments(&widget(), None);
     assert!(matches!(failed, Err(Failure::Other(_))), "{failed:?}");
+}
+
+#[test]
+fn reacts_and_replies_with_the_repository_token() {
+    let (mut inbox, http) = inbox();
+    http.installed().answers(201, "{}").answers(201, "{}");
+    assert_eq!(inbox.react(&widget(), 11), Ok(()));
+    assert_eq!(inbox.reply(&widget(), 7, "Planning."), Ok(()));
+    let sent = http.sent();
+    assert_eq!(
+        sent[2..],
+        [
+            r#"POST repos/my-org/widget/issues/comments/11/reactions {"content":"eyes"}"#,
+            r#"POST repos/my-org/widget/issues/7/comments {"body":"Planning."}"#,
+        ]
+    );
 }

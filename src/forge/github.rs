@@ -49,6 +49,12 @@ impl<H: Http> Github<H> {
         })
     }
 
+    /// `GET /app` with the app's own credential.
+    pub fn describe_app(&self) -> Result<Response, String> {
+        let jwt = self.app_key.sign((self.now)())?;
+        self.get("app", &jwt)
+    }
+
     fn graphql(&self, body: String, bearer: &Token) -> Result<Response, String> {
         let method = Method::Post(body);
         self.http.send(&Request {

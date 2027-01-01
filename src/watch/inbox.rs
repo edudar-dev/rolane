@@ -5,14 +5,18 @@ use std::rc::Rc;
 use std::time::{Duration, SystemTime};
 
 use crate::config::{Repo, Role};
-use crate::forge::comments::{IssueComment, comments_page, comments_path};
+use crate::forge::comments::{
+    IssueComment, app_name, comment_posted, comments_page, comments_path, new_comment_path,
+    new_comment_request, reaction_added, reaction_path, reaction_request,
+};
 use crate::forge::github::Github;
-use crate::forge::http::{Http, Method};
+use crate::forge::http::{Http, Method, Response};
 use crate::forge::limits::{Meter, Noted, Trouble};
 use crate::forge::{Access, Forge, Token};
 use crate::secrets::SecretStore;
 
-/// How long an installation token, or the lack of an installation, is kept. GitHub's tokens last an hour.
+/// How long an installation token, the lack of an installation and the app's name are
+/// kept. GitHub's tokens last an hour.
 const KEPT: Duration = Duration::from_secs(50 * 60);
 const NOT_MODIFIED: u16 = 304;
 
@@ -37,14 +41,20 @@ pub enum Failure {
 }
 
 pub trait Inbox {
+    /// The name the bot is mentioned by, without the `@`.
+    fn bot_name(&mut self) -> Result<String, Failure>;
     /// The comments updated since `since`, or just the newest ones without it.
     fn comments(&mut self, repo: &Repo, since: Option<&str>) -> Result<Polled, Failure>;
+    /// Marks a comment as taken.
+    fn react(&mut self, repo: &Repo, comment: u64) -> Result<(), Failure>;
+    fn reply(&mut self, repo: &Repo, issue: u64, body: &str) -> Result<(), Failure>;
 }
 
 pub struct GithubInbox<H> {
     github: Github<Meter<H>>,
     noted: Noted,
     now: fn() -> SystemTime,
+    name: Option<(SystemTime, String)>,
     /// By repository: its token, or `None` without the app.
     tokens: BTreeMap<String, (SystemTime, Option<Rc<Token>>)>,
     /// By repository: the last listing asked for and its entity tag.
@@ -66,6 +76,7 @@ impl<H: Http> GithubInbox<H> {
             github,
             noted,
             now,
+            name: None,
             tokens: BTreeMap::new(),
             tags: BTreeMap::new(),
         })
@@ -103,6 +114,24 @@ impl<H: Http> GithubInbox<H> {
         self.tokens.insert(key, ((self.now)(), token.clone()));
         Ok(token)
     }
+
+    fn post(
+        &mut self,
+        repo: &Repo,
+        path: &str,
+        body: String,
+        read: fn(&Response) -> Result<(), String>,
+    ) -> Result<(), Failure> {
+        let Some(token) = self.token(repo)? else {
+            return Err(Failure::Other(
+                "the app is no longer installed there".to_owned(),
+            ));
+        };
+        self.noted.set(None);
+        let response = self.github.send(&token, Method::Post(body), path);
+        let response = response.map_err(|error| self.failure(error))?;
+        read(&response).map_err(|error| self.failure(error))
+    }
 }
 
 /// GitHub ignores case in names.
@@ -111,6 +140,21 @@ fn key(repo: &Repo) -> String {
 }
 
 impl<H: Http> Inbox for GithubInbox<H> {
+    fn bot_name(&mut self) -> Result<String, Failure> {
+        if let Some((made, name)) = &self.name
+            && !self.is_old(*made)
+        {
+            return Ok(name.clone());
+        }
+        self.noted.set(None);
+        let name = self.github.describe_app();
+        let name = name
+            .and_then(|response| app_name(&response))
+            .map_err(|error| self.failure(format!("cannot read the app's name: {error}")))?;
+        self.name = Some(((self.now)(), name.clone()));
+        Ok(name)
+    }
+
     fn comments(&mut self, repo: &Repo, since: Option<&str>) -> Result<Polled, Failure> {
         let Some(token) = self.token(repo)? else {
             return Ok(Polled::NotInstalled);
@@ -133,5 +177,15 @@ impl<H: Http> Inbox for GithubInbox<H> {
             None => self.tags.remove(&key(repo)),
         };
         Ok(Polled::Comments(comments))
+    }
+
+    fn react(&mut self, repo: &Repo, comment: u64) -> Result<(), Failure> {
+        let path = reaction_path(repo, comment);
+        self.post(repo, &path, reaction_request(), reaction_added)
+    }
+
+    fn reply(&mut self, repo: &Repo, issue: u64, body: &str) -> Result<(), Failure> {
+        let path = new_comment_path(repo, issue);
+        self.post(repo, &path, new_comment_request(body), comment_posted)
     }
 }

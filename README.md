@@ -306,6 +306,33 @@ maintainer = "octocat"
 - Replies never say anything about your computer. Why a session did not start is printed
   in the terminal.
 
+### Under a service manager
+
+On Linux and Windows, run `rolane watch` under the system's own service manager to keep
+it going without a terminal. With systemd, save this as
+`~/.config/systemd/user/rolane-watch.service`, with the path that `command -v rolane`
+prints and a `PATH` that holds `git` and your harnesses, then run
+`systemctl --user enable --now rolane-watch`. `KillMode=process` leaves the sessions it
+started running when it stops.
+
+```ini
+[Unit]
+Description=rolane watch
+
+[Service]
+ExecStart=%h/.local/bin/rolane watch
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Restart=on-failure
+RestartSec=300
+KillMode=process
+
+[Install]
+WantedBy=default.target
+```
+
+On Windows, create a task in Task Scheduler that runs `rolane watch` when you log on, and
+turn off the setting that stops a task after some days.
+
 ## Threads and replies
 
 `rolane as <role> threads <PR> [--repo o/r] [--json]` lists the unresolved review threads

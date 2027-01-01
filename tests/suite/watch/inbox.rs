@@ -163,6 +163,19 @@ fn full_pages_are_followed_until_the_starting_time() {
 }
 
 #[test]
+fn a_failed_later_page_is_asked_for_again_without_the_tag() {
+    let (mut inbox, http) = inbox();
+    http.installed()
+        .answers_with(200, &page(PAGE_SIZE, SINCE), tagged())
+        .answers(500, "")
+        .answers(200, "[]");
+    assert!(inbox.comments(&widget(), Some(SINCE)).is_err());
+    http.sent();
+    count(inbox.comments(&widget(), Some(SINCE)));
+    assert!(!http.sent()[0].contains("unless"));
+}
+
+#[test]
 fn without_a_starting_time_one_page_is_enough() {
     let (mut inbox, http) = inbox();
     http.installed().answers(200, &page(PAGE_SIZE, SINCE));
@@ -216,6 +229,21 @@ fn refused_app_credentials_are_reported_as_such() {
     assert!(
         matches!(&refused, Err(Failure::Unauthorized(why)) if why.contains("Bad credentials")),
         "{refused:?}"
+    );
+}
+
+#[test]
+fn an_app_id_github_does_not_know_counts_as_refused_credentials() {
+    let unknown = r#"{"message": "Integration not found"}"#;
+    let (mut inbox, http) = inbox();
+    http.answers(404, unknown);
+    let name = inbox.bot_name();
+    assert!(matches!(name, Err(Failure::Unauthorized(_))), "{name:?}");
+    http.answers(404, unknown).answers(404, unknown);
+    let listed = inbox.comments(&widget(), None);
+    assert!(
+        matches!(listed, Err(Failure::Unauthorized(_))),
+        "{listed:?}"
     );
 }
 

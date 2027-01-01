@@ -129,8 +129,8 @@ fn task_named(verb: &str) -> Option<Task> {
     }
 }
 
-/// Whether what follows a command asks for a second session: another harness for the same work, or a
-/// whole command anywhere outside quotes and code.
+/// Whether what follows a command asks for a second session: another harness for the same
+/// work, or a whole command anywhere outside quotes and code.
 fn asks_again(rest: &str) -> bool {
     let words = prose_words(rest);
     let is_harness = |word: &String| HARNESS_WORDS.contains(&word.as_str());

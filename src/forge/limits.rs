@@ -15,13 +15,17 @@ pub enum Trouble {
     Limited(Option<Duration>),
 }
 
-/// `401` is refused credentials. `429`, and a `403` that names a limit or a time to
+/// `401`, and the `404` that says GitHub does not know the app ID (D3), are refused
+/// credentials. `429`, and a `403` that names a limit or a time to
 /// wait, are a rate limit; other `403`s are missing permissions of one repository.
 pub fn trouble(response: &Response, now: SystemTime) -> Option<Trouble> {
     let headers = &response.headers;
     let spent = headers.rate_limit_remaining == Some(0);
     let limited = match response.status {
         401 => return Some(Trouble::Unauthorized),
+        404 if response.body.contains("Integration not found") => {
+            return Some(Trouble::Unauthorized);
+        }
         429 => true,
         403 => headers.retry_after.is_some() || spent || response.body.contains("rate limit"),
         _ => false,

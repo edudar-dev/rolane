@@ -5,7 +5,7 @@ use crate::watch::fakes::{Fake, comment};
 use rolane::config::Repo;
 use rolane::forge::comments::IssueComment;
 use rolane::watch::inbox::{Failure, Polled};
-use rolane::watch::watcher::{Mode, Watcher, Watching};
+use rolane::watch::watcher::{Mode, StartError, Watcher, Watching};
 
 const PLAN: &str = "rolane plan it with codex";
 
@@ -86,6 +86,18 @@ fn a_command_gets_eyes_a_session_and_a_reply_once() {
 }
 
 #[test]
+fn notes_are_acknowledged_without_being_repeated() {
+    let folder = TempDir::new();
+    let mut fixture = watching(&folder);
+    let body = "@myname-implementer fix it with claude in ~/secret";
+    let journal = fixture.sees(&[comment(2, 1, body)]);
+    assert_eq!(
+        journal.last().unwrap(),
+        "reply #7: Implementing with Claude Code. Your notes go with the request."
+    );
+}
+
+#[test]
 fn a_restart_does_not_start_a_handled_command_again() {
     let folder = TempDir::new();
     let command = comment(2, 1, PLAN);
@@ -111,6 +123,18 @@ fn a_failed_reaction_still_starts_the_session_only_once() {
     assert_eq!(fixture.sees(std::slice::from_ref(&command)).len(), 3);
     assert!(fixture.sees(&[command]).is_empty());
     assert!(fixture.said.iter().any(|line| line.contains("refused")));
+}
+
+#[test]
+fn an_unclear_command_gets_one_reply_with_the_accepted_forms() {
+    let folder = TempDir::new();
+    let mut fixture = watching(&folder);
+    let unclear = comment(2, 1, "rolane don't implement it yet");
+    let journal = fixture.sees(std::slice::from_ref(&unclear));
+    assert_eq!(journal.len(), 1, "{journal:?}");
+    let form = "@myname-implementer <plan|implement|fix> [it] with <claude|codex> [notes]";
+    assert!(journal[0].contains(form), "{journal:?}");
+    assert!(fixture.sees(&[unclear]).is_empty());
 }
 
 #[test]
@@ -140,17 +164,37 @@ fn other_people_bots_apps_and_pull_requests_are_ignored() {
 }
 
 #[test]
-fn a_dry_run_reports_a_command_and_changes_nothing() {
+fn a_session_that_cannot_start_is_reported_without_local_details() {
+    let folder = TempDir::new();
+    let mut fixture = watching(&folder);
+    let starts = &fixture.fake.0.start_failures;
+    let missing = StartError::Failed("no clone in /home/octocat/code".into());
+    starts.borrow_mut().push_back(missing);
+    let busy = StartError::Busy("see /home/octocat/7.log".into());
+    starts.borrow_mut().push_back(busy);
+    let journal = fixture.sees(&[comment(2, 1, PLAN), comment(3, 2, PLAN)]);
+    let replies = journal.iter().filter(|line| line.starts_with("reply"));
+    let replies = replies.collect::<Vec<_>>();
+    assert_eq!(replies.len(), 2, "{journal:?}");
+    assert!(replies[0].contains("could not start"), "{replies:?}");
+    assert!(replies[1].contains("already works"), "{replies:?}");
+    assert!(!journal.join("\n").contains("/home"), "{journal:?}");
+    assert!(fixture.said.join("\n").contains("/home/octocat/code"));
+}
+
+#[test]
+fn a_dry_run_reports_and_changes_nothing() {
     let folder = TempDir::new();
     let record = folder.0.join("seen.json");
     watching(&folder).sees(&[]);
     let saved = std::fs::read_to_string(&record).unwrap();
     let mut dry = Fixture::new(&record, Mode::DryRun);
-    let comments = [comment(2, 1, PLAN)];
+    let comments = [comment(2, 1, PLAN), comment(3, 2, "rolane implement it")];
     assert!(dry.sees(&comments).is_empty());
     assert!(dry.sees(&comments).is_empty());
     let said = dry.said.join("\n");
     assert_eq!(said.matches("would plan with Codex").count(), 1, "{said}");
+    assert_eq!(said.matches("would reply").count(), 1, "{said}");
     assert_eq!(std::fs::read_to_string(&record).unwrap(), saved);
 }
 

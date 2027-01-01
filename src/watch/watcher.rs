@@ -9,6 +9,10 @@ use crate::cli::Harness;
 use crate::config::Repo;
 use crate::forge::comments::IssueComment;
 
+const BUSY: &str = "A session already works on this issue, so I started nothing.";
+const NOT_STARTED: &str =
+    "I could not start the session. The terminal that runs `rolane watch` says why.";
+
 /// Starts harness sessions: the watcher's other edge besides the inbox.
 pub trait Sessions {
     fn start(&mut self, request: &SessionRequest) -> Result<(), StartError>;
@@ -117,13 +121,29 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
         report: &mut dyn FnMut(&str),
     ) -> Result<(), String> {
         let maintainer = &self.watching.maintainer;
-        let theirs = comment.by_person && comment.author.eq_ignore_ascii_case(maintainer);
-        if comment.on_pull_request || !theirs {
+        if comment.on_pull_request || !comment.author.eq_ignore_ascii_case(maintainer) {
             return Ok(());
         }
+        let reading = read_comment(&comment.body, bot);
         let issue = format!("{}/{}#{}", repo.owner, repo.name, comment.issue);
-        match read_comment(&comment.body, bot) {
-            Reading::NotAddressed | Reading::Unclear => Ok(()),
+        if !comment.by_person {
+            if reading != Reading::NotAddressed {
+                report(&format!(
+                    "{issue}: ignored a comment an app wrote in your name"
+                ));
+            }
+            return Ok(());
+        }
+        match reading {
+            Reading::NotAddressed => Ok(()),
+            Reading::Unclear => {
+                if self.watching.mode == Mode::DryRun {
+                    report(&format!("{issue}: would reply with the accepted forms"));
+                    return Ok(());
+                }
+                report(&format!("{issue}: replying with the accepted forms"));
+                self.reply(repo, comment.issue, &accepted_forms(bot), report)
+            }
             Reading::Command(command) => {
                 let (verb, doing, harness) = wording(&command);
                 if self.watching.mode == Mode::DryRun {
@@ -139,13 +159,18 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
                     comment: comment.id,
                     command: &command,
                 };
-                match self.sessions.start(&request) {
-                    Ok(()) => self.reply(repo, comment.issue, &started(&command), report),
-                    Err(StartError::Busy(why) | StartError::Failed(why)) => {
-                        report(&format!("{issue}: cannot start: {why}"));
-                        Ok(())
+                let answer = match self.sessions.start(&request) {
+                    Ok(()) => started(&command),
+                    Err(StartError::Busy(why)) => {
+                        report(&format!("{issue}: {why}"));
+                        BUSY.to_owned()
                     }
-                }
+                    Err(StartError::Failed(why)) => {
+                        report(&format!("{issue}: cannot start: {why}"));
+                        NOT_STARTED.to_owned()
+                    }
+                };
+                self.reply(repo, comment.issue, &answer, report)
             }
         }
     }
@@ -198,5 +223,19 @@ fn wording(command: &CommentCommand) -> (&'static str, &'static str, &'static st
 /// The reply once a session has started: what was understood, without the notes' text.
 fn started(command: &CommentCommand) -> String {
     let (_, doing, harness) = wording(command);
-    format!("{doing} with {harness}.")
+    let notes = match command.notes {
+        Some(_) => " Your notes go with the request.",
+        None => "",
+    };
+    format!("{doing} with {harness}.{notes}")
+}
+
+/// The reply to a comment that addresses the bot but is not one command. The mention is
+/// in a code block, so it notifies no one.
+fn accepted_forms(bot: &str) -> String {
+    format!(
+        "I started nothing. A comment holds one command, at its start:\n\n\
+         ```\n@{bot} <plan|implement|fix> [it] with <claude|codex> [notes]\n```\n\n\
+         `rolane` works in place of `@{bot}`."
+    )
 }

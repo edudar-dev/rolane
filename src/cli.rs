@@ -41,6 +41,8 @@ pub enum Command {
     /// Start an agent session that implements an issue and opens a pull request.
     #[command(visible_alias = "fix")]
     Implement(SessionArgs),
+    /// Start sessions from your own comments on issues, until stopped.
+    Watch(WatchArgs),
 }
 
 /// The agent program that runs a session.
@@ -57,6 +59,13 @@ pub struct SessionArgs {
     /// Harness that runs the session.
     #[arg(long, value_enum)]
     pub with: Harness,
+}
+
+#[derive(Debug, Args)]
+pub struct WatchArgs {
+    /// Report what would start, and change nothing on GitHub.
+    #[arg(long)]
+    pub dry_run: bool,
 }
 
 #[derive(Debug, Args)]

@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 
 use crate::support::temp_dir::TempDir;
-use rolane::clones::find_clone;
+use rolane::clones::{find_clone, repositories};
 use rolane::config::{DetectedRepo, Repo, origin::resolve_repo};
 
 fn widget() -> Repo {
@@ -90,4 +90,35 @@ fn no_roots_and_a_missing_root_are_errors() {
     let missing = PathBuf::from("no-such-root-folder");
     let error = find_clone(&widget(), &[missing], origin_file).unwrap_err();
     assert!(error.contains("no-such-root-folder"), "{error}");
+}
+
+#[test]
+fn every_github_repository_with_a_clone_is_listed_once() {
+    let (first, second) = (TempDir::new(), TempDir::new());
+    add_clone(&first, "one", "https://github.com/my-org/widget");
+    add_clone(&first, "fork", "git@gitlab.com:my-org/elsewhere.git");
+    add_clone(&first, "no-origin", "not a url");
+    add_clone(&second, "again", "git@github.com:My-Org/Widget.git");
+    add_clone(&second, "other", "https://github.com/my-org/gadget");
+    let missing = first.0.join("missing");
+    let roots = [missing, first.0.clone(), second.0.clone()];
+    let (found, unreadable) = repositories(&roots, origin_file);
+    let names = found.iter().map(|repo| repo.name.to_ascii_lowercase());
+    assert_eq!(names.collect::<Vec<_>>(), ["gadget", "widget"]);
+    assert_eq!(unreadable.len(), 1, "{unreadable:?}");
+    assert!(unreadable[0].contains("missing"), "{unreadable:?}");
+}
+
+#[test]
+fn finding_nothing_to_watch_says_which_folders_could_not_be_read() {
+    let root = TempDir::new();
+    let clone = add_clone(&root, "unread", "not a url");
+    let (found, troubles) = repositories(std::slice::from_ref(&root.0), origin_file);
+    assert!(found.is_empty());
+    assert_eq!(troubles.len(), 1, "{troubles:?}");
+    assert!(troubles[0].contains("nothing to watch"), "{troubles:?}");
+    assert!(
+        troubles[0].contains(&clone.display().to_string()),
+        "{troubles:?}"
+    );
 }

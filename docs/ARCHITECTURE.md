@@ -304,6 +304,20 @@ conditional requests. The bot's name is read from GitHub, since an app can be re
   the harness programs to print to. Past 1 MiB the log is copied to `watch.log.old`, which
   replaces the one before, and emptied.
 
+## Running at login (D20)
+
+On macOS a per-user LaunchAgent, `dev.edudar.rolane.watch`, runs `rolane watch
+--as-service` at login.
+
+- It starts rolane by a path that an upgrade keeps: Homebrew's
+  `<prefix>/opt/rolane/bin/rolane` instead of the versioned folder in its Cellar.
+- It passes on only the `PATH` of the shell that installed it, without relative folders,
+  so that the watcher finds `git` and the harnesses. No other variable or token is
+  written.
+- launchd starts the watcher again when it ends, at most every five minutes, and leaves
+  the sessions it started running.
+- launchd is given no output file, since it never trims one.
+
 ## Code scanning (D16)
 
 `.github/workflows/codeql.yml` runs CodeQL on `main` only: daily and on manual dispatch,

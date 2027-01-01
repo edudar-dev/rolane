@@ -85,6 +85,7 @@ impl Fixture {
     fn look(&mut self) -> Result<(), String> {
         let mut sidecar = Sidecar::new(self.home.0.clone(), widget_origin, self.app.clone());
         let mut report = |line: &str| self.said.push(line.to_owned());
+        sidecar.recover(&mut report)?;
         sidecar.look(&mut report)
     }
 
@@ -198,4 +199,17 @@ fn a_conversation_that_cannot_be_created_is_not_tried_again() {
     assert_eq!(fixture.titles().len(), 1);
     assert_eq!(fixture.set_aside(), "no server\n");
     assert!(fixture.said.join("\n").contains("no server"));
+}
+
+#[test]
+fn a_job_taken_by_a_run_that_stopped_is_not_done_again() {
+    let mut fixture = fixture();
+    fixture.add(&fixture.job(7));
+    let queue = fixture.queue();
+    queue.take(&queue.waiting().unwrap()[0]).unwrap();
+    fixture.look().unwrap();
+    assert!(fixture.titles().is_empty());
+    let why = fixture.set_aside();
+    assert!(why.contains("may already exist"), "{why}");
+    assert!(queue.taken().unwrap().is_empty());
 }

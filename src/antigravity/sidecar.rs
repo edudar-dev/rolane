@@ -11,6 +11,9 @@ use crate::config::{self, Config, DetectedRepo};
 use crate::issue::Assignment;
 use crate::{clones, plan};
 
+const INTERRUPTED: &str = "the sidecar stopped while it was creating a conversation, which may \
+     already exist; look in the Antigravity app before asking again";
+
 /// The app, as far as the sidecar is concerned.
 pub trait Conversations {
     /// Creates a conversation and returns its id.
@@ -39,6 +42,15 @@ where
             conversations,
             stuck: HashSet::new(),
         }
+    }
+
+    /// Sets aside what an earlier run had taken and not finished: a conversation may
+    /// already exist for it, so it is not tried again.
+    pub fn recover(&mut self, report: &mut dyn FnMut(&str)) -> Result<(), String> {
+        for ticket in self.queue.taken()? {
+            self.set_aside(&ticket, INTERRUPTED, report);
+        }
+        Ok(())
     }
 
     /// Starts every job that waits. The error says why none can start for now.

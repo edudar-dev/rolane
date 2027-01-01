@@ -304,3 +304,22 @@ fn a_rate_limited_reaction_or_reply_ends_the_look_after_its_repository() {
         assert_eq!(script.sinces.take().len(), 1, "comment {id}");
     }
 }
+
+#[test]
+fn comments_after_a_pause_are_left_for_the_next_look() {
+    let folder = TempDir::new();
+    let mut fixture = watching(&folder);
+    let limited = Failure::Limited(None);
+    fixture
+        .fake
+        .0
+        .react_failures
+        .borrow_mut()
+        .push_back(limited);
+    let waiting = [comment(2, 1, PLAN), comment(3, 2, PLAN)];
+    let first = fixture.sees(&waiting);
+    assert!(!first.contains(&"react 3".to_owned()), "{first:?}");
+    let second = fixture.sees(&waiting);
+    assert!(second.contains(&"react 3".to_owned()), "{second:?}");
+    assert!(!second.contains(&"react 2".to_owned()), "{second:?}");
+}

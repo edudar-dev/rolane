@@ -149,7 +149,14 @@ impl<H: Http> GithubInbox<H> {
         let response = self.send(repo, &Method::Post(body), path)?;
         let response = response
             .ok_or_else(|| Failure::Other("the app is no longer installed there".to_owned()))?;
-        read(&response).map_err(|error| self.failure(error))
+        read(&response).map_err(|error| {
+            let failure = self.failure(error);
+            // The watcher stops here, so what is left has to be listed in full again.
+            if matches!(failure, Failure::Limited(_)) {
+                self.tags.remove(&key(repo));
+            }
+            failure
+        })
     }
 }
 

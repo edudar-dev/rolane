@@ -1,6 +1,7 @@
 //! One look at the repositories: which new comments are commands.
 
 use std::path::Path;
+use std::time::Duration;
 
 use super::command::{CommentCommand, Reading, Task, read_comment};
 use super::inbox::{Failure, Inbox, Polled};
@@ -8,6 +9,11 @@ use super::seen::Seen;
 use crate::cli::Harness;
 use crate::config::Repo;
 use crate::forge::comments::IssueComment;
+
+/// GitHub asked for a pause, of this long when it says. Nothing more is asked of it until
+/// then, since asking on can lengthen the limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pause(pub Option<Duration>);
 
 pub struct Watcher<I> {
     inbox: I,
@@ -26,17 +32,25 @@ impl<I: Inbox> Watcher<I> {
         })
     }
 
-    /// One look at every repository, reporting what it would start. An error ends the
-    /// watch.
-    pub fn look(&mut self, repos: &[Repo], report: &mut dyn FnMut(&str)) -> Result<(), String> {
+    /// One look at the repositories, reporting what it would start. It stops as soon as
+    /// GitHub asks for a pause, and returns that. An error ends the watch.
+    pub fn look(
+        &mut self,
+        repos: &[Repo],
+        report: &mut dyn FnMut(&str),
+    ) -> Result<Option<Pause>, String> {
         let name = self.inbox.bot_name();
-        let Some(bot) = check(name, "cannot watch", report)? else {
-            return Ok(());
+        let bot = match check(name, "cannot watch", report)? {
+            Answer::Value(bot) => bot,
+            Answer::Failed => return Ok(None),
+            Answer::Limited(pause) => return Ok(Some(pause)),
         };
         for repo in repos {
-            self.look_at(repo, &bot, report)?;
+            if let Some(pause) = self.look_at(repo, &bot, report)? {
+                return Ok(Some(pause));
+            }
         }
-        Ok(())
+        Ok(None)
     }
 
     fn look_at(
@@ -44,23 +58,25 @@ impl<I: Inbox> Watcher<I> {
         repo: &Repo,
         bot: &str,
         report: &mut dyn FnMut(&str),
-    ) -> Result<(), String> {
+    ) -> Result<Option<Pause>, String> {
         let since = self.seen.since(repo).map(str::to_owned);
         let polled = self.inbox.comments(repo, since.as_deref());
         let name = format!("{}/{}", repo.owner, repo.name);
-        let Some(Polled::Comments(found)) = check(polled, &name, report)? else {
-            return Ok(());
+        let found = match check(polled, &name, report)? {
+            Answer::Value(Polled::Comments(found)) => found,
+            Answer::Value(_) | Answer::Failed => return Ok(None),
+            Answer::Limited(pause) => return Ok(Some(pause)),
         };
         if since.is_none() {
             self.seen.begin(repo, &found);
             report(&format!("{name}: watching for new comments"));
-            return Ok(());
+            return Ok(None);
         }
         for comment in self.seen.unhandled(repo, found) {
             self.seen.record(repo, &comment);
             self.handle(repo, bot, &comment, report);
         }
-        Ok(())
+        Ok(None)
     }
 
     fn handle(&self, repo: &Repo, bot: &str, comment: &IssueComment, report: &mut dyn FnMut(&str)) {
@@ -76,23 +92,33 @@ impl<I: Inbox> Watcher<I> {
     }
 }
 
-/// The value, or `None` after reporting a failure. Refused credentials end the watch.
+/// What came of asking GitHub, once a failure has been reported.
+enum Answer<T> {
+    Value(T),
+    Failed,
+    Limited(Pause),
+}
+
+/// Reports a failure. Refused credentials end the watch.
 fn check<T>(
     result: Result<T, Failure>,
     context: &str,
     report: &mut dyn FnMut(&str),
-) -> Result<Option<T>, String> {
+) -> Result<Answer<T>, String> {
     match result {
-        Ok(value) => return Ok(Some(value)),
-        Err(Failure::Unauthorized(why)) => {
-            return Err(format!(
-                "GitHub refuses the implementer app's credentials: {why}"
-            ));
+        Ok(value) => Ok(Answer::Value(value)),
+        Err(Failure::Unauthorized(why)) => Err(format!(
+            "GitHub refuses the implementer app's credentials: {why}"
+        )),
+        Err(Failure::Limited(wait)) => {
+            report(&format!("{context}: GitHub asks for a pause"));
+            Ok(Answer::Limited(Pause(wait)))
         }
-        Err(Failure::Limited(_)) => report(&format!("{context}: GitHub asks for a pause")),
-        Err(Failure::Other(why)) => report(&format!("{context}: {why}")),
+        Err(Failure::Other(why)) => {
+            report(&format!("{context}: {why}"));
+            Ok(Answer::Failed)
+        }
     }
-    Ok(None)
 }
 
 /// What the session does and the harness' name.

@@ -1,5 +1,6 @@
 mod support;
 
+mod claude;
 mod cli;
 mod clones;
 mod config;

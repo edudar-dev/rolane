@@ -1,6 +1,7 @@
 mod command;
 mod fakes;
 mod inbox;
+mod install;
 mod journal;
 mod log;
 mod login_service;

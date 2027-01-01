@@ -164,6 +164,17 @@ fn uninstalling_what_is_not_installed_touches_nothing() {
 }
 
 #[test]
+fn uninstalling_after_a_refused_reinstall_removes_what_the_service_left() {
+    let home = TempDir::new();
+    let mut launchd = FakeLaunchd::default();
+    let (left, _) = used(&home, &mut launchd);
+    launchd.0.borrow_mut().refuses_to_load = true;
+    installed(&home, &mut launchd).unwrap_err();
+    assert_eq!(uninstall(&home.0, &mut launchd), Ok(Removal::Removed));
+    assert!(left.iter().all(|path| !path.exists()));
+}
+
+#[test]
 fn uninstalling_keeps_the_record_of_a_watcher_started_by_hand() {
     let home = TempDir::new();
     let mut launchd = FakeLaunchd::default();

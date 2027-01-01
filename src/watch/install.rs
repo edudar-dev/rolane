@@ -52,8 +52,10 @@ pub fn install(
 /// logs of plans and implementations are their results, and stay.
 pub fn uninstall(home: &Path, launchd: &mut impl Launchd) -> Result<Removal, String> {
     let agent = login_service::plist_path(home);
+    let log = log::path(home);
     let loaded = launchd.is_loaded()?;
-    if !loaded && !agent.exists() {
+    // Only the service writes the log, so one left by a refused reinstall counts as well.
+    if !loaded && !agent.exists() && !log.exists() {
         return Ok(Removal::NotInstalled);
     }
     if loaded {
@@ -63,7 +65,6 @@ pub fn uninstall(home: &Path, launchd: &mut impl Launchd) -> Result<Removal, Str
     if ended {
         remove_folder(&record::folder(home))?;
     }
-    let log = log::path(home);
     remove(&log)?;
     remove(&log::earlier_path(&log))?;
     if let Some(folder) = log.parent() {

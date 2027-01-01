@@ -3,19 +3,9 @@
 use std::io::ErrorKind;
 use std::path::Path;
 
-use super::{log, login_service, record};
+use super::login_service::{self, Launchd};
+use super::{log, record};
 use crate::session_log;
-
-/// launchd, as far as the login service is concerned.
-pub trait Launchd {
-    fn is_loaded(&mut self) -> Result<bool, String>;
-    /// Loads the agent, which starts the watcher.
-    fn load(&mut self, plist: &Path) -> Result<(), String>;
-    /// Asks for the agent to be unloaded, which stops the watcher.
-    fn unload(&mut self) -> Result<(), String>;
-    /// Gives launchd, or a watcher that is ending, a moment.
-    fn pause(&mut self);
-}
 
 /// What was taken away.
 #[derive(Debug, PartialEq, Eq)]

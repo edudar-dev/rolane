@@ -3,8 +3,8 @@ use std::ffi::OsStr;
 use std::path::Path;
 use std::rc::Rc;
 
-use rolane::watch::install::Launchd;
 use rolane::watch::launchctl::{Answer, Launchctl};
+use rolane::watch::login_service::Launchd;
 
 type Asked = Rc<RefCell<Vec<String>>>;
 

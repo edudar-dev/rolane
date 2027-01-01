@@ -5,8 +5,7 @@ use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
 
-use super::install::Launchd;
-use super::login_service::LABEL;
+use super::login_service::{LABEL, Launchd};
 
 /// `launchctl print` ends with this for a service that is not loaded.
 const NOT_LOADED: i32 = 113;

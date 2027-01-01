@@ -329,9 +329,12 @@ terminal. `rolane status` says whether it runs and what last went wrong.
 records in `~/.local/state/rolane/watch`. Sessions already started go on, and their logs
 stay. A later watcher takes the comments it then finds as history.
 
-On Linux and Windows, run `rolane watch` under the system's own service manager. With
-systemd, save this as `~/.config/systemd/user/rolane-watch.service`, with the path that
-`command -v rolane` prints and a `PATH` that holds `git` and your harnesses, then run
+### Under a service manager
+
+On Linux and Windows, run `rolane watch` under the system's own service manager to keep
+it going without a terminal. With systemd, save this as
+`~/.config/systemd/user/rolane-watch.service`, with the path that `command -v rolane`
+prints and a `PATH` that holds `git` and your harnesses, then run
 `systemctl --user enable --now rolane-watch`. `KillMode=process` leaves the sessions it
 started running when it stops.
 

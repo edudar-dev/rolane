@@ -4,9 +4,9 @@ use std::rc::Rc;
 
 use crate::support::temp_dir::TempDir;
 use rolane::session_log::claim;
-use rolane::watch::install::{Launchd, Removal, install, uninstall};
+use rolane::watch::install::{Removal, install, uninstall};
 use rolane::watch::log;
-use rolane::watch::login_service::plist_path;
+use rolane::watch::login_service::{Launchd, plist_path};
 use rolane::watch::record;
 
 /// What launchd holds, and what was asked of it.

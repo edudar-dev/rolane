@@ -127,6 +127,17 @@ fn a_watcher_started_by_hand_stops_the_installation() {
 }
 
 #[test]
+fn a_refused_installation_leaves_the_installed_service_loaded() {
+    let home = TempDir::new();
+    let mut launchd = FakeLaunchd::default();
+    installed(&home, &mut launchd).unwrap();
+    launchd.journal();
+    let _held = claim(&record::lock_path(&record::folder(&home.0))).unwrap();
+    installed(&home, &mut launchd).unwrap_err();
+    assert_eq!(launchd.journal(), ["unload", "load"]);
+}
+
+#[test]
 fn an_agent_that_launchd_refuses_is_not_left_behind() {
     let home = TempDir::new();
     let mut launchd = FakeLaunchd::default();

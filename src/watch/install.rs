@@ -32,14 +32,19 @@ pub fn install(
             .ok_or_else(|| format!("{} is not UTF-8", path.display()))
     };
     let agent = login_service::plist(&text(program)?, search_path, &text(home)?);
-    if launchd.is_loaded()? {
+    let path = login_service::plist_path(home);
+    let replacing = launchd.is_loaded()?;
+    if replacing {
         unload(launchd)?;
     }
     // A second watcher ends at once, so the service could not run.
     if !watcher_ends(home, launchd)? {
+        // Put back, or the installed service stays stopped until the next login.
+        if replacing {
+            launchd.load(&path)?;
+        }
         return Err("`rolane watch` already runs; stop it, then install again".to_owned());
     }
-    let path = login_service::plist_path(home);
     write(&path, &agent)?;
     launchd.load(&path).or_else(|error| {
         // Left in place, it would be loaded at the next login.

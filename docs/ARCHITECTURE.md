@@ -317,8 +317,8 @@ On macOS a per-user LaunchAgent, `dev.edudar.rolane.watch`, runs `rolane watch
   the sessions it started running.
 - launchd is given no output file, since it never trims one.
 - `rolane watch install` writes and loads the agent, replacing an installed one. It
-  installs nothing when the config cannot start a watcher or one started by hand runs, and
-  leaves no agent that `launchctl` refused.
+  installs nothing when the config cannot start a watcher or one started by hand runs (an
+  installed agent then stays loaded), and leaves no agent that `launchctl` refused.
 - `rolane watch uninstall` unloads the agent and deletes it, its log files and
   `~/.local/state/rolane/watch`. Session logs of plans and implementations stay. While a
   watcher started by hand runs, its records stay too.

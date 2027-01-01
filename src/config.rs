@@ -79,7 +79,11 @@ impl Config {
     pub fn maintainer(&self) -> Result<&str, String> {
         // A login has no spaces, `@` or `[bot]`, and a bot's comments never count.
         let is_login = |login: &&str| {
-            !login.is_empty() && login.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+            !login.is_empty()
+                && login
+                    .chars()
+                    // Enterprise Managed Users have an underscore.
+                    .all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
         };
         self.maintainer.as_deref().filter(is_login).ok_or_else(|| {
             "no usable `maintainer` is configured; add `maintainer = \"<login>\"` with your \

@@ -25,14 +25,18 @@ struct FakeHttp {
 impl Http for FakeHttp {
     fn send(&self, request: &Request) -> Result<Response, String> {
         let line = match &request.method {
-            Method::Get => format!("GET {}", request.path),
+            Method::Get | Method::GetIfChanged(_) => format!("GET {}", request.path),
             Method::GetDiff => format!("GET-DIFF {}", request.path),
             Method::Post(body) => format!("POST {} {body}", request.path),
         };
         let bearer = request.bearer.expect("a bearer").expose().to_owned();
         self.sent.borrow_mut().push((line, bearer));
         let (status, body) = self.replies.borrow_mut().pop_front().expect("a reply")?;
-        Ok(Response { status, body })
+        Ok(Response {
+            status,
+            body,
+            headers: Default::default(),
+        })
     }
 }
 struct Fixture {

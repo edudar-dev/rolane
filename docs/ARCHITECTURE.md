@@ -36,7 +36,7 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `watch` | Reading an issue comment as a command |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |
-| `forge` | GitHub authentication, token minting, HTTPS, reviews and threads |
+| `forge` | GitHub authentication, token minting, HTTPS and rate limits, reviews, threads and issue comments |
 | `review` | Review input, guardrails, submission and thread handover |
 | `gh` | The pinned `gh` pass-through |
 | `status` | What each role can do on a repository |

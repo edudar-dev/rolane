@@ -35,7 +35,11 @@ pub struct GhReviews<G> {
 /// `gh api` prints the body of a successful call, so a success is a `200` here; a
 /// failure arrives as an error from [`GhApi::api`].
 fn success(body: String) -> Response {
-    Response { status: 200, body }
+    Response {
+        status: 200,
+        body,
+        headers: Default::default(),
+    }
 }
 
 impl<G: GhApi> GhReviews<G> {

@@ -9,7 +9,7 @@ pub fn request(request: &Request) -> Result<http::Request<Option<String>>, Strin
     let invalid = |error: &dyn std::fmt::Display| format!("cannot build the request: {error}");
     let accept = match request.method {
         Method::GetDiff => ACCEPT_DIFF,
-        Method::Get | Method::Post(_) => ACCEPT,
+        Method::Get | Method::GetIfChanged(_) | Method::Post(_) => ACCEPT,
     };
     let builder = http::Request::builder()
         .uri(format!("{API_ROOT}{}", request.path))
@@ -28,6 +28,12 @@ pub fn request(request: &Request) -> Result<http::Request<Option<String>>, Strin
     };
     let (builder, body) = match &request.method {
         Method::Get | Method::GetDiff => (builder.method(http::Method::GET), None),
+        Method::GetIfChanged(tag) => (
+            builder
+                .method(http::Method::GET)
+                .header(http::header::IF_NONE_MATCH, tag),
+            None,
+        ),
         Method::Post(body) => (
             builder
                 .method(http::Method::POST)

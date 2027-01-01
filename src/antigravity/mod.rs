@@ -3,3 +3,4 @@
 
 pub mod queue;
 pub mod setup;
+pub mod sidecar;

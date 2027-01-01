@@ -11,8 +11,8 @@ use crate::config::Repo;
 use crate::forge::comments::IssueComment;
 
 const BUSY: &str = "A session already works on this issue, so I started nothing.";
-const NOT_STARTED: &str =
-    "I could not start the session. The terminal that runs `rolane watch` says why.";
+const NOT_STARTED: &str = "I could not start the session. `rolane status` on the computer that \
+                           runs `rolane watch` says why.";
 
 /// A line for the person at the computer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

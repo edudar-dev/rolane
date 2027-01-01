@@ -212,6 +212,9 @@ role: reviewer
   keyring: key found
   installation: found
   token: minted
+
+watcher: running
+  last_error: none
 ```
 
 `installation` is `found`, `not installed; gh falls back to normal authentication`, or
@@ -219,6 +222,11 @@ an `error:`; a step that could not run is `skipped:`. It never prints a key or t
 `status` exits non-zero if any role has an error, and fails when no roles are
 configured. Without a usable repository the installation checks are skipped. On macOS,
 run it once after a local rebuild to approve the new binary's Keychain access (D6).
+
+`watcher` says whether [`rolane watch`](#watching-issue-comments) runs on this computer:
+`running`, `not running`, or `starting` while it waits for the keyring. `last_error` is
+the last thing that went wrong with it, with the time in UTC, kept after it stops. Neither
+changes the exit status of `status`.
 
 ## Planning an issue
 

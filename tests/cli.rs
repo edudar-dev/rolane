@@ -345,15 +345,27 @@ fn watch_refuses_to_start_without_what_it_needs() {
     }
 }
 
+/// A role of another provider is reported without asking the keyring for anything.
+const OTHER_PROVIDER_CONFIG: &str = "[roles.planner]\nprovider = \"gitlab\"\n";
+
 #[test]
-fn a_watcher_that_cannot_start_records_why() {
-    let home = TestHome::with_config(REVIEWER_CONFIG);
-    let output = home.run(&["watch"]);
-    assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
-    let folder = home.0.join(".local/state/rolane/watch");
-    let record = rolane::watch::record::Record::load(&folder).expect("reads the record");
-    let last_error = record.last_error.expect("has an error");
-    assert_that!(last_error.text).contains("maintainer");
+fn status_says_whether_the_watcher_runs() {
+    let home = TestHome::with_config(OTHER_PROVIDER_CONFIG);
+    let output = home.run(&["status"]);
+    assert_that!(stdout(&output)).contains("watcher: not running\n  last_error: none");
+    let lock = home.0.join(".local/state/rolane/watch/watch.lock");
+    let _held = rolane::session_log::claim(&lock).expect("can lock");
+    let output = home.run(&["status"]);
+    assert_that!(stdout(&output)).contains("watcher: starting");
+}
+
+#[test]
+fn a_watcher_that_cannot_start_says_why_in_status() {
+    let home = TestHome::with_config(OTHER_PROVIDER_CONFIG);
+    home.run(&["watch"]);
+    let shown = stdout(&home.run(&["status"]));
+    assert_that!(shown.as_str()).contains("watcher: not running\n  last_error: 2");
+    assert_that!(shown.as_str()).contains("maintainer");
 }
 
 #[test]

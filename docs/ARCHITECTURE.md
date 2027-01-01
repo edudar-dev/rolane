@@ -34,13 +34,14 @@ values and traits; the network, keyring, filesystem and processes sit at the edg
 | `implement` | The harness command that implements an issue, and whether one already runs |
 | `session_log` | The log of a detached session, held while it runs |
 | `timestamp` | Times as the watcher records them |
+| `timestamp` | Times as the watcher records them |
 | `watch` | Reading an issue comment as a command, the comments GitHub has for it, which of them are handled, and what follows |
 | `init` | App manifest flow: browser, loopback callback, key storage, role entry |
 | `secrets` | Private keys in the OS keyring |
 | `forge` | GitHub authentication, token minting, HTTPS and rate limits, reviews, threads and issue comments |
 | `review` | Review input, guardrails, submission and thread handover |
 | `gh` | The pinned `gh` pass-through |
-| `status` | What each role can do on a repository |
+| `status` | What each role can do on a repository, and whether the watcher runs |
 | `diff` | Which diff lines accept inline comments |
 
 ## Command line (D1)
@@ -284,8 +285,8 @@ conditional requests. The bot's name is read from GitHub, since an app can be re
 - A command gets the eyes reaction, a session (D18) and a reply. Unlike at the terminal, a
   Codex plan is detached and writes to
   `~/.local/state/rolane/plan/<owner>/<name>/<number>-<comment>.log`.
-- Replies name no path, log or local reason; the terminal does. A failed reply is not
-  repeated.
+- Replies name no path, log or local reason; the terminal and `rolane status` do. A failed
+  reply is not repeated.
 - A failure of one repository is reported and the others are still asked. A rate limit
   ends the round, leaving later comments for the next, which waits as long as GitHub says,
   or doubles from two minutes up to a quarter hour. Refused credentials, an unknown app ID or a record that cannot be
@@ -294,8 +295,10 @@ conditional requests. The bot's name is read from GitHub, since an app can be re
   file and changes nothing on GitHub.
 - `state.json` next to `seen.json` records whether the watcher has read its key yet, and
   its last error with the time: a failed request or start, a rate limit, a clone that
-  cannot be read, or what ended the watch. macOS makes a new binary wait for the person
-  before it reads the key (D6), which leaves the record at starting.
+  cannot be read, or what ended the watch. `rolane status` reads it and counts the watcher
+  as running while its lock is held. A watcher that waits for the keyring, as macOS makes a
+  new binary do (D6), shows as starting. The watcher does not change the exit status of
+  `status`.
 
 ## Code scanning (D16)
 

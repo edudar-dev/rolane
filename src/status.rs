@@ -1,14 +1,20 @@
-//! `status`: what each configured role can do on a repository (D3, D11).
+//! `status`: what each configured role can do on a repository (D3, D11), and whether
+//! the watcher runs on this computer.
+
+use std::path::Path;
 
 use crate::config::{Config, Repo, Role};
 use crate::forge::{Access, Forge};
-use crate::output::{Check, RoleStatus, StatusReport};
+use crate::output::{Check, RoleStatus, StatusReport, WatcherStatus};
+use crate::session_log;
+use crate::watch::record::{self, Phase, Record};
 
 /// Checks every configured role. `connect` is the keyring and key step; a failure in one
 /// role never stops the others.
 pub fn check_roles<F: Forge>(
     config: &Config,
     repo: Result<&Repo, &str>,
+    watcher: WatcherStatus,
     connect: impl Fn(&str, &Role) -> Result<F, String>,
 ) -> Result<StatusReport, String> {
     let names = config.role_names().collect::<Vec<_>>();
@@ -23,7 +29,30 @@ pub fn check_roles<F: Forge>(
         .into_iter()
         .map(|name| check_role(name, config, repo, &connect))
         .collect();
-    Ok(StatusReport { repository, roles })
+    Ok(StatusReport {
+        repository,
+        roles,
+        watcher,
+    })
+}
+
+/// Whether `watch` runs, from the lock it holds and what it recorded in `folder`.
+pub fn check_watcher(folder: &Path) -> WatcherStatus {
+    let running = session_log::is_held(&record::lock_path(folder));
+    let (state, last_error) = match (running, Record::load(folder)) {
+        (Ok(running), Ok(record)) => {
+            let state = match (running, record.phase) {
+                (false, _) => "not running",
+                (true, Phase::Watching) => "running",
+                (true, Phase::Starting) => {
+                    "starting: waiting for the OS keyring; allow access if you are asked"
+                }
+            };
+            (Check::ok(state), record.last_error)
+        }
+        (Err(error), _) | (_, Err(error)) => (Check::error(error), None),
+    };
+    WatcherStatus { state, last_error }
 }
 
 fn check_role<F: Forge>(

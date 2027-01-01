@@ -354,3 +354,16 @@ fn only_what_went_wrong_is_reported_as_a_problem() {
         ]
     );
 }
+
+#[test]
+fn a_command_that_did_not_start_points_to_status() {
+    let folder = TempDir::new();
+    let mut fixture = watching(&folder);
+    let starts = &fixture.fake.0.start_failures;
+    starts
+        .borrow_mut()
+        .push_back(StartError::Failed("no".into()));
+    let journal = fixture.sees(&[comment(2, 1, PLAN)]);
+    let reply = journal.last().unwrap();
+    assert!(reply.contains("`rolane status`"), "{reply}");
+}

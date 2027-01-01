@@ -7,7 +7,7 @@ use crate::support::temp_dir::TempDir;
 use rolane::cli::Harness;
 use rolane::config::{Repo, clone_command};
 use rolane::watch::command::{CommentCommand, Task};
-use rolane::watch::sessions::{LocalSessions, Programs};
+use rolane::watch::sessions::{LocalSessions, ProgramOutput, Programs, SystemPrograms};
 use rolane::watch::watcher::{SessionRequest, Sessions, StartError};
 
 /// What was started, and what the next programs do. Started commands are kept, so the
@@ -164,4 +164,31 @@ fn no_clone_or_no_program_is_a_failed_start() {
         matches!(&nowhere, Err(StartError::Failed(why)) if why.contains("no clone")),
         "{nowhere:?}"
     );
+}
+
+/// `git` stands in for a harness: it prints and, asked for nonsense, fails.
+#[test]
+fn what_programs_print_goes_to_the_given_file() {
+    let folder = TempDir::new();
+    let path = folder.0.join("out.log");
+    let file = std::fs::File::options()
+        .create(true)
+        .append(true)
+        .open(&path)
+        .unwrap();
+    let mut programs = SystemPrograms::writing_to(ProgramOutput {
+        file,
+        path: path.clone(),
+    });
+    let git = |argument: &str| {
+        let mut command = Command::new("git");
+        command.arg(argument);
+        command
+    };
+    programs.run(git("--version")).unwrap();
+    let error = programs.run(git("no-such-command")).unwrap_err();
+    assert!(error.contains(&path.display().to_string()), "{error}");
+    let printed = std::fs::read_to_string(&path).unwrap();
+    assert!(printed.starts_with("git version"), "{printed}");
+    assert!(printed.contains("no-such-command"), "{printed}");
 }

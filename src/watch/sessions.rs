@@ -1,5 +1,6 @@
 //! Starting the sessions that comments ask for, on this computer.
 
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
@@ -116,10 +117,35 @@ impl From<implement::Refusal> for StartError {
 pub struct SystemPrograms {
     /// Kept so that the ended ones can be collected.
     children: Vec<Child>,
+    output: Option<ProgramOutput>,
+}
+
+/// A file for what programs print where no terminal shows it.
+pub struct ProgramOutput {
+    pub file: File,
+    /// Named when a program fails.
+    pub path: PathBuf,
+}
+
+impl SystemPrograms {
+    /// Programs that would print to the terminal print to `output` instead.
+    pub fn writing_to(output: ProgramOutput) -> Self {
+        Self {
+            children: Vec::new(),
+            output: Some(output),
+        }
+    }
 }
 
 impl Programs for SystemPrograms {
     fn run(&mut self, mut command: Command) -> Result<(), String> {
+        if let Some(output) = &self.output {
+            let shared =
+                || Ok::<_, std::io::Error>((output.file.try_clone()?, output.file.try_clone()?));
+            let (printed, errors) =
+                shared().map_err(|error| format!("cannot share the watcher's log: {error}"))?;
+            command.stdout(printed).stderr(errors);
+        }
         // The program must not read what is typed at the watcher's terminal.
         let status = command
             .stdin(Stdio::null())
@@ -129,7 +155,10 @@ impl Programs for SystemPrograms {
             Ok(())
         } else {
             let program = command.get_program().display();
-            Err(format!("`{program}` failed: {status}"))
+            let said = self.output.as_ref().map_or(String::new(), |output| {
+                format!("; {} says why", output.path.display())
+            });
+            Err(format!("`{program}` failed: {status}{said}"))
         }
     }
 

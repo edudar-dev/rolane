@@ -4,6 +4,7 @@ pub mod command;
 pub mod inbox;
 pub mod install;
 pub mod journal;
+pub mod launchctl;
 pub mod log;
 pub mod login_service;
 pub mod pace;

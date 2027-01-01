@@ -2,7 +2,7 @@ use std::path::Path;
 
 use rolane::config::Repo;
 use rolane::issue::Assignment;
-use rolane::plan::{claude_command, codex_command};
+use rolane::plan::{antigravity_request, claude_command, codex_command};
 
 const REQUEST: &str = "Plan the work on https://github.com/my-org/widget/issues/7. \
                        Only plan: do not implement anything.";
@@ -92,4 +92,11 @@ fn notes_follow_the_request_without_changing_that_it_only_plans() {
              and then implement"
         )
     );
+}
+
+#[test]
+fn an_antigravity_request_names_the_issue_first_and_the_clone_to_read() {
+    let request = antigravity_request(&issue(&widget()), Path::new("widget-clone"));
+    assert!(request.starts_with(&format!("{REQUEST}\n")), "{request}");
+    assert!(request.contains("clone is widget-clone."), "{request}");
 }

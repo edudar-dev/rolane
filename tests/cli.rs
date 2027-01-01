@@ -445,8 +445,8 @@ fn the_sidecar_runs_only_under_the_app() {
     assert!(!home.0.join(".local").exists());
 }
 
-#[test]
-fn the_sidecar_is_installed_with_a_grant_for_each_clone_and_removed() {
+/// A home with a clone of `my-org/widget` in its code root.
+fn home_with_a_clone() -> TestHome {
     let home = TestHome::with_config("code_roots = [\"~/code\"]\n");
     let clone = home.0.join("code").join("widget");
     std::fs::create_dir_all(&clone).expect("creates the clone");
@@ -455,6 +455,39 @@ fn the_sidecar_is_installed_with_a_grant_for_each_clone_and_removed() {
         let git = Command::new("git").args(args).current_dir(&clone).status();
         assert!(git.expect("runs git").success());
     }
+    home
+}
+
+#[test]
+fn a_plan_with_agy_is_queued_and_says_what_it_waits_for() {
+    let home = home_with_a_clone();
+    let issue = "https://github.com/my-org/widget/issues/7";
+    let output = home.run(&["plan", issue, "--with", "agy"]);
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let said = stdout(&output);
+    assert!(
+        said.starts_with("Queued a plan of my-org/widget#7"),
+        "{said}"
+    );
+    assert!(said.contains("rolane sidecar install"), "{said}");
+    let queue = home.0.join(".local/state/rolane/antigravity/queue");
+    assert_eq!(queue.read_dir().expect("has a queue").count(), 1);
+}
+
+#[test]
+fn implement_with_agy_is_refused_before_anything_is_looked_up() {
+    let home = TestHome::new();
+    for command in ["implement", "fix"] {
+        let output = home.run(&[command, "7", "--with", "agy"]);
+        assert_eq!(output.status.code(), Some(FAILURE));
+        let error = stderr(&output);
+        assert!(error.contains("does not work with agy"), "{error}");
+    }
+}
+
+#[test]
+fn the_sidecar_is_installed_with_a_grant_for_each_clone_and_removed() {
+    let home = home_with_a_clone();
     let installed = home.run(&["sidecar", "install"]);
     assert_eq!(installed.status.code(), Some(0), "{}", stderr(&installed));
     let said = stdout(&installed);

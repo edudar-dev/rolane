@@ -17,6 +17,8 @@ pub(crate) struct Script {
     pub(crate) react_failures: RefCell<VecDeque<Failure>>,
     pub(crate) reply_failures: RefCell<VecDeque<Failure>>,
     pub(crate) start_failures: RefCell<VecDeque<StartError>>,
+    /// What the next started sessions wait for.
+    pub(crate) waits: RefCell<VecDeque<String>>,
     /// What the next requests for the bot's name fail with.
     pub(crate) name_failures: RefCell<VecDeque<Failure>>,
     /// The starting time of each request for comments.
@@ -64,7 +66,7 @@ impl Inbox for Fake {
 }
 
 impl Sessions for Fake {
-    fn start(&mut self, request: &SessionRequest) -> Result<(), StartError> {
+    fn start(&mut self, request: &SessionRequest) -> Result<Option<String>, StartError> {
         let SessionRequest {
             issue,
             comment,
@@ -76,7 +78,7 @@ impl Sessions for Fake {
             "start #{issue} {task:?} {harness:?} from {comment}"
         ));
         let failure = self.0.start_failures.borrow_mut().pop_front();
-        failure.map_or(Ok(()), Err)
+        failure.map_or_else(|| Ok(self.0.waits.borrow_mut().pop_front()), Err)
     }
 }
 

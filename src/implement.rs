@@ -8,6 +8,7 @@ use std::process::{Command, Stdio};
 
 use serde::Deserialize;
 
+use crate::cli::Harness;
 use crate::config::{Repo, clone_command, start_error};
 use crate::issue::Assignment;
 use crate::session_log;
@@ -35,6 +36,29 @@ pub fn codex_command(issue: &Assignment, folder: &Path, log: File) -> Result<Com
         .stdin(Stdio::null());
     session_log::write_into(&mut command, log)?;
     Ok(command)
+}
+
+/// A harness that implements.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Implementer {
+    Claude,
+    Codex,
+}
+
+impl TryFrom<Harness> for Implementer {
+    /// Why the harness cannot implement.
+    type Error = &'static str;
+
+    fn try_from(harness: Harness) -> Result<Self, Self::Error> {
+        match harness {
+            Harness::Claude => Ok(Self::Claude),
+            Harness::Codex => Ok(Self::Codex),
+            // Its sandbox does not let a session commit or push without opening the clone.
+            Harness::Agy => {
+                Err("`implement` does not work with agy yet; use `with claude` or `with codex`")
+            }
+        }
+    }
 }
 
 /// Why no implementing session may start.

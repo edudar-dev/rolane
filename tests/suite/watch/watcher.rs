@@ -138,7 +138,7 @@ fn an_unclear_command_gets_one_reply_with_the_accepted_forms() {
     let unclear = comment(2, 1, "rolane don't implement it yet");
     let journal = fixture.sees(std::slice::from_ref(&unclear));
     assert_eq!(journal.len(), 1, "{journal:?}");
-    let form = "@myname-implementer <plan|implement|fix> [it] with <claude|codex> [notes]";
+    let form = "@myname-implementer <plan|implement|fix> [it] with <claude|codex|agy> [notes]";
     assert!(journal[0].contains(form), "{journal:?}");
     assert!(fixture.sees(&[unclear]).is_empty());
 }
@@ -368,4 +368,34 @@ fn a_command_that_did_not_start_points_to_the_watchers_output() {
     assert!(reply.contains("terminal or the log"), "{reply}");
     // `status` keeps only the latest problem, which may be another by then.
     assert!(!reply.contains("status"), "{reply}");
+}
+
+#[test]
+fn a_plan_for_antigravity_is_queued_and_its_wait_is_told_apart() {
+    let folder = TempDir::new();
+    let mut fixture = watching(&folder);
+    let why = "it waits: see /home/octocat".to_owned();
+    fixture.fake.0.waits.borrow_mut().push_back(why.clone());
+    let body = "rolane plan it with agy";
+    let journal = fixture.sees(&[comment(2, 1, body), comment(3, 2, body)]);
+    let replies = journal.iter().filter(|line| line.starts_with("reply"));
+    assert_eq!(
+        replies.collect::<Vec<_>>(),
+        [
+            "reply #7: Queued a plan for Antigravity. It starts once the app is open and the \
+             rolane sidecar is on.",
+            "reply #7: Queued a plan for Antigravity.",
+        ]
+    );
+    // The reason is for the person at the computer only.
+    assert!(fixture.said.join("\n").contains(&why));
+}
+
+#[test]
+fn implementing_with_agy_is_refused_and_starts_nothing() {
+    let folder = TempDir::new();
+    let mut fixture = watching(&folder);
+    let journal = fixture.sees(&[comment(2, 1, "rolane fix it with agy")]);
+    assert_eq!(journal.len(), 1, "{journal:?}");
+    assert!(journal[0].contains("does not work with agy"), "{journal:?}");
 }

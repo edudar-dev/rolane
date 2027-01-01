@@ -38,6 +38,15 @@ fn implement_and_fix_both_implement() {
 }
 
 #[test]
+fn agy_is_a_harness_to_command() {
+    let plan = command(Task::Plan, Harness::Agy, None);
+    assert_eq!(read("rolane plan it with agy"), plan);
+    // Read as a command, so that the reply can say why it is refused.
+    let implement = command(Task::Implement, Harness::Agy, None);
+    assert_eq!(read("rolane implement it with Agy"), implement);
+}
+
+#[test]
 fn what_follows_the_command_is_the_notes() {
     let body = "rolane fix it with claude keep it small\n\n> quoted log\n```\ncode\n```\n";
     let notes = "keep it small\n\n> quoted log\n```\ncode\n```";
@@ -53,7 +62,6 @@ fn anything_else_that_addresses_the_bot_is_unclear() {
         "rolane don't implement it yet",
         "@myname-implementer don't implement it yet",
         "rolane implement it with gemini",
-        "rolane implement it with agy",
         "rolane implement it",
         "rolane implement this with claude",
         "rolane plan it with codex?",

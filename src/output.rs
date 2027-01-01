@@ -6,9 +6,10 @@ use std::path::Path;
 use serde::Serialize;
 
 use crate::antigravity::setup::{DENY_RULES, SIDECAR_ID};
-use crate::config::Role;
+use crate::config::{Repo, Role};
 use crate::diff::{Comment, Side};
 use crate::forge::{PostedReply, ReviewThread};
+use crate::issue::Assignment;
 use crate::review::{Plan, Submission, event_name};
 use crate::watch::install::Removal;
 use crate::watch::record::Problem;
@@ -164,6 +165,19 @@ pub fn sidecar_install_text(file: &Path, grants: &[String]) -> String {
         file.display(),
         grants.collect::<String>(),
         DENY_RULES.join(", ")
+    )
+}
+
+/// That a plan is queued for the sidecar, and where it shows up or what it waits for.
+pub fn queued_text(issue: &Assignment, waits: Option<&str>) -> String {
+    let Repo { owner, name } = issue.repo;
+    let next = match waits {
+        Some(why) => why.to_owned(),
+        None => format!("the conversation appears in the app under the `{SIDECAR_ID}` project"),
+    };
+    format!(
+        "Queued a plan of {owner}/{name}#{} for Antigravity: {next}.\n",
+        issue.number
     )
 }
 

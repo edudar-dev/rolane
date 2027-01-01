@@ -35,6 +35,7 @@ use cli::{
 };
 use config::{Config, DetectedRepo, Repo, Role, detect_repo, start_error};
 use forge::{Access, Forge, ReviewThreads, Token};
+use implement::Implementer;
 use issue::{Assignment, IssueReference};
 use watch::inbox::GithubInbox;
 use watch::install;
@@ -487,11 +488,25 @@ fn plan(args: &SessionArgs) -> Result<ExitCode, String> {
     run_harness(match args.with {
         Harness::Claude => plan::claude_command(&issue, &folder),
         Harness::Codex => plan::codex_command(&issue, &folder),
+        Harness::Agy => return plan_in_antigravity(&issue),
     })
+}
+
+/// Queues the plan for the sidecar, which creates the conversation (D21).
+fn plan_in_antigravity(issue: &Assignment) -> Result<ExitCode, String> {
+    let home = config::home()?;
+    let roots = Config::load(&config::path_in(&home))?.code_roots(&home)?;
+    // The sidecar may read the clones in `code_roots`, not a worktree this may run in.
+    let clone = clones::find_clone(issue.repo, &roots, config::origin_of)?;
+    let waits = antigravity::handover::queue_plan(&home, issue, &clone)?;
+    let text = output::queued_text(issue, waits.as_deref());
+    println!("{}", text.trim_end());
+    Ok(ExitCode::SUCCESS)
 }
 
 /// Hands an issue to a harness to implement, unless a session already does (D18).
 fn implement(args: &SessionArgs) -> Result<ExitCode, String> {
+    let implementer = Implementer::try_from(args.with)?;
     let (repo, number, folder) = locate_issue(&args.issue)?;
     let assignment = Assignment {
         repo: &repo,
@@ -507,9 +522,9 @@ fn implement(args: &SessionArgs) -> Result<ExitCode, String> {
             implement::Refusal::Busy(why) | implement::Refusal::Failed(why) => why,
         },
     )?;
-    match args.with {
-        Harness::Claude => run_harness(implement::claude_command(&assignment, &folder)),
-        Harness::Codex => {
+    match implementer {
+        Implementer::Claude => run_harness(implement::claude_command(&assignment, &folder)),
+        Implementer::Codex => {
             let mut command = implement::codex_command(&assignment, &folder, log)?;
             command
                 .spawn()

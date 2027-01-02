@@ -147,7 +147,11 @@ impl Config {
 
 /// `~/.config/rolane/config.toml` on every platform.
 pub fn default_path() -> Result<PathBuf, String> {
-    Ok(home()?.join(".config").join("rolane").join("config.toml"))
+    Ok(path_in(&home()?))
+}
+
+pub fn path_in(home: &Path) -> PathBuf {
+    home.join(".config").join("rolane").join("config.toml")
 }
 
 pub fn home() -> Result<PathBuf, String> {

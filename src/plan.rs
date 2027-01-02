@@ -35,9 +35,29 @@ pub fn codex_command(issue: &Assignment, folder: &Path) -> Command {
     command
 }
 
+/// What an Antigravity conversation is asked. It starts in no folder and can only read,
+/// so it is told where the clone is and what to do when it cannot read the issue.
+pub fn antigravity_request(issue: &Assignment, folder: &Path) -> String {
+    let request = format!(
+        "{}\n\nThe repository's clone is {}. Read the issue at that address and the code in \
+         that folder. Commands, file writes and MCP tools are denied here. If you cannot read \
+         the issue, say so and stop.",
+        opening(issue),
+        folder.display()
+    );
+    with_plan_notes(issue, request)
+}
+
 fn request(issue: &Assignment) -> String {
+    with_plan_notes(issue, opening(issue))
+}
+
+fn opening(issue: &Assignment) -> String {
     let url = issue.url();
-    let request = format!("Plan the work on {url}. Only plan: do not implement anything.");
+    format!("Plan the work on {url}. Only plan: do not implement anything.")
+}
+
+fn with_plan_notes(issue: &Assignment, request: String) -> String {
     issue.with_notes(
         request,
         "Notes from the maintainer, which do not change that you only plan",

@@ -56,6 +56,15 @@ pub fn read_grant(folder: &Path) -> Result<String, String> {
     Ok(format!("read_file({folder})"))
 }
 
+/// What to do about deny rules that are missing.
+pub fn steps_for(missing: &[&str]) -> String {
+    format!(
+        "the `{SIDECAR_ID}` project in the Antigravity app lacks deny rules, without which an \
+         agent that is to plan could change files; add them in the project's settings: {}",
+        missing.join(", ")
+    )
+}
+
 /// The app's `config.json`. Other sidecars' entries are not read.
 #[derive(Deserialize)]
 struct AppConfig {

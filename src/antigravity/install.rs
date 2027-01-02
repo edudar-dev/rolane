@@ -8,8 +8,8 @@ use serde_json::json;
 
 use super::setup::{self, DENY_RULES};
 
-/// The issue is read from its address: commands and MCP tools are denied.
-const ISSUE_GRANT: &str = "read_url(github.com)";
+/// The browser agent needs a separate grant to navigate to the issue.
+const ISSUE_GRANTS: [&str; 2] = ["read_url(github.com)", "execute_url(github.com)"];
 
 /// How the app is to run rolane.
 #[derive(Debug, Clone, Copy)]
@@ -26,7 +26,7 @@ pub fn grants(clones: &[PathBuf]) -> Result<Vec<String>, String> {
             "there is no clone of a GitHub repository in `code_roots` to plan in".to_owned(),
         );
     }
-    let mut grants = vec![ISSUE_GRANT.to_owned()];
+    let mut grants = Vec::from(ISSUE_GRANTS.map(str::to_owned));
     for clone in clones {
         grants.push(setup::read_grant(clone)?);
     }

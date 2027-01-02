@@ -100,3 +100,16 @@ fn an_antigravity_request_names_the_issue_first_and_the_clone_to_read() {
     assert!(request.starts_with(&format!("{REQUEST}\n")), "{request}");
     assert!(request.contains("clone is widget-clone."), "{request}");
 }
+
+#[test]
+fn antigravity_uses_the_browser_agent_and_stops_if_the_issue_is_unreadable() {
+    let request = antigravity_request(&issue(&widget()), Path::new("widget-clone"));
+    assert!(
+        request.contains("Use the browser agent to open the issue URL above and read the issue."),
+        "{request}"
+    );
+    assert!(
+        request.contains("If you cannot read the issue, say so and stop."),
+        "{request}"
+    );
+}

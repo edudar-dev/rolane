@@ -349,9 +349,12 @@ creates the conversation, so the job format has one owner.
   holds the command (`plan`), the repository, the issue, the clone and the notes. It
   appears only once written, and is taken out before anything is done for it.
 - `rolane sidecar install` writes `~/.gemini/config/sidecars/rolane-plan/sidecar.json`,
-  with `read_file(<clone>)` for each GitHub clone in `code_roots`,
-  `read_url(github.com)` for the issue, and no workspace folder, where the app allows
-  writes. It passes on the shell's `PATH` to find `git` with. The maintainer turns it on
+  with `read_file(<clone>)` for each GitHub clone in `code_roots`, `read_url(github.com)`
+  and `execute_url(github.com)`. The prompt asks the browser agent to open the issue
+  directly so planning does not depend on search indexing. Antigravity checks
+  [browser navigation separately from URL reads](https://antigravity.google/docs/permissions/).
+  The sidecar requests no download grant. It omits workspace folders because the app
+  allows writes there. It passes on the shell's `PATH` to find `git`. The maintainer turns it on
   in the app, which shows the permissions; rolane never edits the app's config or
   projects. `sidecar uninstall` removes the file and keeps the queue.
 - A conversation gets the permissions of the sidecar's own project, on top of the app's

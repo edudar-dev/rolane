@@ -275,7 +275,10 @@ queues a job and a sidecar that runs rolane takes it. It needs `code_roots` (abo
   your clone's project.
 - A job queued while the app is closed, or before the sidecar is on, starts later;
   `plan` says what it waits for.
-- The browser agent opens the issue directly without signing in. It needs a public issue.
+- The browser agent opens the issue directly. If its
+  [browser profile](https://antigravity.google/docs/browser/#browser-profiles-and-cookies)
+  is signed in to GitHub, it can read private issues you can access and act as you on
+  GitHub. For public issues, use a profile signed out of GitHub to avoid that access.
 - If you installed the sidecar before it requested `execute_url(github.com)`, run
   `rolane sidecar install` again, then turn the sidecar off and on to review the new
   permissions. Repeat these steps after adding a clone or changing the `PATH` to `git`.

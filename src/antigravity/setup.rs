@@ -73,6 +73,15 @@ pub fn steps_for(missing: &[&str]) -> String {
     )
 }
 
+/// What to do when the project may not read a clone.
+pub fn no_grant(clone: &Path) -> String {
+    format!(
+        "the sidecar has no read grant for {}; run `rolane sidecar install` again, then turn \
+         the sidecar off and on in the app",
+        clone.display()
+    )
+}
+
 /// The app's `config.json`. Other sidecars' entries are not read.
 #[derive(Deserialize)]
 struct AppConfig {

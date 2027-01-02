@@ -9,6 +9,7 @@ use super::seen::Seen;
 use crate::cli::Harness;
 use crate::config::Repo;
 use crate::forge::comments::IssueComment;
+use crate::implement::Implementer;
 
 const BUSY: &str = "A session already works on this issue, so I started nothing.";
 const NOT_STARTED: &str =
@@ -32,7 +33,9 @@ impl<'a> Report<'a> {
 
 /// Starts harness sessions: the watcher's other edge besides the inbox.
 pub trait Sessions {
-    fn start(&mut self, request: &SessionRequest) -> Result<(), StartError>;
+    /// Starts or queues a session. Returns what it waits for, if anything, for the person
+    /// at the computer.
+    fn start(&mut self, request: &SessionRequest) -> Result<Option<String>, StartError>;
 }
 
 /// A command to start, as read from one comment.
@@ -189,6 +192,11 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
                 self.reply(repo, comment.issue, &accepted_forms(bot), report)
             }
             Reading::Command(command) => {
+                if command.task == Task::Implement
+                    && let Err(why) = Implementer::try_from(command.harness)
+                {
+                    return self.refuse(repo, comment.issue, why, report);
+                }
                 let (verb, doing, harness) = wording(&command);
                 if self.watching.mode == Mode::DryRun {
                     report(Report::Progress(&format!(
@@ -208,7 +216,12 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
                     command: &command,
                 };
                 let answer = match self.sessions.start(&request) {
-                    Ok(()) => started(&command),
+                    Ok(waits) => {
+                        if let Some(why) = &waits {
+                            report(Report::Progress(&format!("{issue}: {why}")));
+                        }
+                        started(&command, waits.is_some())
+                    }
                     Err(StartError::Busy(why)) => {
                         report(Report::Progress(&format!("{issue}: {why}")));
                         BUSY.to_owned()
@@ -222,6 +235,23 @@ impl<I: Inbox, S: Sessions> Watcher<I, S> {
                 Ok(replied.or(pause))
             }
         }
+    }
+
+    /// Says on the issue why a command that was understood starts nothing.
+    fn refuse(
+        &mut self,
+        repo: &Repo,
+        issue: u64,
+        why: &str,
+        report: &mut dyn FnMut(Report),
+    ) -> Result<Option<Pause>, String> {
+        let name = format!("{}/{}#{issue}", repo.owner, repo.name);
+        if self.watching.mode == Mode::DryRun {
+            report(Report::Progress(&format!("{name}: would refuse: {why}")));
+            return Ok(None);
+        }
+        report(Report::Progress(&format!("{name}: refused: {why}")));
+        self.reply(repo, issue, &format!("I started nothing: {why}."), report)
     }
 
     fn reply(
@@ -286,18 +316,28 @@ fn wording(command: &CommentCommand) -> (&'static str, &'static str, &'static st
     let harness = match command.harness {
         Harness::Claude => "Claude Code",
         Harness::Codex => "Codex",
+        Harness::Agy => "Antigravity",
     };
     (verb, doing, harness)
 }
 
-/// The reply once a session has started: what was understood, without the notes' text.
-fn started(command: &CommentCommand) -> String {
+/// The reply once a session has started or been queued: what was understood, without the
+/// notes' text or any local reason for a wait.
+fn started(command: &CommentCommand, waits: bool) -> String {
     let (_, doing, harness) = wording(command);
-    let notes = match command.notes {
-        Some(_) => " Your notes go with the request.",
-        None => "",
+    let said = match command.harness {
+        // The sidecar creates the conversation, so all that has happened is the queuing.
+        Harness::Agy if waits => "Queued a plan for Antigravity. It starts once the rolane \
+                                  sidecar is set up and running; the terminal or the log of \
+                                  `rolane watch` says what it waits for."
+            .to_owned(),
+        Harness::Agy => "Queued a plan for Antigravity.".to_owned(),
+        Harness::Claude | Harness::Codex => format!("{doing} with {harness}."),
     };
-    format!("{doing} with {harness}.{notes}")
+    match command.notes {
+        Some(_) => format!("{said} Your notes go with the request."),
+        None => said,
+    }
 }
 
 /// The reply to a comment that addresses the bot but is not one command. The mention is
@@ -305,7 +345,7 @@ fn started(command: &CommentCommand) -> String {
 fn accepted_forms(bot: &str) -> String {
     format!(
         "I started nothing. A comment holds one command, at its start:\n\n\
-         ```\n@{bot} <plan|implement|fix> [it] with <claude|codex> [notes]\n```\n\n\
-         `rolane` works in place of `@{bot}`."
+         ```\n@{bot} <plan|implement|fix> [it] with <claude|codex|agy> [notes]\n```\n\n\
+         `rolane` works in place of `@{bot}`. `agy` only plans."
     )
 }

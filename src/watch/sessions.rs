@@ -6,8 +6,10 @@ use std::process::{Child, Command, Stdio};
 
 use super::command::Task;
 use super::watcher::{SessionRequest, Sessions, StartError};
+use crate::antigravity::handover;
 use crate::cli::Harness;
 use crate::config::{Repo, origin_of, start_error};
+use crate::implement::Implementer;
 use crate::issue::Assignment;
 use crate::{clones, implement, plan, session_log};
 
@@ -76,7 +78,7 @@ fn assignment<'a>(request: &SessionRequest<'a>) -> Assignment<'a> {
 }
 
 impl<P: Programs> Sessions for LocalSessions<P> {
-    fn start(&mut self, request: &SessionRequest) -> Result<(), StartError> {
+    fn start(&mut self, request: &SessionRequest) -> Result<Option<String>, StartError> {
         let folder =
             clones::find_clone(request.repo, &self.roots, origin_of).map_err(StartError::Failed)?;
         let issue = assignment(request);
@@ -91,8 +93,15 @@ impl<P: Programs> Sessions for LocalSessions<P> {
                 let command = self.codex_plan(request, &folder)?;
                 self.spawn(command)
             }
+            // Queued for the sidecar, so no program starts here.
+            (Task::Plan, Harness::Agy) => {
+                return handover::queue_plan(&self.home, &issue, &folder)
+                    .map_err(StartError::Failed);
+            }
             (Task::Implement, harness) => {
-                if matches!(harness, Harness::Claude) {
+                let implementer = Implementer::try_from(harness)
+                    .map_err(|why| StartError::Failed(why.to_owned()))?;
+                if matches!(implementer, Implementer::Claude) {
                     self.programs
                         .check_claude_login()
                         .map_err(StartError::Failed)?;
@@ -102,9 +111,9 @@ impl<P: Programs> Sessions for LocalSessions<P> {
                 let log = implement::claim_issue(&self.home, request.repo, request.issue, || {
                     programs.claude_agents()
                 })?;
-                match harness {
-                    Harness::Claude => self.run(implement::claude_command(&issue, &folder)),
-                    Harness::Codex => {
+                match implementer {
+                    Implementer::Claude => self.run(implement::claude_command(&issue, &folder)),
+                    Implementer::Codex => {
                         let command = implement::codex_command(&issue, &folder, log)
                             .map_err(StartError::Failed)?;
                         self.spawn(command)
@@ -112,6 +121,7 @@ impl<P: Programs> Sessions for LocalSessions<P> {
                 }
             }
         }
+        .map(|()| None)
     }
 }
 

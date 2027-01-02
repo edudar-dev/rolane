@@ -68,6 +68,8 @@ pub enum SidecarCommand {
 pub enum Harness {
     Claude,
     Codex,
+    /// The Antigravity desktop app, which only plans.
+    Agy,
 }
 
 #[derive(Debug, Args)]

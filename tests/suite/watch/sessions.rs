@@ -4,6 +4,7 @@ use std::process::Command;
 use std::rc::Rc;
 
 use crate::support::temp_dir::TempDir;
+use rolane::antigravity::queue::Queue;
 use rolane::cli::Harness;
 use rolane::config::{Repo, clone_command};
 use rolane::watch::command::{CommentCommand, Task};
@@ -82,7 +83,12 @@ fn fixture() -> Fixture {
 }
 
 impl Fixture {
-    fn start(&mut self, task: Task, harness: Harness, comment: u64) -> Result<(), StartError> {
+    fn start(
+        &mut self,
+        task: Task,
+        harness: Harness,
+        comment: u64,
+    ) -> Result<Option<String>, StartError> {
         let command = CommentCommand {
             task,
             harness,
@@ -200,6 +206,18 @@ fn no_clone_or_no_program_is_a_failed_start() {
         matches!(&nowhere, Err(StartError::Failed(why)) if why.contains("no clone")),
         "{nowhere:?}"
     );
+}
+
+#[test]
+fn a_plan_with_agy_is_queued_for_the_sidecar_and_starts_no_program() {
+    let mut fixture = fixture();
+    let waits = fixture.start(Task::Plan, Harness::Agy, 11).unwrap();
+    assert!(waits.is_some_and(|why| why.contains("sidecar")));
+    let queued = Queue::new(&fixture.home.0).waiting().unwrap();
+    assert_eq!(queued.len(), 1);
+    let refused = fixture.start(Task::Implement, Harness::Agy, 12);
+    assert!(matches!(refused, Err(StartError::Failed(_))), "{refused:?}");
+    assert!(fixture.started().is_empty());
 }
 
 /// `git` stands in for a harness: it prints and, asked for nonsense, fails.

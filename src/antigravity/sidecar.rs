@@ -121,11 +121,7 @@ where
             ));
         }
         if !project.may_read(&clone) {
-            return Err(format!(
-                "the sidecar has no read grant for {}; run `rolane sidecar install` again, then \
-                 turn the sidecar off and on in the app",
-                clone.display()
-            ));
+            return Err(setup::no_grant(&clone));
         }
         let issue = Assignment {
             repo: &repo,

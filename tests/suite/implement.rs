@@ -2,9 +2,10 @@ use std::path::Path;
 use std::process::Command;
 
 use crate::support::temp_dir::TempDir;
+use rolane::cli::Harness;
 use rolane::config::Repo;
 use rolane::implement::{
-    Refusal, claim_issue, claude_command, codex_command, unfinished_claude_session,
+    Implementer, Refusal, claim_issue, claude_command, codex_command, unfinished_claude_session,
 };
 use rolane::issue::Assignment;
 use rolane::session_log::claim;
@@ -167,4 +168,14 @@ fn a_session_list_that_cannot_be_read_claims_nothing() {
     let broken = || Err("cannot start `claude`".to_owned());
     let refusal = claim_issue(&home.0, &widget(), 7, broken).unwrap_err();
     assert!(matches!(refusal, Refusal::Failed(_)), "{refusal:?}");
+}
+
+#[test]
+fn antigravity_cannot_implement() {
+    let refused = Implementer::try_from(Harness::Agy).unwrap_err();
+    assert!(refused.contains("does not work with agy"), "{refused}");
+    assert_eq!(
+        Implementer::try_from(Harness::Codex),
+        Ok(Implementer::Codex)
+    );
 }

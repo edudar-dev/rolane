@@ -8,8 +8,7 @@ use crate::cli::Harness;
 const PLAIN_NAME: &str = "rolane";
 /// Another account's mention, which people type by mistake for the bot's.
 const OTHER_ACCOUNT: &str = "@rolane";
-/// Harness words that make a phrase a command. `agy` is no harness yet, but asking for it
-/// still asks for a second session.
+/// Harness words that make a phrase a command, so that naming a second one is unclear.
 const HARNESS_WORDS: [&str; 3] = ["claude", "codex", "agy"];
 
 /// What a command asks the harness to do.
@@ -36,7 +35,7 @@ pub enum Reading {
     Command(CommentCommand),
 }
 
-/// Reads `body` as `<name> <implement|fix|plan> [it] with <claude|codex> [notes]`,
+/// Reads `body` as `<name> <implement|fix|plan> [it] with <claude|codex|agy> [notes]`,
 /// where the name is `@<bot>` or plain `rolane`.
 pub fn read_comment(body: &str, bot: &str) -> Reading {
     let Some(start) = opening(body) else {

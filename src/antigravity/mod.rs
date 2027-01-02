@@ -3,6 +3,7 @@
 
 pub mod agentapi;
 pub mod app_process;
+pub mod handover;
 pub mod install;
 pub mod queue;
 pub mod setup;

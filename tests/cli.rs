@@ -501,3 +501,96 @@ fn a_second_watcher_is_refused() {
     assert_that!(output.status.code()).is_equal_to(Some(FAILURE));
     assert_that!(stderr(&output)).contains("already runs");
 }
+
+#[test]
+fn the_sidecar_runs_only_under_the_app() {
+    let home = TestHome::new();
+    let output = home
+        .command(&["sidecar", "run", "--search-path", "/usr/bin"])
+        .env_remove("ANTIGRAVITY_EXECUTABLE_DATA_DIR")
+        .output()
+        .expect("runs rolane");
+    assert_eq!(output.status.code(), Some(FAILURE));
+    assert!(
+        stderr(&output).contains("Antigravity app"),
+        "{}",
+        stderr(&output)
+    );
+    assert!(!home.0.join(".local").exists());
+}
+
+#[test]
+fn the_sidecar_is_installed_with_a_grant_for_each_clone_and_removed() {
+    let home = TestHome::with_config("code_roots = [\"~/code\"]\n");
+    let clone = home.0.join("code").join("widget");
+    std::fs::create_dir_all(&clone).expect("creates the clone");
+    let url = "https://github.com/my-org/widget";
+    for args in [&["init", "--quiet"][..], &["remote", "add", "origin", url]] {
+        let git = Command::new("git").args(args).current_dir(&clone).status();
+        assert!(git.expect("runs git").success());
+    }
+    let installed = home.run(&["sidecar", "install"]);
+    assert_eq!(installed.status.code(), Some(0), "{}", stderr(&installed));
+    let said = stdout(&installed);
+    for expected in ["read_file(", "widget", "read_url(github.com)", "command(*)"] {
+        assert!(said.contains(expected), "{said}");
+    }
+    let file = home
+        .0
+        .join(".gemini/config/sidecars/rolane-plan/sidecar.json");
+    assert!(file.is_file());
+    let removed = home.run(&["sidecar", "uninstall"]);
+    assert_eq!(stdout(&removed).lines().next(), Some("sidecar: removed"));
+    assert!(!file.exists());
+}
+
+/// A shell stands in for the app: it starts the sidecar and ends when its input does.
+#[cfg(unix)]
+#[test]
+fn a_sidecar_that_outlives_the_app_ends_instead_of_taking_jobs() {
+    use std::io::{BufRead, BufReader};
+    use std::sync::mpsc::{self, RecvTimeoutError};
+
+    const LIMIT: std::time::Duration = std::time::Duration::from_secs(30);
+    let home = TestHome::new();
+    let script = "\"$0\" sidecar run --search-path=/usr/bin 2>&1 & echo $!; read line";
+    let mut app = Command::new("sh")
+        .args(["-c", script, env!("CARGO_BIN_EXE_rolane")])
+        .env("HOME", &home.0)
+        .env("ANTIGRAVITY_EXECUTABLE_DATA_DIR", &home.0)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("starts the shell");
+    let output = BufReader::new(app.stdout.take().expect("has output"));
+    // The channel closes when the shell and the sidecar have both ended.
+    let (say, heard) = mpsc::channel();
+    std::thread::spawn(move || {
+        for line in output.lines().map_while(Result::ok) {
+            if say.send(line).is_err() {
+                break;
+            }
+        }
+    });
+    let (mut sidecar, mut started) = (None, false);
+    while sidecar.is_none() || !started {
+        let line = heard.recv_timeout(LIMIT).expect("the sidecar starts");
+        started |= line.contains("taking jobs");
+        sidecar = sidecar.or(line.parse::<u32>().ok());
+    }
+    drop(app.stdin.take());
+    app.wait().expect("the shell ends");
+    let mut last = String::new();
+    loop {
+        match heard.recv_timeout(LIMIT) {
+            Ok(line) => last.push_str(&line),
+            Err(RecvTimeoutError::Disconnected) => break,
+            Err(RecvTimeoutError::Timeout) => {
+                let pid = sidecar.expect("known").to_string();
+                let killed = Command::new("kill").arg(&pid).status();
+                panic!("the sidecar is still running; killed it: {killed:?}");
+            }
+        }
+    }
+    assert!(last.contains("has ended"), "{last}");
+}

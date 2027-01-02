@@ -60,6 +60,11 @@ impl Queue {
         self.root.join("sidecar.lock")
     }
 
+    /// Makes the queue's folder, for the user alone, before anything else is put there.
+    pub fn prepare(&self) -> Result<(), String> {
+        self.subfolder(WAITING).map(drop)
+    }
+
     /// Puts `job` at the end of the queue.
     pub fn add(&self, job: &Job, now: SystemTime) -> Result<Ticket, String> {
         static NEXT: AtomicU32 = AtomicU32::new(0);

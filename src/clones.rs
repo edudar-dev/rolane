@@ -44,6 +44,30 @@ pub fn find_clone(
     }
 }
 
+/// The folders of the clones in the roots whose `origin` is on GitHub.
+pub fn github_folders(
+    roots: &[PathBuf],
+    origin_of: impl Fn(&Path) -> Result<DetectedRepo, String>,
+) -> Result<Vec<PathBuf>, String> {
+    let (mut folders, mut unread) = (Vec::new(), Vec::new());
+    for folder in clones_in(roots)? {
+        match origin_of(&folder) {
+            Ok(origin) if origin.clone().for_github().is_ok() => folders.push(folder),
+            Ok(_) => {}
+            Err(_) => unread.push(folder),
+        }
+    }
+    // As for `find_clone`, unread clones matter only when nothing else is there.
+    if folders.is_empty() && !unread.is_empty() {
+        return Err(format!(
+            "no clone of a GitHub repository in {}{}",
+            listed(roots),
+            skipped(&unread)
+        ));
+    }
+    Ok(folders)
+}
+
 /// The GitHub repositories with a clone in the roots, and what stands in the way: roots
 /// that cannot be read and, when nothing is found, why that may be.
 pub fn repositories(

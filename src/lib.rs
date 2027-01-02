@@ -24,11 +24,16 @@ pub mod watch;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
+use antigravity::agentapi::Agentapi;
+use antigravity::app_process::AppProcess;
+use antigravity::install::Launch;
+use antigravity::queue::Queue;
+use antigravity::sidecar::Sidecar;
 use cli::{
-    Command, Harness, InitArgs, ReplyArgs, RoleCommand, ServiceCommand, SessionArgs, StatusArgs,
-    SubmitReviewArgs, ThreadsArgs, WatchArgs,
+    Command, Harness, InitArgs, ReplyArgs, RoleCommand, ServiceCommand, SessionArgs,
+    SidecarCommand, StatusArgs, SubmitReviewArgs, ThreadsArgs, WatchArgs,
 };
 use config::{Config, DetectedRepo, Repo, Role, detect_repo, start_error};
 use forge::{Access, Forge, ReviewThreads, Token};
@@ -51,6 +56,9 @@ pub fn run(command: &Command) -> Result<ExitCode, String> {
         Command::Plan(args) => plan(args),
         Command::Implement(args) => implement(args),
         Command::Watch(args) => watch(args),
+        Command::Sidecar(SidecarCommand::Install) => install_sidecar(),
+        Command::Sidecar(SidecarCommand::Uninstall) => uninstall_sidecar(),
+        Command::Sidecar(SidecarCommand::Run { search_path }) => run_sidecar(search_path),
         Command::As(args) => match &args.command {
             RoleCommand::SubmitReview(submit_args) => submit_review(&args.role, submit_args),
             RoleCommand::Threads(threads_args) => threads(&args.role, threads_args),
@@ -58,6 +66,56 @@ pub fn run(command: &Command) -> Result<ExitCode, String> {
             RoleCommand::CoAuthor => co_author(&args.role).map(|()| ExitCode::SUCCESS),
             RoleCommand::Gh(gh_args) => gh(&args.role, &gh_args.args),
         },
+    }
+}
+
+/// How often the sidecar looks at the queue.
+const QUEUE_LOOK: Duration = Duration::from_secs(2);
+/// How long `agentapi` may take to create a conversation.
+const AGENTAPI_LIMIT: Duration = Duration::from_secs(60);
+/// The app sets this for a sidecar's process.
+const SIDECAR_DATA_VAR: &str = "ANTIGRAVITY_EXECUTABLE_DATA_DIR";
+
+/// Creates a conversation for each queued job, until the app stops the sidecar or ends.
+fn run_sidecar(installed_path: &str) -> Result<ExitCode, String> {
+    // Run by hand there is no `agentapi`, and every waiting job would be set aside.
+    if std::env::var_os(SIDECAR_DATA_VAR).is_none() {
+        return Err("`sidecar run` is started by the Antigravity app, as a sidecar".to_owned());
+    }
+    // Noted first, so that an app that ends while this starts is noticed too.
+    let app_process = AppProcess::starter();
+    let home = config::home()?;
+    let own_path = std::env::var_os("PATH").unwrap_or_default();
+    let path = antigravity::search_path(&own_path, installed_path)?;
+    let origin_of = move |folder: &Path| config::origin_of_searching(folder, &path);
+    let app = Agentapi::new("agentapi", AGENTAPI_LIMIT);
+    let mut sidecar = Sidecar::new(home.clone(), origin_of, app);
+    let queue = Queue::new(&home);
+    queue.prepare()?;
+    // One run takes the jobs; another, left from before, waits for it to end.
+    let _lock = loop {
+        app_process.still_running()?;
+        if let Some(lock) = session_log::claim(&queue.lock_path())? {
+            break lock;
+        }
+        std::thread::sleep(QUEUE_LOOK);
+    };
+    // The app keeps what is printed here as the sidecar's log.
+    let mut report = |line: &str| println!("{} {line}", timestamp::utc(SystemTime::now()));
+    report(&format!("taking jobs from {}", queue.folder().display()));
+    sidecar.recover(&mut report)?;
+    let mut held = None;
+    loop {
+        app_process.still_running()?;
+        let now = sidecar.look(&mut report).err();
+        // Said when it changes, not at every look.
+        if now != held {
+            if let Some(why) = &now {
+                report(&format!("jobs wait: {why}"));
+            }
+            held = now;
+        }
+        std::thread::sleep(QUEUE_LOOK);
     }
 }
 
@@ -182,6 +240,17 @@ fn install_service() -> Result<ExitCode, String> {
     let home = config::home()?;
     // A service that could not start is not installed.
     watch_setup(&home)?;
+    let program = installed_program()?;
+    let search_path = installed_search_path()?;
+    install::install(&home, &program, &search_path, &mut launchd)?;
+    let agent = login_service::plist_path(&home);
+    let text = output::install_text(&agent, &program, &log::path(&home));
+    println!("{}", text.trim_end());
+    Ok(ExitCode::SUCCESS)
+}
+
+/// Where this rolane is, by a path that an upgrade keeps.
+fn installed_program() -> Result<PathBuf, String> {
     let program = std::env::current_exe()
         .and_then(std::path::absolute)
         .map_err(|error| format!("cannot tell where rolane is: {error}"))?;
@@ -189,13 +258,47 @@ fn install_service() -> Result<ExitCode, String> {
     if !program.is_file() {
         return Err(format!("there is no program at {}", program.display()));
     }
+    Ok(program)
+}
+
+/// The `PATH` that a program rolane installs gets from this shell.
+fn installed_search_path() -> Result<String, String> {
     // An unset `PATH` holds no folder, which is refused.
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    let search_path = login_service::search_path(&path)?;
-    install::install(&home, &program, &search_path, &mut launchd)?;
-    let agent = login_service::plist_path(&home);
-    let text = output::install_text(&agent, &program, &log::path(&home));
-    println!("{}", text.trim_end());
+    login_service::search_path(&std::env::var_os("PATH").unwrap_or_default())
+}
+
+/// Declares the Antigravity sidecar, which the maintainer then turns on in the app.
+fn install_sidecar() -> Result<ExitCode, String> {
+    let home = config::home()?;
+    let roots = Config::load(&config::path_in(&home))?.code_roots(&home)?;
+    let clones = clones::github_folders(&roots, config::origin_of)?;
+    let grants = antigravity::install::grants(&clones)?;
+    let program = installed_program()?;
+    let program_text = program
+        .to_str()
+        .ok_or_else(|| format!("{} is not UTF-8", program.display()))?;
+    let search_path = installed_search_path()?;
+    let launch = Launch {
+        program: program_text,
+        search_path: &search_path,
+    };
+    let file = antigravity::install::install(&home, launch, &grants)?;
+    println!(
+        "{}",
+        output::sidecar_install_text(&file, &grants).trim_end()
+    );
+    Ok(ExitCode::SUCCESS)
+}
+
+fn uninstall_sidecar() -> Result<ExitCode, String> {
+    let home = config::home()?;
+    let removed = antigravity::install::uninstall(&home)?;
+    let queue = Queue::new(&home);
+    let waiting = queue.waiting()?.len();
+    println!(
+        "{}",
+        output::sidecar_removal_text(removed, waiting, queue.folder()).trim_end()
+    );
     Ok(ExitCode::SUCCESS)
 }
 

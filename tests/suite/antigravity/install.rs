@@ -11,12 +11,13 @@ const LAUNCH: Launch = Launch {
 };
 
 #[test]
-fn conversations_may_read_the_issue_and_each_clone_and_nothing_else() {
+fn conversations_may_browse_github_and_read_each_clone_and_nothing_else() {
     let clones = ["/code/widget", "/code/gadget"].map(PathBuf::from);
     assert_eq!(
         grants(&clones).unwrap(),
         [
             "read_url(github.com)",
+            "execute_url(github.com)",
             "read_file(/code/widget)",
             "read_file(/code/gadget)"
         ]

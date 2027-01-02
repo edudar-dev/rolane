@@ -565,7 +565,13 @@ fn the_sidecar_is_installed_with_a_grant_for_each_clone_and_removed() {
     let installed = home.run(&["sidecar", "install"]);
     assert_eq!(installed.status.code(), Some(0), "{}", stderr(&installed));
     let said = stdout(&installed);
-    for expected in ["read_file(", "widget", "read_url(github.com)", "command(*)"] {
+    for expected in [
+        "read_file(",
+        "widget",
+        "read_url(github.com)",
+        "execute_url(github.com)",
+        "command(*)",
+    ] {
         assert!(said.contains(expected), "{said}");
     }
     let file = home

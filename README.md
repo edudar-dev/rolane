@@ -263,8 +263,8 @@ code_roots = ["~/code"]
 Only a sidecar of the Antigravity app can create conversations in it, so `plan --with agy`
 queues a job and a sidecar that runs rolane takes it. It needs `code_roots` (above).
 
-1. Run `rolane sidecar install`. It prints what the sidecar's conversations may do: read
-   each clone in `code_roots`, and read `github.com`.
+1. Run `rolane sidecar install`. It requests permission to read each clone in
+   `code_roots` and to read and browse `github.com`.
 2. In the app, turn on `rolane plan` on the Automations page, after reviewing those
    permissions. The app makes a project named `rolane-plan` for it.
 3. In that project's settings, add three deny rules: `command(*)`, `write_file(*)` and
@@ -275,10 +275,13 @@ queues a job and a sidecar that runs rolane takes it. It needs `code_roots` (abo
   your clone's project.
 - A job queued while the app is closed, or before the sidecar is on, starts later;
   `plan` says what it waits for.
-- The agent reads the issue from `github.com` without signing in, so it cannot read a
-  private repository's issue.
-- After adding a clone, run `rolane sidecar install` again, then turn the sidecar off and
-  on. Run it again too if the `PATH` that holds `git` changes.
+- The browser agent opens the issue directly. If its
+  [browser profile](https://antigravity.google/docs/browser/#browser-profiles-and-cookies)
+  is signed in to GitHub, it can read private issues you can access and act as you on
+  GitHub. For public issues, use a profile signed out of GitHub to avoid that access.
+- If you installed the sidecar before it requested `execute_url(github.com)`, run
+  `rolane sidecar install` again, then turn the sidecar off and on to review the new
+  permissions. Repeat these steps after adding a clone or changing the `PATH` to `git`.
 - A job that fails is kept with its reason in `~/.local/state/rolane/antigravity/failed`,
   and is not tried again. The sidecar's log in the app says what it did.
 - `rolane sidecar uninstall` removes the sidecar. The app keeps its project and rules.

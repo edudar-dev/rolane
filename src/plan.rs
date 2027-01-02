@@ -39,9 +39,9 @@ pub fn codex_command(issue: &Assignment, folder: &Path) -> Command {
 /// so it is told where the clone is and what to do when it cannot read the issue.
 pub fn antigravity_request(issue: &Assignment, folder: &Path) -> String {
     let request = format!(
-        "{}\n\nThe repository's clone is {}. Read the issue at that address and the code in \
-         that folder. Commands, file writes and MCP tools are denied here. If you cannot read \
-         the issue, say so and stop.",
+        "{}\n\nUse the browser agent to open the issue URL above and read the issue. \
+         If you cannot read the issue, say so and stop. The repository's clone is {}. \
+         Read the code in that folder. Commands, file writes and MCP tools are denied here.",
         opening(issue),
         folder.display()
     );

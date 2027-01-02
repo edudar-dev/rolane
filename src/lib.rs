@@ -1,5 +1,6 @@
 //! `rolane` library: scoped SDLC role identities (GitHub Apps) for coding agents.
 
+pub mod antigravity;
 pub mod claude;
 pub mod cli;
 pub mod clones;
